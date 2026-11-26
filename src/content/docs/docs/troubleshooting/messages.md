@@ -26,7 +26,7 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Not reporting` | On a widget | The Disk health widget marks a single bay this way when the drive it names is no longer in the monitoring service's list. The other bays are unaffected. |
 | `Stackyard Isn't Responding` | App status | The UI loaded but the API did not answer. See [Troubleshooting](/docs/troubleshooting/#stackyard-isnt-responding). |
 | `The dashboard was changed elsewhere. Reload the page and try again.` | App status | Another tab or device changed the dashboard after this page loaded it. Nothing was saved. |
-| `Stackyard cannot use its settings file` | App status | The config file is damaged or cannot be read. Sign-in and saving are off until it is fixed. See [Troubleshooting](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file). |
+| `Stackyard cannot use its settings file` | App status | The config file is damaged, cannot be read, or was saved by a newer version. Sign-in and saving are off until it is fixed. See [Troubleshooting](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file). |
 | `Enter the credential again for: ...` | App status | The request a secret belonged to changed, so the secret was cleared. Re-enter and save. |
 | `Settings unavailable` | App status | The widget's definition could not be loaded. The stored config is kept. |
 | `N widgets could not be loaded, so they are not listed below.` | App status | Those definitions were refused at startup. The reason is in the container log. |

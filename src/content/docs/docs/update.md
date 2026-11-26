@@ -46,6 +46,10 @@ Removing the container does not remove named volumes.
 2. Select Stackyard.
 3. Select **Update**.
 
+## Go back to an older version
+
+Run the older image tag with the same volumes. If the newer version changed the settings format, the older one shows [Stackyard cannot read its settings file](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file) and changes nothing. To use the older version anyway, replace `apps.json` in the `data` volume with an export you made with that version.
+
 ## After updating
 
 Reload the dashboard. If the UI has not changed, see [Troubleshooting](/docs/troubleshooting/#ui-looks-the-same-after-an-update).

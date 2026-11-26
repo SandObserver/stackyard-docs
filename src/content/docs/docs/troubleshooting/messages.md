@@ -47,6 +47,9 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Stackyard cannot write to its icons folder. Give the user running Stackyard write access, and check that the folder is not read-only.` | Images and icons | The icon or wallpaper was not saved. |
 | `The config file is mounted on its own. Mount its folder instead.` | App status | Saves fail on a single-file mount. The dashboard still loads. |
 | `Stackyard never connects to this address. It is reserved for link-local and cloud metadata use.` | App status | The address is refused on every outbound request, even with `ALLOW_PRIVATE_IPS=true`. |
+| `Your session has expired. Sign in again to continue.` | Passwords and sign-in | Your Stackyard sign-in ended. Sign in again. An open dashboard goes to the sign-in page by itself. |
+| `The service rejected the key or password. Check it in this form.` | Passwords and sign-in | A widget's **Fetch** reached the service, and the service refused the widget's credential. Check the key, token or password in the widget's form. |
+| `Stackyard refused this change. The address in the browser does not match the address Stackyard received. If a reverse proxy sits in front, make it pass the original Host header.` | Passwords and sign-in | A proxy rewrote the `Host` header. See [Pass the original Host header](/docs/reverse-proxy/#pass-the-original-host-header). |
 | `Your password was changed, but the other settings were not saved.` | Passwords and sign-in | The new password is active. Save the other settings again. |
 | `Enter the same password twice.` | Passwords and sign-in | **Password** and **Confirm Password** differ. Nothing was saved. |
 | `This password is too common. Choose another one.` | Passwords and sign-in | The password is on the list of common passwords. Choose another. |

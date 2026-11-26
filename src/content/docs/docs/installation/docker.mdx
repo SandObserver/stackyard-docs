@@ -81,7 +81,7 @@ All optional.
   { name: '`INITIAL_PASSWORD`', text: 'Sets the dashboard password at start, until a password was set, skipped or removed. 15 to 1024 characters. In a Compose file or `.env`, write each `$` as `$$`. The value stays visible in the container environment.', optional: true },
   { name: '`INITIAL_PASSWORD_FILE`', text: 'Reads that password from a file instead, such as a Docker secret. Wins over `INITIAL_PASSWORD`.', optional: true },
   { name: '`PASSWORD_HASH_MEMORY`', text: 'Memory per password hash: `8mib` to `128mib`. Default `16mib`.' },
-  { name: '`LOG_LEVEL`', text: '`debug`, `info`, `warn` or `error`. Default `info`. The General setting overrides it.' },
+  { name: '`LOG_LEVEL`', text: '`debug`, `info`, `warn` or `error`. Default `info`. When set, it overrides the General setting.' },
 ]} />
 
 <SettingList title="Paths and runtime" items={[

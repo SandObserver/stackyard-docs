@@ -162,7 +162,7 @@ poll({
 - `fail(err, { since, inert })` returns the line it drew. Pass `inert: false` when the widget never had data.
 - Set `--wt-cap-color` on a widget with a light card.
 
-The wording comes from the failure kind, not the upstream message. `errorLine(err)` returns the same wording for a widget with its own designed state.
+The wording comes from the failure code when it names a certificate, rate limit or permission problem, and from the failure kind otherwise. It never comes from the upstream message. `errorLine(err)` and `errorGlyph(err)` return the same wording and glyph for a widget with its own designed state. Pass `{ kind, code }` for a failure that came back in the data.
 
 ### Links, markup and visuals
 

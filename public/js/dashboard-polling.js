@@ -1,21 +1,24 @@
 import { restoreAction } from '/js/dashboard-logic.js?v=b4828b62';
-import { overlayOpen } from '/js/dashboard-pager.js?v=f6910a39';
+import { overlayOpen } from '/js/dashboard-pager.js?v=f82605c1';
 import { liftVeil, showApiDown } from '/js/dashboard-screens.js?v=79b0c104';
 import { repeatJittered } from '/js/jitter.js?v=087a1fcf';
 import { el } from '/js/utils.js?v=457d9918';
 
 /** @param {{
-      badges: import('/js/dashboard-badges.js?v=a6f982e9').Badges,
+      badges: import('/js/dashboard-badges.js?v=963d90c2').Badges,
       differs: (c: any) => boolean,
       rev?: () => unknown,
+      version?: string | null,
     }} deps */
-export function createPolling({ badges, differs, rev = () => null }) {
+export function createPolling({ badges, differs, rev = () => null, version: booted = null }) {
   const { pollBadges, pollHealth } = badges;
   const strip = el('pages');
   /* Jittered, so several open clients do not poll on the same tick. */
   let _pollTimers = [];
   const _repeat = (fn, base) => _pollTimers.push(repeatJittered(fn, base));
 
+  /** @type {string | null} */
+  let version = booted;
   const pollConfig = async () => {
     try {
       const loaded = rev();
@@ -23,6 +26,17 @@ export function createPolling({ badges, differs, rev = () => null }) {
       const init = { cache: 'no-store', priority: 'low' };
       if (Number.isSafeInteger(loaded)) init.headers = { 'If-None-Match': `"${loaded}"` };
       const res = await fetch('/api/config', init);
+      if (res.status === 401) {
+        location.reload();
+        return;
+      }
+      const running = res.headers?.get?.('X-Stackyard-Version') || null;
+      if (running && version === null) version = running;
+      /* An upgrade must reload a long-open tab. Its scripts do not match the new API. */
+      if (running && running !== version && !overlayOpen() && !strip.classList.contains('dragging')) {
+        location.reload();
+        return;
+      }
       if (res.status === 304 || !res.ok) return;
       if (differs(await res.json()) && !overlayOpen() && !strip.classList.contains('dragging')) location.reload();
     } catch {}

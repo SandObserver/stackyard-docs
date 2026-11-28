@@ -1,27 +1,31 @@
-import { wirePasswordStrength } from '/js/admin-auth.js?v=08792dd8';
+import { wirePasswordStrength } from '/js/admin-auth.js?v=9cb3d41b';
 import {
   applyHealthChecks,
+  saveLabelsMode,
   savedWallpaperUrl,
   showBgFields,
   showWallpaperFile,
   wireProxmox,
   wireUnsplashKey,
-} from '/js/admin-settings.js?v=48b2de2a';
+} from '/js/admin-settings.js?v=cb017dac';
 import {
+  apiPost,
+  apiUpload,
   clearFieldError,
   errorText,
   initInlineEdit,
-  responseError,
   reveal,
   showFieldError,
   toast,
-} from '/js/admin-shared.js?v=0f28a237';
+} from '/js/admin-shared.js?v=3f6bd8c1';
 import { LANGUAGES, t } from '/js/i18n.js?v=82ba9da2';
-import { createListbox } from '/js/listbox.js?v=c9cee787';
+import { WALLPAPER_MAX_BYTES } from '/js/limits.js?v=bc10e843';
+import { createListbox } from '/js/listbox.js?v=bd1d196c';
 import { passwordMismatch } from '/js/password-policy.js?v=e16ebd1a';
 import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=bdd477f5';
 import {
   applyTheme,
+  fadeTheme,
   prefersDark,
   readMode,
   readReduceTransparency,
@@ -32,7 +36,7 @@ import {
   watchTransparency,
   writeMode,
   writeReduceTransparency,
-} from '/js/theme.js?v=0bbd81e8';
+} from '/js/theme.js?v=4e6279e8';
 import { el, inp, qa, setUserText } from '/js/utils.js?v=457d9918';
 
 /* The pickers are built before the catalog loads, so each registers how to
@@ -237,9 +241,7 @@ function initWallpaperUpload() {
     try {
       const form = new FormData();
       form.append('wallpaper', file, file.name);
-      const r = await fetch('/api/wallpaper/upload', { method: 'POST', body: form });
-      if (!r.ok) throw await responseError(r);
-      const d = await r.json();
+      const d = await apiUpload('/api/wallpaper/upload', form, file, WALLPAPER_MAX_BYTES);
       setWallpaperUrl(d.url);
       toast(t('toast.wallpaperStored'));
     } catch (e) {
@@ -260,13 +262,7 @@ function initWallpaperUpload() {
 async function fetchWallpaperLink(url) {
   if (!url || url.startsWith('/icons/')) return;
   try {
-    const r = await fetch('/api/wallpaper/fetch', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-    if (!r.ok) throw await responseError(r);
-    const d = await r.json();
+    const d = await apiPost('/api/wallpaper/fetch', { url });
     setWallpaperUrl(d.url);
     toast(t('toast.wallpaperStored'));
   } catch (e) {
@@ -274,6 +270,36 @@ async function fetchWallpaperLink(url) {
     setWallpaperUrl(savedWallpaperUrl());
     toast(t('toast.wallpaperFailed', { err: errorText(e) }), 'err');
   }
+}
+
+function initAppNames() {
+  const slot = el('labels-slot');
+  const hidden = inp('set-labels');
+  if (!slot || !hidden) return;
+  const opts = () => [
+    { value: 'always', label: t('appearance.appNamesAlways') },
+    { value: 'desktop', label: t('appearance.appNamesDesktop') },
+    { value: 'phone', label: t('appearance.appNamesPhone') },
+    { value: 'never', label: t('appearance.appNamesNever') },
+  ];
+  const box = createListbox({
+    id: 'labels',
+    label: t('appearance.showAppNames'),
+    options: opts(),
+    value: hidden.value || 'desktop',
+    onChange: v => {
+      const previous = hidden.value;
+      const mode = String(v);
+      if (mode === previous) return;
+      hidden.value = mode;
+      saveLabelsMode(box.el, mode, previous, m => box.setValue(m));
+    },
+  });
+  slot.appendChild(box.el);
+  relabel(() => {
+    box.setLabel(t('appearance.showAppNames'));
+    box.setOptions(opts(), hidden.value);
+  });
 }
 
 function initLogLevel() {
@@ -344,8 +370,10 @@ function initTheme() {
     options: opts(),
     value: readMode(),
     onChange: v => {
-      hidden.value = writeMode(String(v));
-      box.setValue(hidden.value);
+      fadeTheme(() => {
+        hidden.value = writeMode(String(v));
+        box.setValue(hidden.value);
+      });
     },
   });
   slot.appendChild(box.el);
@@ -367,7 +395,7 @@ function initTheme() {
     if (e.key !== THEME_KEY) return;
     hidden.value = readMode();
     box.setValue(hidden.value);
-    applyTheme(resolveTheme(hidden.value, prefersDark()));
+    fadeTheme(() => applyTheme(resolveTheme(hidden.value, prefersDark())));
   });
 }
 
@@ -381,6 +409,7 @@ export function initSettingsControls() {
   initBgType();
   initBgFit();
   initWallpaperUpload();
+  initAppNames();
   initLogLevel();
   initLanguage();
   initTheme();

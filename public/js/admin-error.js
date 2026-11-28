@@ -17,8 +17,16 @@ export const KIND = Object.freeze({
 
 export const TONE = Object.freeze({ WARN: 'warn', ERROR: 'error' });
 
-const BY_CODE = Object.freeze({
+export const BY_CODE = Object.freeze({
+  'auth.upstream': 'adminError.keyRejected',
+  'auth.permission': 'adminError.permissionMissing',
+  'upstream.rate-limit': 'adminError.rateLimited',
   'blocked.private-address': 'adminError.privateAddress',
+  'invalid.origin': 'adminError.originMismatch',
+  'blocked.busy': 'adminError.busy',
+  'invalid.not-a-config': 'toast.importNotStackyard',
+  'invalid.missing-id': 'adminError.missingId',
+  'invalid.stale': 'toast.dashboardChangedElsewhere',
   'blocked.link-local': 'adminError.linkLocal',
   'invalid.retype': 'adminError.retype',
   'upstream.redirect': 'adminError.redirect',
@@ -44,6 +52,7 @@ const BY_CODE = Object.freeze({
   'invalid.reserved-id': 'adminError.reservedId',
   'invalid.bad-setting': 'adminError.badSetting',
   'invalid.dock-full': 'app.dockFull',
+  'invalid.healthcheck-target': 'adminError.healthcheckTarget',
   'invalid.config-too-large': 'adminError.configTooLarge',
   'invalid.newer-config': 'adminError.newerConfig',
   'internal.disk-full': 'adminError.diskFull',
@@ -131,10 +140,16 @@ function unanswered(e) {
   return e instanceof TypeError && !(/** @type {any} */ (e).kind);
 }
 
+/* navigator.onLine is only a hint: it is true on a network with no route to
+   Stackyard. Only its false is trusted. */
+/** @returns {string} the catalogue key for a request nothing answered */
+export const offlineKey = () =>
+  /** @type {any} */ (globalThis).navigator?.onLine === false ? 'adminError.deviceOffline' : 'adminError.offline';
+
 /** What to show for a failed request to the API's own routes.
     @param {unknown} e @returns {{ key: string, vars?: Record<string, unknown> }} */
 export function errorAdvice(e) {
-  if (unanswered(e)) return { key: 'adminError.offline' };
+  if (unanswered(e)) return { key: offlineKey() };
   return adviceFor(readError(e));
 }
 
@@ -150,7 +165,7 @@ export function badgeErrorAdvice(e) {
   const { kind, code, detail } = read;
   const status = detail && typeof detail.status === 'number' ? detail.status : null;
 
-  if (kind === KIND.AUTH) {
+  if (kind === KIND.AUTH && (code === KIND.AUTH || code === 'auth.session')) {
     return { tone: TONE.ERROR, code, key: 'adminError.sessionExpired', openAuth: false, sessionExpired: true };
   }
 
@@ -158,7 +173,8 @@ export function badgeErrorAdvice(e) {
     return { tone: TONE.WARN, code, key: 'adminError.authRequired', openAuth: true, sessionExpired: false };
   }
 
-  const warn = kind === KIND.NETWORK || kind === KIND.TIMEOUT || code === 'blocked.private-address';
+  const warn =
+    kind === KIND.NETWORK || kind === KIND.TIMEOUT || kind === KIND.AUTH || code === 'blocked.private-address';
   return { ...adviceFor(read), code, tone: warn ? TONE.WARN : TONE.ERROR, openAuth: false, sessionExpired: false };
 }
 
@@ -172,7 +188,8 @@ export function loginErrorAdvice(e) {
   const { kind, code, detail } = readError(e);
   if (code === 'blocked.rate-limit') return rateLimitAdvice(detail);
   if (kind === KIND.AUTH) return { key: 'login.incorrect' };
-  if (unanswered(e)) return { key: 'adminError.offline' };
+  if (code === 'invalid.origin' || code === 'blocked.busy') return { key: BY_CODE[code] };
+  if (unanswered(e)) return { key: offlineKey() };
   return { key: 'adminError.genericInternal' };
 }
 
@@ -200,6 +217,7 @@ export function setupErrorKey(e) {
   if (kind === KIND.AUTH) return 'toast.passwordChangedElsewhere';
   const refusal = passwordRefusalKey(e);
   if (refusal) return refusal;
-  if (code.startsWith('internal.') && BY_CODE[code]) return BY_CODE[code];
+  const shown = code.startsWith('internal.') || code === 'invalid.origin' || code === 'blocked.busy';
+  if (shown && BY_CODE[code]) return BY_CODE[code];
   return 'setup.failed';
 }

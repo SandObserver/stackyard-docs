@@ -1,5 +1,5 @@
-import { renderColorControl } from '/js/admin-color-control.js?v=55a89c05';
-import { badgeErrorAdvice, TONE } from '/js/admin-error.js?v=5abd7438';
+import { renderColorControl } from '/js/admin-color-control.js?v=983f3bc2';
+import { badgeErrorAdvice, TONE } from '/js/admin-error.js?v=98a82d49';
 import {
   clearsStoredSecret,
   failureIsMissingApiPath,
@@ -14,6 +14,7 @@ import {
   addDescribedBy,
   apiGet,
   apiPost,
+  appendReference,
   clearFieldError,
   errorAction,
   errorText,
@@ -21,7 +22,7 @@ import {
   initInlineEdit,
   PE_SVG,
   REQ_MARK,
-  responseError,
+  apiUpload,
   reveal,
   setStatus,
   setTogDisabled,
@@ -30,15 +31,15 @@ import {
   syncRequiredLegend,
   toast,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=0f28a237';
-import { activityAuth, activityHasAuth, POLL_MAX, POLL_MIN } from '/js/admin-save-logic.js?v=2a82f10d';
+} from '/js/admin-shared.js?v=3f6bd8c1';
+import { activityAuth, activityHasAuth, POLL_MAX, POLL_MIN } from '/js/admin-save-logic.js?v=1e1d8599';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=7112fd10';
+import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=7a1f7e8e';
 import { fluidHoverClear, fluidHoverKb } from '/js/fluid-hover.js?v=eb6cc81c';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { iconSvg } from '/js/icon-set.js?v=beda3062';
+import { iconSvg } from '/js/icon-set.js?v=da154c4a';
 import {
   cdnIconRef,
   iconChain,
@@ -47,8 +48,8 @@ import {
   splitIconRef,
   throughServer,
 } from '/js/icons.js?v=76c29d43';
-import { DOCK_MAX } from '/js/limits.js?v=ff61256e';
-import { createListbox } from '/js/listbox.js?v=c9cee787';
+import { DOCK_MAX, ICON_MAX_BYTES } from '/js/limits.js?v=bc10e843';
+import { createListbox } from '/js/listbox.js?v=bd1d196c';
 import { slideBlock } from '/js/modal.js?v=93d3e755';
 import { clr, el, focusFirst, initial, inp as inpById, isolate, qa, qi, q as qSel, tgt } from '/js/utils.js?v=457d9918';
 
@@ -819,9 +820,7 @@ function wireIcon() {
       try {
         const form = new FormData();
         form.append('icon', file, file.name);
-        const r = await fetch('/api/icons/upload', { method: 'POST', body: form });
-        if (!r.ok) throw await responseError(r);
-        const d = await r.json();
+        const d = await apiUpload('/api/icons/upload', form, file, ICON_MAX_BYTES);
         await loadLocalIcons();
         state.siurl = d.filename;
         const ipIn = inpById('ip-in');
@@ -1018,9 +1017,13 @@ async function testPing() {
   try {
     const r = await apiPost('/api/ping', { url, skipTls });
     if (r.ok) setStatus(st, 'ok', t('app.reachable', { status: r.status }));
-    else setStatus(st, 'err', r.status ? t('app.httpError', { status: r.status }) : errorText(r));
+    else {
+      setStatus(st, 'err', r.status ? t('app.httpError', { status: r.status }) : errorText(r));
+      appendReference(st, r);
+    }
   } catch (e) {
     setStatus(st, 'err', errorText(e));
+    appendReference(st, e);
   }
 }
 
@@ -1172,6 +1175,7 @@ async function fetchBadge() {
     const missingPath = failureIsMissingApiPath(url, advice);
     const tone = missingPath || advice.tone === TONE.WARN ? 'warn' : 'err';
     setStatus(st, tone, missingPath ? t('app.needsApiPathError') : t(advice.key, advice.vars));
+    appendReference(st, e);
     if (advice.openAuth && !missingPath) {
       const authCb = inpById('auth-en');
       const authSub = el('auth-sub');

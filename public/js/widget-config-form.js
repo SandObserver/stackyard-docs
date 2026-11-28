@@ -6,15 +6,16 @@ import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import {
   addDescribedBy,
   apiPost,
+  appendReference,
   fadeIn,
   PE_SVG,
   REQ_MARK,
   REQ_MARKS_CHANGED,
   reveal,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=0f28a237';
-import { createListbox } from '/js/listbox.js?v=c9cee787';
-import { renderColorControl } from '/js/admin-color-control.js?v=55a89c05';
+} from '/js/admin-shared.js?v=3f6bd8c1';
+import { createListbox } from '/js/listbox.js?v=bd1d196c';
+import { renderColorControl } from '/js/admin-color-control.js?v=983f3bc2';
 import {
   seedCarried,
   applyOptionSet,
@@ -23,11 +24,11 @@ import {
   groupBounds,
   isPlainField,
 } from '/js/admin-logic.js?v=81fd47cf';
-import { optionsErrorAdvice, TONE } from '/js/admin-error.js?v=5abd7438';
+import { optionsErrorAdvice, TONE } from '/js/admin-error.js?v=98a82d49';
 import { qi } from '/js/utils.js?v=457d9918';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { SAVED_ROW } from '/js/saved-row.js?v=44039df6';
-import { visibleFieldFlags } from '/js/widget-types.js?v=afec2dab';
+import { visibleFieldFlags } from '/js/widget-types.js?v=66b4b73d';
 import { slideBlock } from '/js/modal.js?v=93d3e755';
 
 /* A counter, not randomness. Six base-36 characters collide plausibly over a
@@ -195,6 +196,7 @@ function _fetchRow(field, ctx, apply, { hint = true } = {}) {
       const advice = optionsErrorAdvice(e);
       status.textContent = t(advice.key, advice.vars);
       status.className = 'row-status ' + (advice.tone === TONE.WARN ? 'warn' : 'err');
+      appendReference(status, e);
     } finally {
       btn.disabled = false;
     }

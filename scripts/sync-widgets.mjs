@@ -51,7 +51,7 @@ const start = admin.indexOf('<section class="sec" id="sec-appearance"');
 if (start < 0) throw new Error('Settings section sec-appearance is gone');
 const section = admin.slice(start, admin.indexOf('</section>', start));
 const appearance = section.slice(section.indexOf('<h2 class="grp-hdr"'));
-const LIFTED = ['set-lbl-d', 'set-lbl-m', 'theme-slot', 'dev-transparency', 'set-awake', 'set-type-search', 'bg-type-slot', 'bg-unsplash-fields', 'bg-url-fields', 'bg-color-fields', 'bg-color-slot', 'bg-file-v', 'ie-bgurl-v', 'bg-fit-slot', 'bg-br', 'bg-brightness-row', 'bgcol-hint', 'bg-url-hint'];
+const LIFTED = ['labels-slot', 'set-labels', 'theme-slot', 'dev-transparency', 'set-awake', 'set-type-search', 'bg-type-slot', 'bg-unsplash-fields', 'bg-url-fields', 'bg-color-fields', 'bg-color-slot', 'bg-file-v', 'ie-bgurl-v', 'bg-fit-slot', 'bg-br', 'bg-brightness-row', 'bgcol-hint', 'bg-url-hint'];
 for (const id of LIFTED) if (!appearance.includes(`id="${id}"`)) throw new Error(`Appearance element #${id} is gone`);
 mkdirSync(join(PUB, 'settings'), { recursive: true });
 writeFileSync(join(PUB, 'settings', 'appearance.json'), JSON.stringify({ appearance }));

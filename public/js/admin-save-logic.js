@@ -1,7 +1,7 @@
 // @ts-check
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=7112fd10';
-import { generalKeysIn, SERVER, TOP } from '/js/settings-schema.js?v=b9da9301';
+import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=7a1f7e8e';
+import { generalKeysIn, SERVER, TOP } from '/js/settings-schema.js?v=1d21e821';
 
 /* Keep this module free of the DOM. The DOM reads stay in doSave. */
 
@@ -233,10 +233,19 @@ export function advancedBase(base, keys, server) {
   return next;
 }
 
-/** The label setting with one switch moved and the other kept from the server.
-    @param {any} current @param {'desktop'|'ios'} key @param {boolean} value */
-export function labelsWith(current, key, value) {
-  return { desktop: current?.desktop !== false, ios: current?.ios === true, [key]: value };
+/** @typedef {'always'|'desktop'|'phone'|'never'} LabelsMode */
+
+/** @param {any} showLabels the saved setting @returns {LabelsMode} */
+export function labelsMode(showLabels) {
+  const desktop = showLabels?.desktop !== false;
+  const phone = showLabels?.ios === true;
+  if (desktop) return phone ? 'always' : 'desktop';
+  return phone ? 'phone' : 'never';
+}
+
+/** @param {string} mode @returns {{ desktop: boolean, ios: boolean }} */
+export function labelsFromMode(mode) {
+  return { desktop: mode === 'always' || mode === 'desktop', ios: mode === 'always' || mode === 'phone' };
 }
 
 /** Run writes one at a time, in the order asked. A write asked for while
@@ -376,6 +385,7 @@ export function buildAppItem(v, orig, takenIds = []) {
   if (!v.href) return { errorKey: 'toast.urlRequired' };
   const poll = pollSeconds(v.actInt);
   if (v.actEn && poll == null) return { errorKey: 'toast.pollRange' };
+  if (v.hcEn && !v.hcCon && !v.hcPing && !v.hcPve) return { errorKey: 'app.hcTargetRequired' };
   const DEFCOL = '#0289ff';
   /* One badges any count above zero, which is the default, so it is not stored. */
   const custMin = Number.isFinite(v.custMin) && v.custMin > 1 ? Math.floor(v.custMin) : undefined;
@@ -413,7 +423,7 @@ export function buildAppItem(v, orig, takenIds = []) {
       skipTlsVerify: v.skipTlsVerify || undefined,
       monitoring: {
         healthcheck: {
-          enabled: v.hcEn && (!!v.hcCon || !!v.hcPing || !!v.hcPve),
+          enabled: !!v.hcEn,
           container: v.hcCon,
           pingUrl: v.hcPing,
           proxmoxGuest: v.hcPve || undefined,

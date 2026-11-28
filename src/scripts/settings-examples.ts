@@ -116,10 +116,10 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
   host.innerHTML = data.appearance;
   const $ = (id: string) => host.querySelector<HTMLElement>(`#${id}`)!;
   const live = (id: string) => document.getElementById(`e1a-${id}`)!;
-  ($('set-lbl-d') as HTMLInputElement).checked = true;
   ($('set-type-search') as HTMLInputElement).checked = true;
   const pick = (slot: string, label: string, options: { value: string; label: string }[], value: string, onChange?: (v: string) => void) =>
     $(slot).replaceWith(lb.createListbox({ label, options, value, onChange }).el);
+  pick('labels-slot', 'Show App Names', [{ value: 'always', label: 'Always' }, { value: 'desktop', label: 'Desktop Only' }, { value: 'phone', label: 'Phones Only' }, { value: 'never', label: 'Never' }], 'desktop');
   pick('theme-slot', 'Display Mode', [{ value: 'system', label: 'System Default' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], 'system');
   const showBg = (type: string) =>
     shared.swapContent(live('bg-unsplash-fields').parentElement, () => {

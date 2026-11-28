@@ -1,20 +1,22 @@
-import { checkAuth, requireLogin } from '/js/admin-auth.js?v=08792dd8';
-import { initEditor, openEditor, openFolderPicker, wireListButtons } from '/js/admin-editor.js?v=3360b7ae';
-import { initList, render, wireFilter } from '/js/admin-list.js?v=d1cefe2a';
-import { createListWrites } from '/js/admin-list-writes.js?v=ccf2d809';
-import { animateNavIcons, initNav } from '/js/admin-nav.js?v=465fb192';
-import { createPageLoad } from '/js/admin-page-load.js?v=106ca337';
-import { settingsDirty } from '/js/admin-settings.js?v=48b2de2a';
-import { initSettingsControls } from '/js/admin-settings-controls.js?v=4b3a87ea';
-import { setReauthHandler } from '/js/admin-shared.js?v=0f28a237';
-import { wireTransfer } from '/js/admin-transfer.js?v=20a74cb4';
-import { recoveryShown } from '/js/config-recovery.js?v=ad222fc7';
+import { checkAuth, requireLogin } from '/js/admin-auth.js?v=9cb3d41b';
+import { initEditor, openEditor, openFolderPicker, wireListButtons } from '/js/admin-editor.js?v=b98eedaf';
+import { initList, render, wireFilter } from '/js/admin-list.js?v=2503f403';
+import { createListWrites } from '/js/admin-list-writes.js?v=f9d62f98';
+import { animateNavIcons, initNav } from '/js/admin-nav.js?v=c43548e2';
+import { createPageLoad } from '/js/admin-page-load.js?v=98fec789';
+import { settingsDirty } from '/js/admin-settings.js?v=cb017dac';
+import { initSettingsControls } from '/js/admin-settings-controls.js?v=3cab4e75';
+import { setReauthHandler } from '/js/admin-shared.js?v=3f6bd8c1';
+import { wireTransfer } from '/js/admin-transfer.js?v=42d0dcc7';
+import { recoveryShown } from '/js/config-recovery.js?v=6c6c458b';
 import { initFluidHover } from '/js/fluid-hover.js?v=eb6cc81c';
 import { syncGlideSelect } from '/js/glide-select.js?v=0c57b286';
-import { ensureSprite } from '/js/icon-set.js?v=beda3062';
+import { ensureSprite } from '/js/icon-set.js?v=da154c4a';
 import { isMobileLayout, onLayoutChange } from '/js/layout.js?v=6680c0bf';
 import { el } from '/js/utils.js?v=457d9918';
-import { initGlassControls } from '/js/glass-controls.js?v=6108958b';
+import { initGlassControls } from '/js/glass-controls.js?v=3c03b969';
+
+/** @type {any} */ (window).__bootStarted = true;
 
 ensureSprite();
 animateNavIcons();

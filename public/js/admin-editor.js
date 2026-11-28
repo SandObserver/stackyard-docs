@@ -4,10 +4,10 @@ import {
   buildSettingsTileForm,
   captureActLabels,
   serializeKvRows,
-} from '/js/admin-app-form.js?v=b37bb1ab';
-import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=d1cefe2a';
+} from '/js/admin-app-form.js?v=fdb35a18';
+import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=2503f403';
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { scrollSettingsTop } from '/js/admin-nav.js?v=465fb192';
+import { scrollSettingsTop } from '/js/admin-nav.js?v=c43548e2';
 import {
   applyEdit,
   buildAppItem,
@@ -17,7 +17,7 @@ import {
   POLL_MIN,
   removeItem,
   snapshotItems,
-} from '/js/admin-save-logic.js?v=2a82f10d';
+} from '/js/admin-save-logic.js?v=1e1d8599';
 import {
   busyPress,
   clearFieldErrors,
@@ -29,16 +29,16 @@ import {
   showFieldError,
   swapContent,
   toast,
-} from '/js/admin-shared.js?v=0f28a237';
+} from '/js/admin-shared.js?v=3f6bd8c1';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { buildWidgetForm } from '/js/admin-widget-form.js?v=30b500f1';
-import { BADGE_DEFAULT } from '/js/badge-logic.js?v=7112fd10';
+import { buildWidgetForm } from '/js/admin-widget-form.js?v=6200c958';
+import { BADGE_DEFAULT } from '/js/badge-logic.js?v=7a1f7e8e';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { animateIcon } from '/js/icon-motion.js?v=7bfd91f5';
-import { iconSvg } from '/js/icon-set.js?v=beda3062';
-import { clampName } from '/js/limits.js?v=ff61256e';
+import { animateIcon } from '/js/icon-motion.js?v=1b661278';
+import { iconSvg } from '/js/icon-set.js?v=da154c4a';
+import { clampName } from '/js/limits.js?v=bc10e843';
 import { confirmText, openModal as openDialog } from '/js/modal.js?v=93d3e755';
 import { clr, el, focusFirst, initial, inp, isolate, q, qa, setUserText } from '/js/utils.js?v=457d9918';
 
@@ -445,6 +445,11 @@ export function readItem(orig) {
       q('#poll-row > .row'),
       t('toast.pollRange', { min: formatNumber(POLL_MIN), max: formatNumber(POLL_MAX) }),
     );
+    return;
+  }
+  if (res.errorKey === 'app.hcTargetRequired') {
+    const row = isPve ? q('#hc-pve-row > .row') : el(isPing ? 'ie-hc-ping' : 'ie-hc-con');
+    showFieldError(row, t(isPve ? 'app.hcGuestRequired' : 'app.hcTargetRequired'));
     return;
   }
   if (res.errorKey) {

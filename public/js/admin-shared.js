@@ -1,12 +1,12 @@
 /* Stateless helpers shared by the admin modules. Mutable state stays out. */
 
-import { errorAdvice } from '/js/admin-error.js?v=5abd7438';
+import { errorAdvice } from '/js/admin-error.js?v=98a82d49';
 import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=81fd47cf';
-import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=ad222fc7';
+import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=6c6c458b';
 import { formatList, formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { iconSvg } from '/js/icon-set.js?v=beda3062';
+import { iconSvg } from '/js/icon-set.js?v=da154c4a';
 import { iconChain } from '/js/icons.js?v=76c29d43';
 import { slideBlock } from '/js/modal.js?v=93d3e755';
 import { EASE_IOS } from '/js/motion-curve.js?v=7fea8800';
@@ -534,7 +534,7 @@ export function clearFieldErrors(root) {
    the kind and the screen says something true but never the specific sentence. */
 /** An error carrying the API's structured fields.
     @typedef {Error & { status?: number, kind?: string, code?: string,
-                        detail?: Record<string, unknown> }} ApiError */
+                        detail?: Record<string, unknown>, requestId?: string }} ApiError */
 
 /** @param {number} status @param {any} body @returns {ApiError} */
 function tagged(status, body) {
@@ -545,7 +545,33 @@ function tagged(status, body) {
   if (body && typeof body.kind === 'string') e.kind = body.kind;
   if (body && typeof body.code === 'string') e.code = body.code;
   if (body && body.detail && typeof body.detail === 'object') e.detail = body.detail;
+  if (body && typeof body.requestId === 'string') e.requestId = body.requestId;
   return e;
+}
+
+/** The code and request id a failure carries, for a support request, or ''.
+    @param {unknown} e @returns {string} */
+export function errorReference(e) {
+  const x = /** @type {{ code?: unknown, requestId?: unknown }} */ (e && typeof e === 'object' ? e : {});
+  const parts = [];
+  if (typeof x.code === 'string' && /^[a-z]+(\.[a-z-]+)?$/.test(x.code)) parts.push(x.code);
+  if (typeof x.requestId === 'string' && /^[0-9a-f]{8}$/.test(x.requestId)) parts.push(x.requestId);
+  return parts.join(' · ');
+}
+
+/** Adds a collapsed Details line with the failure's code and request id.
+    @param {HTMLElement | null} st @param {unknown} e */
+export function appendReference(st, e) {
+  const ref = errorReference(e);
+  if (!st || !ref) return;
+  const more = document.createElement('details');
+  more.className = 'st-ref';
+  const summary = document.createElement('summary');
+  summary.textContent = t('common.details');
+  const code = document.createElement('code');
+  code.textContent = ref;
+  more.append(summary, code);
+  st.append(more);
 }
 
 /** An error whose message is already a sentence in the reader's language. */
@@ -626,6 +652,18 @@ export const apiPost = async (p, b, recover = true) => {
   const withheld = withheldText(body);
   if (withheld) toast(withheld, 'warn');
   return body;
+};
+
+/** Posts a file. A file over `maxBytes` is refused before it is sent.
+    @param {string} p @param {FormData} form @param {File} file @param {number} maxBytes
+    @param {boolean} [recover] */
+export const apiUpload = async (p, form, file, maxBytes, recover = true) => {
+  if (file.size > maxBytes) throw tagged(413, { kind: 'invalid', code: 'invalid.too-large' });
+  const r = await fetch(API + p, { method: 'POST', body: form });
+  if (recover && recoversSession(p, r.status) && (await reauthenticate()))
+    return apiUpload(p, form, file, maxBytes, false);
+  if (!r.ok) throw await responseError(r);
+  return r.json();
 };
 
 /** @param {any} body a config write's reply

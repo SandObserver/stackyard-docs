@@ -1,5 +1,5 @@
-import { renderColorControl } from '/js/admin-color-control.js?v=55a89c05';
-import { passwordRefusalKey, socketProbeAdvice } from '/js/admin-error.js?v=5abd7438';
+import { renderColorControl } from '/js/admin-color-control.js?v=983f3bc2';
+import { passwordRefusalKey, socketProbeAdvice } from '/js/admin-error.js?v=98a82d49';
 import {
   BLOCK,
   clearsStoredPassword,
@@ -15,9 +15,10 @@ import {
   applyGeneralFields,
   configWrites,
   generalServerFields,
-  labelsWith,
+  labelsFromMode,
+  labelsMode,
   planFieldSave,
-} from '/js/admin-save-logic.js?v=2a82f10d';
+} from '/js/admin-save-logic.js?v=1e1d8599';
 import {
   announce,
   apiGet,
@@ -36,7 +37,7 @@ import {
   swapContent,
   toast,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=0f28a237';
+} from '/js/admin-shared.js?v=3f6bd8c1';
 import { state } from '/js/admin-state.js?v=064b9b85';
 import { BACKDROP } from '/js/background.js?v=51e46417';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
@@ -248,16 +249,8 @@ function renderBgColor(value) {
 export function loadSettings(c, page) {
   _page = page;
   const s = c.settings || {};
-  const ld = inp('set-lbl-d');
-  const lm = inp('set-lbl-m');
-  if (ld) {
-    ld.checked = s.showLabels?.desktop !== false;
-    ld.addEventListener('change', saveLabels);
-  }
-  if (lm) {
-    lm.checked = s.showLabels?.ios === true;
-    lm.addEventListener('change', saveLabels);
-  }
+  const labels = inp('set-labels');
+  if (labels) labels.value = labelsMode(s.showLabels);
   const aw = inp('set-awake');
   if (aw) {
     aw.checked = s.keepAwake === true;
@@ -281,6 +274,12 @@ export function loadSettings(c, page) {
   if (langEl) langEl.value = s.language || 'en';
   apiGet('/api/settings/unsplash-key')
     .then(d => showUnsplashKeyState(!!d.configured))
+    .catch(() => {});
+  apiGet('/api/settings/log-level')
+    .then(d => {
+      const note = el('log-level-env');
+      if (note) note.hidden = !d.env;
+    })
     .catch(() => {});
   const brEl = inp('bg-br');
   function updateSliderFill(slider) {
@@ -537,14 +536,10 @@ export function showBgFields(type) {
   });
 }
 /** @param {Event} [e] */
-/** Save a switch's change, and put it back if the save fails and no later
-    click has moved it since.
-    @param {Event} e @param {(c: any) => void} apply */
-function saveSwitchChange(e, apply) {
-  const toggled = /** @type {HTMLInputElement} */ (e.target);
-  const value = toggled.checked;
+/** @param {Element} node @param {(c: any) => void} apply @param {() => void} revert */
+function saveChange(node, apply, revert) {
   return configWrites.run(async () => {
-    const own = sectionSave(toggled);
+    const own = sectionSave(node);
     /* A Save press in flight or just failed owns the mark. */
     const taken = () => own?.getAttribute('aria-busy') === 'true' || !!own?.classList.contains('failed');
     try {
@@ -556,22 +551,40 @@ function saveSwitchChange(e, apply) {
       if (taken()) announce(t('toast.saved'));
       else confirmSaved(own);
     } catch (err) {
-      /* Assigning `checked` fires no event, so this does not loop. */
-      if (toggled.checked === value) toggled.checked = !value;
+      revert();
       if (!taken()) failedSave(own);
       toast(t('toast.saveFailed', { err: errorText(err) }), 'err', errorAction(err));
     }
   });
 }
 
-/** @param {Event} e */
-function saveLabels(e) {
+/** Save a switch's change, and put it back if the save fails and no later
+    click has moved it since.
+    @param {Event} e @param {(c: any) => void} apply */
+function saveSwitchChange(e, apply) {
   const toggled = /** @type {HTMLInputElement} */ (e.target);
-  const key = toggled.id === 'set-lbl-d' ? 'desktop' : 'ios';
   const value = toggled.checked;
-  return saveSwitchChange(e, settings => {
-    settings.showLabels = labelsWith(settings.showLabels, key, value);
+  /* Assigning `checked` fires no event, so this does not loop. */
+  return saveChange(toggled, apply, () => {
+    if (toggled.checked === value) toggled.checked = !value;
   });
+}
+
+/** @param {Element} node @param {string} mode @param {string} previous
+    @param {(mode: string) => void} show */
+export function saveLabelsMode(node, mode, previous, show) {
+  const field = inp('set-labels');
+  return saveChange(
+    node,
+    settings => {
+      settings.showLabels = labelsFromMode(mode);
+    },
+    () => {
+      if (field?.value !== mode) return;
+      field.value = previous;
+      show(previous);
+    },
+  );
 }
 
 /** A switch whose whole value is one boolean setting.
@@ -627,7 +640,8 @@ async function writeWallpaper(sent, form) {
 /** @param {unknown} e @returns {string} the message for a section changed elsewhere, or '' */
 function staleText(e) {
   const err = /** @type {any} */ (e);
-  return err?.status === 409 && !err?.code ? t('toast.settingsChangedElsewhere') : '';
+  const stale = err?.code === 'invalid.stale' || (err?.status === 409 && !err?.code);
+  return stale ? t('toast.settingsChangedElsewhere') : '';
 }
 const RETRY_IN_DIALOG = new Set(['invalid.current-password', 'blocked.rate-limit']);
 

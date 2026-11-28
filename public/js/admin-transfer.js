@@ -1,6 +1,6 @@
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { importCounts, restoresSettings } from '/js/admin-save-logic.js?v=2a82f10d';
-import { apiGet, errorAction, errorText, rowBusy, ShownError, toast } from '/js/admin-shared.js?v=0f28a237';
+import { importCounts, restoresSettings } from '/js/admin-save-logic.js?v=1e1d8599';
+import { apiGet, errorAction, errorText, rowBusy, ShownError, toast } from '/js/admin-shared.js?v=3f6bd8c1';
 import { state } from '/js/admin-state.js?v=064b9b85';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { t } from '/js/i18n.js?v=82ba9da2';
@@ -14,9 +14,9 @@ import {
   NOTE,
   parseErrorsAsSkipped,
   SKIP,
-} from '/js/import-foreign.js?v=c42e5f43';
-import { CONFIG_MAX_BYTES } from '/js/limits.js?v=ff61256e';
-import { confirmModal } from '/js/modal.js?v=93d3e755';
+} from '/js/import-foreign.js?v=10b60b3f';
+import { CONFIG_MAX_BYTES } from '/js/limits.js?v=bc10e843';
+import { confirmModal, openModal } from '/js/modal.js?v=93d3e755';
 import { el, isolate, setUserText, tgt } from '/js/utils.js?v=457d9918';
 import { parseYamlTolerant, YamlLiteError, YamlTooLargeError } from '/js/yaml-lite.js?v=39538b71';
 
@@ -36,6 +36,9 @@ const SKIP_TEXT = {
   [SKIP.UNREADABLE]: 'importForeign.skipUnreadable',
   [SKIP.UNPARSABLE]: 'importForeign.skipUnparsable',
   [SKIP.NO_NAME_OR_GROUP]: 'importForeign.skipNoNameOrGroup',
+  [SKIP.FILE_YAML]: 'importForeign.skipFileYaml',
+  [SKIP.FILE_TOO_LARGE]: 'importForeign.skipFileTooLarge',
+  [SKIP.FILE_UNKNOWN]: 'importForeign.skipFileUnknown',
 };
 const NOTE_TEXT = {
   [NOTE.ICON_DROPPED]: 'importForeign.noteIcon',
@@ -139,6 +142,14 @@ export function wireTransfer(page) {
       const items = [],
         skipped = [],
         notes = [];
+      /* With several files, one that cannot be used is listed as skipped and
+         the others still import. */
+      const several = files.length > 1;
+      /** @param {File} file @param {string} reason @param {string} toastText @param {string} [detail] */
+      const refuse = (file, reason, toastText, detail = '') => {
+        if (!several) throw new ShownError(toastText);
+        skipped.push({ reason, name: file.name, group: '', detail });
+      };
       for (const file of files) {
         let doc, parseErrors;
         try {
@@ -146,20 +157,30 @@ export function wireTransfer(page) {
              whole file cost the reader every other service in it. */
           ({ doc, errors: parseErrors } = parseYamlTolerant(await file.text()));
         } catch (err) {
-          if (err instanceof YamlLiteError)
-            throw new ShownError(t('toast.importYamlUnsupported', { file: isolate(file.name), line: err.line }));
-          if (err instanceof YamlTooLargeError)
-            throw new ShownError(t('toast.importTooLarge', { file: isolate(file.name) }));
+          if (err instanceof YamlLiteError) {
+            const text = t('toast.importYamlUnsupported', { file: isolate(file.name), line: err.line });
+            refuse(file, SKIP.FILE_YAML, text, String(err.line));
+            continue;
+          }
+          if (err instanceof YamlTooLargeError) {
+            refuse(file, SKIP.FILE_TOO_LARGE, t('toast.importTooLarge', { file: isolate(file.name) }));
+            continue;
+          }
           throw err;
+        }
+        const kind = detectSource(doc);
+        if (!kind) {
+          refuse(file, SKIP.FILE_UNKNOWN, t('toast.importUnknownFormat', { file: isolate(file.name) }));
+          continue;
         }
         let out;
         try {
-          const kind = detectSource(doc);
-          if (!kind) throw new ShownError(t('toast.importUnknownFormat', { file: isolate(file.name) }));
           out = convert(kind, doc, taken, t('importForeign.untitledFolder'));
         } catch (err) {
-          if (err instanceof ImportTooLargeError)
-            throw new ShownError(t('toast.importTooLarge', { file: isolate(file.name) }));
+          if (err instanceof ImportTooLargeError) {
+            refuse(file, SKIP.FILE_TOO_LARGE, t('toast.importTooLarge', { file: isolate(file.name) }));
+            continue;
+          }
           throw err;
         }
         items.push(...out.items);
@@ -219,8 +240,25 @@ function dlgSection(parent, heading, rows) {
 export async function reviewImport(items, skipped, notes, nothingKey) {
   const apps = items.filter(i => i.type === 'app').length;
   const folders = items.length - apps;
-  if (!apps) {
+  if (!apps && !skipped.length) {
     toast(t(nothingKey), 'err');
+    return;
+  }
+  const skippedRows = skipped.map(s => ({
+    name: s.name,
+    group: s.group,
+    why: t(SKIP_TEXT[s.reason], { detail: s.detail || '' }),
+  }));
+  if (!apps) {
+    const body = document.createElement('div');
+    const lead = document.createElement('p');
+    lead.className = 'dlg-lead';
+    lead.textContent = t(nothingKey);
+    body.appendChild(lead);
+    dlgSection(body, t('importForeign.notImported'), skippedRows);
+    const m = openModal({ title: t('importForeign.title'), className: 'wide' });
+    m.body.appendChild(body);
+    m.focus(m.addAction(t('common.close'), 'bp sm', m.close));
     return;
   }
 
@@ -259,11 +297,7 @@ export async function reviewImport(items, skipped, notes, nothingKey) {
     t('importForeign.changed'),
     notes.map(n => ({ name: n.name, group: n.group, why: t(NOTE_TEXT[n.code], { detail: n.detail || '' }) })),
   );
-  dlgSection(
-    body,
-    t('importForeign.notImported'),
-    skipped.map(s => ({ name: s.name, group: s.group, why: t(SKIP_TEXT[s.reason], { detail: s.detail || '' }) })),
-  );
+  dlgSection(body, t('importForeign.notImported'), skippedRows);
 
   /* Never take certificate skipping from the file on its say-so. It stays off
      unless it is turned on here. */

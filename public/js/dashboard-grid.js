@@ -2,8 +2,8 @@ import { closeBadgePopover } from '/js/badge-popover.js?v=578d337c';
 import { desktopCols, desktopPages } from '/js/dashboard-logic.js?v=b4828b62';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { currentLang, t } from '/js/i18n.js?v=82ba9da2';
-import { DEFAULT_WIDGET_SIZE, DOCK_MAX } from '/js/limits.js?v=ff61256e';
-import { closeFolders, mkFolder, resetMobileChrome } from '/js/ui.js?v=bc665c94';
+import { DEFAULT_WIDGET_SIZE, DOCK_MAX } from '/js/limits.js?v=bc10e843';
+import { closeFolders, mkFolder, resetMobileChrome } from '/js/ui.js?v=af49ad13';
 import {
   mkWrap as _mkWrap,
   el,
@@ -13,7 +13,7 @@ import {
   renderEmptyState,
   setCentredText,
 } from '/js/utils.js?v=457d9918';
-import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=8e76d79b';
+import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=e24056a3';
 import {
   cardPreset,
   fixedAppearance,
@@ -23,7 +23,7 @@ import {
   WIDGET_HEIGHTS,
   WIDGET_ROWS,
   widgetSrc,
-} from '/js/widget-types.js?v=afec2dab';
+} from '/js/widget-types.js?v=66b4b73d';
 
 /* A widget tile's corner, at design size. WIDGET_DESIGN's small is 170 square
    against the reference's 165, so this is its 28 unchanged. */
@@ -63,7 +63,7 @@ const hasDock = items => items.some(inDock);
 
 /** @param {{
       dash: import('/js/dashboard-state.js?v=51013727').DashboardState,
-      badges: import('/js/dashboard-badges.js?v=a6f982e9').Badges,
+      badges: import('/js/dashboard-badges.js?v=963d90c2').Badges,
       goTo: (i: number) => void,
     }} deps */
 export function createDesktopGrid({ dash, badges, goTo }) {

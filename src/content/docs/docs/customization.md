@@ -1,13 +1,13 @@
 ---
 title: Wallpaper, themes and language
-description: Wallpaper, themes, app titles, language, and running Stackyard from a phone home screen.
+description: Wallpaper, themes, app names, language, and running Stackyard from a phone home screen.
 ---
 
 **In Settings:** Appearance. See the [Settings reference](/docs/settings-reference/).
 
 Everything under **Appearance** applies immediately.
 
-Turning titles off gives a denser grid of icons alone.
+**Show App Names** sets where app names show under their icons. **Never** gives a denser grid of icons alone. The phone setting also applies to narrow browser windows.
 
 **Display Mode** sets light or dark for the dashboard and the Settings pages. System follows the device and changes with it, so a device that switches at sunset switches Stackyard too. The choice is stored in the browser, so each device has its own.
 

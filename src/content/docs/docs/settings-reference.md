@@ -60,17 +60,11 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 
 How the dashboard looks. Every change applies immediately. Explained in full on [Wallpaper and themes](/docs/customization/).
 
-### App Title
-
-| Setting | What it does |
-| --- | --- |
-| Show App Title on Desktop | Shows each app's name under its tile on a large screen. |
-| Show App Title on Mobile | Shows each app's name under its tile on a phone. |
-
 ### Display
 
 | Setting | What it does |
 | --- | --- |
+| Show App Names | Where each app's name shows under its tile: **Always**, **Desktop Only**, **Phones Only** or **Never**. The phone setting also applies to narrow browser windows. |
 | Keep Screen Awake | Stops the screen dimming while the dashboard is open. Browsers only allow this over HTTPS. |
 | Type to Search | Typing a letter anywhere on the dashboard opens search. On by default. |
 | Display Mode | Light, dark or system, for the dashboard and these settings pages. Stored in this browser, so it does not follow you to another device. |

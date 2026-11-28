@@ -88,7 +88,7 @@ An IPv4 address inside an IPv6 literal is checked against the same table.
 
 `ALLOW_PRIVATE_IPS=true` disables the guard, except for link-local and cloud metadata addresses, which are refused on every outbound request. Without it, the editor cannot test a service on a private address. The service still works once saved.
 
-The guard does not protect against an admin, who can already point widgets anywhere.
+Saved addresses are trusted. Anyone who can save the config can make Stackyard fetch any address its networks reach, and show parts of the reply on the dashboard. The password is the protection. Without one, Stackyard limits the addresses it answers on, as described in [Addresses without a password](#addresses-without-a-password).
 
 ## Outbound requests
 

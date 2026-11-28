@@ -18,6 +18,9 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Out of reach` | On a widget | Nothing answered at the address. The URL, the network, the port. |
 | `Took too long` | On a widget | The service answered too slowly. The service's own load, or a link that drops packets. |
 | `Key rejected` | On a widget | The credential was refused. The API key or token, and its scopes. |
+| `Missing permission` | On a widget | The credential works but lacks a role or scope the widget needs. The log line names it. See [A widget's exact error](/docs/troubleshooting/#a-widgets-exact-error). |
+| `Certificate problem` | On a widget | The service's TLS certificate is self-signed, expired or not trusted. Use the service's `http` address, or turn on **Allow self-signed certificate** where the widget offers it. |
+| `Too many requests` | On a widget | The service, or Stackyard itself, is limiting requests. Raise the widget's refresh interval, or wait. |
 | `Request blocked` | On a widget | Stackyard refused to make the request. A private address with `ALLOW_PRIVATE_IPS` unset. See [Security](/docs/security/). |
 | `Not set up yet` | On a widget | The widget has no address or credential yet, or its address is not valid. The widget's own settings. |
 | `Service error` | On a widget | The service answered with an error, or with a reply the widget cannot read. The service's logs, and that the URL points at the service's API. |
@@ -25,8 +28,12 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `No data` | On a widget | The service answered, and had nothing to report. Nothing. This is not a failure. |
 | `Not reporting` | On a widget | The Disk health widget marks a single bay this way when the drive it names is no longer in the monitoring service's list. The other bays are unaffected. |
 | `Stackyard Isn't Responding` | App status | The UI loaded but the API did not answer. See [Troubleshooting](/docs/troubleshooting/#stackyard-isnt-responding). |
+| `Stackyard Couldn't Start` | App status | The browser could not run Stackyard's scripts. Reload the page. If it stays, update the browser or use another one. |
+| `Stackyard Needs JavaScript` | App status | JavaScript is off for this site. Turn it on and reload. |
+| `This device is offline. Check its network connection, then try again.` | App status | The browser reports no network. |
+| `An item has no id or type. Fix the file, then import it again.` | App status | An imported or hand-edited file has an entry without `id` or `type`. |
 | `The dashboard was changed elsewhere. Reload the page and try again.` | App status | Another tab or device changed the dashboard after this page loaded it. Nothing was saved. |
-| `Stackyard cannot use its settings file` | App status | The config file is damaged or cannot be read. Sign-in and saving are off until it is fixed. See [Troubleshooting](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file). |
+| `Stackyard cannot use its settings file` | App status | The config file is damaged, cannot be read, or was saved by a newer version. Sign-in and saving are off until it is fixed. See [Troubleshooting](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file). |
 | `Enter the credential again for: ...` | App status | The request a secret belonged to changed, so the secret was cleared. Re-enter and save. |
 | `Settings unavailable` | App status | The widget's definition could not be loaded. The stored config is kept. |
 | `N widgets could not be loaded, so they are not listed below.` | App status | Those definitions were refused at startup. The reason is in the container log. |
@@ -47,7 +54,13 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Stackyard cannot write to its icons folder. Give the user running Stackyard write access, and check that the folder is not read-only.` | Images and icons | The icon or wallpaper was not saved. |
 | `The config file is mounted on its own. Mount its folder instead.` | App status | Saves fail on a single-file mount. The dashboard still loads. |
 | `Stackyard never connects to this address. It is reserved for link-local and cloud metadata use.` | App status | The address is refused on every outbound request, even with `ALLOW_PRIVATE_IPS=true`. |
+| `Your session has expired. Sign in again to continue.` | Passwords and sign-in | Your Stackyard sign-in ended. Sign in again. An open dashboard goes to the sign-in page by itself. |
+| `The service rejected the key or password. Check it in this form.` | Passwords and sign-in | A widget's **Fetch** reached the service, and the service refused the widget's credential. Check the key, token or password in the widget's form. |
+| `Stackyard refused this change. The address in the browser does not match the address Stackyard received. If a reverse proxy sits in front, make it pass the original Host header.` | Passwords and sign-in | A proxy rewrote the `Host` header. See [Pass the original Host header](/docs/reverse-proxy/#pass-the-original-host-header). |
 | `Your password was changed, but the other settings were not saved.` | Passwords and sign-in | The new password is active. Save the other settings again. |
+| `Stackyard is busy checking other sign-ins. Wait a moment, then try again.` | Passwords and sign-in | Several password checks run at once. Wait a few seconds. |
+| `The key works, but it lacks a permission this widget needs. Check its role or scopes.` | Passwords and sign-in | A widget's **Fetch** reached the service with a credential that lacks a role or scope. |
+| `The service is limiting requests. Wait a few minutes, then try again.` | Passwords and sign-in | The service answered with its rate limit. |
 | `Enter the same password twice.` | Passwords and sign-in | **Password** and **Confirm Password** differ. Nothing was saved. |
 | `This password is too common. Choose another one.` | Passwords and sign-in | The password is on the list of common passwords. Choose another. |
 | `Too easy to guess. Avoid the name or address of this dashboard.` | Passwords and sign-in | The password is built from this install's name or host name. |
@@ -69,12 +82,14 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Enter the Proxmox address, token ID and secret under Health Checks in General.` | Docker and Proxmox | An app has a Proxmox check, but no Proxmox connection is set. |
 | `The socket proxy refused the request.` | Docker and Proxmox | The socket proxy answered with 401 or 403, with and without an API version in the path. For **Import from Docker Labels**, the proxy needs read access to containers. |
 | `Something answered there, but it is not a Docker socket proxy.` | Docker and Proxmox | The address answered, but not with a Docker API version or a container list. |
+| `The socket proxy answered with an error (HTTP <status>).` | Docker and Proxmox | The socket proxy answered the container list with an HTTP error other than 401 or 403. |
 | `Turn on Health Checks in General and enter the Docker Socket URL.` | Docker and Proxmox | **Import from Docker Labels** has no socket proxy address to read from. |
 | `Docker lists too many containers to import at once.` | Docker and Proxmox | The container list is larger than 16 MB, or holds more than 5,000 entries. |
 | `Some items in the folder <id> are not in the file.` | Import and export | A folder in the imported config lists apps that are not in the same file. Usually a hand-edited or partly merged export. |
 | `Stackyard cannot read the list of items in the folder <id>.` | Import and export | A folder in the imported config lists its contents as something other than a list of item ids. Nothing was saved. |
 | `Two items share the id <id>. Each item needs its own id.` | Import and export | The imported config has two entries with the same id. Nothing was saved. |
 | `The item <id> has a link that is not allowed. Links must use http or https.` | Import and export | A link in the imported config uses a scheme such as `javascript:` or `data:`. Nothing was saved. |
+| `The item <id> has Health Check on but nothing to check. Add a container, an address or a Proxmox guest, or turn off Health Check.` | Import and export | An app in the imported config has its health check on without a container, address or Proxmox guest. Nothing was saved. |
 | `That file is not a Stackyard export.` | Import and export | The imported file is not JSON, or has no `items` list. |
 | `<name> is already on the dashboard. Reload the page and import again.` | Import and export | An item with the same id was added from another tab while the import preview was open. |
 | `<file>: the importer cannot read the YAML on line <line>.` | Import and export | The file uses YAML the importer does not support, such as tab indentation or more than one document. |

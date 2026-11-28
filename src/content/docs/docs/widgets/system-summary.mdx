@@ -115,7 +115,7 @@ The widget always shows three slots.
 
 <SettingList title="Settings for each slot" items={[
   { name: 'Resource', text: 'CPU, RAM, Temperature, Disk Mount, IO Wait or Processes.' },
-  { name: 'Sensor', text: 'Temperature only. A sensor picked from the loaded list. For This Machine, CPU (automatic) by default, which finds the CPU sensor and shows no reading when the host has none. A slot saved with a thermal zone number keeps reading that zone, listed as Thermal Zone N (can change after a restart), until you pick another sensor.' },
+  { name: 'Sensor', text: 'Temperature only. A sensor picked from the loaded list. For This Machine, CPU (automatic) by default, which finds the CPU sensor and shows no reading when the host has none. For Glances, Beszel and Unraid, the list starts with the CPU sensors, and a slot saved with no sensor shows the CPU sensor, or the first sensor when there is none. A slot saved with a thermal zone number keeps reading that zone, listed as Thermal Zone N (can change after a restart), until you pick another sensor.' },
   { name: 'First and second disk', text: 'Disk Mount only. Mount paths for This Machine and Glances, filesystem names for Beszel, share names for Unraid, storage IDs such as `local-lvm` for Proxmox, pool names for TrueNAS. The second is optional. An empty Unraid share reads the whole array. An empty TrueNAS pool reads the first pool.' },
   { name: 'Color', text: 'The slot color. Defaults to blue.' },
 ]} />

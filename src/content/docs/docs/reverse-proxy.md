@@ -31,6 +31,12 @@ Use a single IP address for a proxy on another host. A whole network such as `17
 
 Without it, every request through the proxy counts as the same client, and rate limiting becomes one shared bucket.
 
+## Pass the original Host header
+
+The proxy must pass the browser's original `Host` header. Stackyard refuses a sign-in or a save when the address in the browser does not match the `Host` it receives. Settings then shows `Stackyard refused this change`. The container log shows `write refused: the Origin header does not match the Host header`, with both addresses.
+
+Caddy and Traefik pass `Host` by default. In nginx, add `proxy_set_header Host $host;`.
+
 ## While no password is set
 
 A request through a proxy is answered only if its `Host` header is in **Allowed Addresses**. An IP address or a local name does not count. `X-Forwarded-Host` is ignored, so the proxy must pass the original `Host` header.

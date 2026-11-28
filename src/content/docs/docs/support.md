@@ -65,10 +65,21 @@ A few things that are easy to misread:
 - The startup banner is not a record. It has no timestamp and no level, and it always prints.
 - Secrets are never logged. A value that could carry one, such as the address of a service that failed a connection test, is reduced to its host.
 - Lines from supervisord and nginx have their own shapes. They are not Stackyard records.
+- A value in the environment that Stackyard cannot use is named in a `WRN` line at start, for example `LOG_LEVEL is not debug, info, warn or error`.
 
 The format is logfmt. Anything shipping to Loki or Grafana parses it with `| logfmt` and no custom rules.
 
-To change how much is logged, set **Logging Level** in **General**, or set `LOG_LEVEL`. See [Environment variables](/docs/installation/docker/#environment-variables).
+To change how much is logged, set **Logging Level** in **General**, or set `LOG_LEVEL`. `LOG_LEVEL` wins when both are set. See [Environment variables](/docs/installation/docker/#environment-variables).
+
+### Find the line for one failed request
+
+Every API answer has an `X-Request-Id` header. An error answer, and a failed connection test, also carry the same id as `requestId`. The log line for that failure has it as `request=`:
+
+```text
+2026-11-25T18:04:12.511Z ERR msg="request failed" request=3f9a1c07 method=POST path=/api/widget-options kind=network code=network status=502 error="connect ECONNREFUSED 172.18.0.4:8080"
+```
+
+Search the log for the id to find the line. Include it in a bug report.
 
 ## Supporting Stackyard
 

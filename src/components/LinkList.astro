@@ -24,9 +24,9 @@ const { title, items } = Astro.props;
         <li class="sy-link">
           <a class="sy-link__row" href={r.href}>
             <span class="sy-disc__main">
-              <span class="sy-disc__name">{r.name}</span>
+              <span class="sy-disc__name">{r.name}</span>{' '}
               <span class="sy-disc__kind" set:html={inline(r.text)} />
-            </span>
+            </span>{' '}
             {r.value && <span class="sy-disc__needs">{r.value}</span>}
             <span class="sy-link__chev" aria-hidden="true" />
           </a>

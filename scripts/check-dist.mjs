@@ -4,7 +4,7 @@ import { globSync } from 'node:fs';
 import { relative, join } from 'node:path';
 import { settingsSourceHash } from './settings-source.mjs';
 import { checkYard404 } from '../src/lib/yard-404/check.mjs';
-import { codeBlocks } from '../src/lib/llms-code-blocks.mjs';
+import { codeBlocks, decode } from '../src/lib/llms-code-blocks.mjs';
 
 const DIST = 'dist';
 const SRC_ROOTS = ['src', 'scripts', 'public/api', 'public/icons', 'public/img'];
@@ -135,9 +135,14 @@ report(
   'confref',
   !existsSync(configReference)
     ? [`${configReference}: missing.`]
-    : configSections
-        .filter((id) => !read(configReference).includes(`id="${id}"`))
-        .map((id) => `${configReference}: no #${id}. The app repository was not read. Set STACKYARD_REPO.`),
+    : [
+        ...configSections
+          .filter((id) => !read(configReference).includes(`id="${id}"`))
+          .map((id) => `${configReference}: no #${id}. The app repository was not read. Set STACKYARD_REPO.`),
+        ...[...read(configReference).matchAll(/data-setting-undescribed="([^"]+)"/g)].map(
+          (m) => `${configReference}: setting ${m[1]} has no entry in SETTING_VALUES in src/lib/config-reference.ts.`,
+        ),
+      ],
 );
 
 /* The docs draw their interface icons from the app's icon set. A Starlight icon
@@ -177,9 +182,19 @@ report('llms', [
     const md = f.replace(/\/index\.html$/, '.md');
     if (!existsSync(md)) return [];
     const text = read(md);
-    return codeBlocks(read(f))
-      .filter((code) => !text.includes(code.replaceAll('\u007f', '\n')))
-      .map((code) => `${relative(DIST, md)}: code lines joined: ${code.split('\u007f')[0]}`);
+    const page = read(f);
+    const flat = text.replace(/[`*\\]/g, '');
+    const main = page.slice(page.indexOf('<main'), page.indexOf('</main>')).replace(/<pre[\s\S]*?<\/pre>/g, '');
+    const joined = [...main.matchAll(/([^\s<>]+)(?:<\/\w+>)+(?:<\w+[^>]*>)+(?=([^\s<>]+))/g)]
+      .filter((m) => !/[([{"'\u201c\u2018]$/.test(m[1]) && !/^[)\]}.,;:!?]/.test(m[2]))
+      .map((m) => decode(m[1]) + decode(m[2]))
+      .filter((words) => flat.includes(words));
+    return [
+      ...codeBlocks(page)
+        .filter((code) => !text.includes(code.replaceAll('\u007f', '\n')))
+        .map((code) => `${relative(DIST, md)}: code lines joined: ${code.split('\u007f')[0]}`),
+      ...[...new Set(joined)].map((words) => `${relative(DIST, md)}: entries joined: ${words}`),
+    ];
   }),
 ]);
 

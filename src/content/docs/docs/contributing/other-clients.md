@@ -42,12 +42,39 @@ Origin: http://stackyard.lan:8700
 | `GET /api/version` | `current`, the installed version. |
 | `GET /api/config` | The layout: `items` and `settings`. Stored secrets are removed. |
 | `GET /api/config/export` | The same file that **Export** downloads. |
-| `GET /api/health` | The health of each app with a health check, by item id. |
-| `GET /api/widget-data/<item id>` | A widget's data, or its error with a `code`. A `202` means the data is not ready yet. Ask again. |
+| `GET /api/health` | The health of each app with a health check, by item id. See [Health replies](#health-replies). |
+| `GET /api/widget-data/<item id>` | A widget's data, or its error with a `code`. See [Widget data replies](#widget-data-replies). |
 
 `GET /health` needs no session. It returns `{"ok": true}`, or a `503` when the data folder cannot be written. The image's Docker health check calls it.
 
 `_rev` in the config changes on every save. Poll `/api/config` and redraw when it changes. The dashboard polls every 15 seconds. Do not poll faster.
+
+## Health replies
+
+`GET /api/health` returns an object keyed by item id. An app is in it when it names a container, or its health check names a ping URL or a Proxmox guest. A container counts only while a socket proxy is set. The object is empty when **Health Checks** is off.
+
+| Field | Present | Value |
+| --- | --- | --- |
+| `unhealthy` | Always | `true` when any check failed. |
+| `state`, `status` | Container check | Docker's state, such as `running`, and its status text. `state` is `unknown` when no container has that name. |
+| `containerCode`, `containerStatus` | The socket proxy failed | The error code, and the proxy's HTTP status when it sent one. |
+| `pingStatus` | Ping check | The HTTP status. `0` when nothing answered. |
+| `pingError`, `pingCode` | The ping failed | The reason, and its error code when it has one. |
+| `guestState` | Proxmox guest | The guest's status, such as `running`. `missing` when Proxmox does not list the guest. |
+| `proxmoxError`, `proxmoxCode` | Proxmox failed | The reason, and its error code. |
+
+## Widget data replies
+
+| Status | Body |
+| --- | --- |
+| `200` | The widget's own data. The `Age` header gives its age in seconds. |
+| `202` | `{"pending": true}`. The data is not ready yet. Ask again. |
+| `404` | No widget has that id, or its type is not installed. |
+| `502` | The error, with a `code`. |
+
+Only `endpoint` and the query names in the manifest's `params` reach the widget. Other query names are ignored.
+
+Both routes are rate limited. A `429` has `blocked.rate-limit`.
 
 ## Save the config
 
@@ -66,6 +93,19 @@ A widget keeps its stored secret only while the fields that say where it is sent
 A setting this release does not know is dropped and named in `dropped`. A known setting with a value it cannot use is refused.
 
 Item shapes, setting keys, widget fields and every error code are on [Config reference](/docs/contributing/config-reference/).
+
+## Restore an export from a script
+
+`GET /api/config/export` leaves out `_rev`. Posting that file to `/api/config` as it is gets a `428` with `invalid.missing-rev`. Build the save from the file and the live config:
+
+1. `GET /api/config`. Keep its `_rev` and its `settings`.
+2. Set `_rev` in the file to the live value. Keep the file's `_schemaVersion`. The server then upgrades an export from an older release.
+3. If the file has no `settings`, copy in the live `settings`. A save without `settings` clears every setting except the password, `allowedHosts` and the Unsplash key.
+4. If `settings.background.url` starts with `/icons/wallpaper/`, send a `HEAD` request to that path. On a `404`, replace `settings.background` with the live one, or remove it when the live config has none. Otherwise the save points at a missing file and deletes the stored wallpaper.
+5. Remove each folder child that is not the id of an app. An export from an early release can hold one, and the save gets `invalid.bad-children`.
+6. `POST /api/config` with the result and an `Origin` header.
+
+The password and the sign-in settings are never replaced. The server ignores `settings.auth` in the file. The export holds no secrets. A stored secret is kept for an item with the same id while its target stays the same. Enter every other secret again.
 
 ## Widgets
 

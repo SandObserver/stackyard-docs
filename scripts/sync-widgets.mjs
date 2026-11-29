@@ -44,7 +44,10 @@ writeFileSync(join(VENDOR, 'VERSION'), `${REF}\n`);
 rmSync(join(PUB, 'css'), { recursive: true, force: true });
 mkdirSync(join(PUB, 'css'));
 const appCss = ['tokens.css', 'admin.css'].map((f) => readFileSync(join(VENDOR, f), 'utf8')).join('\n');
-writeFileSync(join(PUB, 'css', 'settings.css'), scopeCss(appCss, '.sy-app, .row-dd-list'));
+const pageClasses = (readFileSync(join(VENDOR, 'admin.html'), 'utf8').match(/<html[^>]*\sclass="([^"]*)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
+const mobileQuery = readFileSync(join(PUB, 'js', 'layout.js'), 'utf8').match(/MOBILE_QUERY = '([^']+)'/)?.[1];
+if (!pageClasses.length || !mobileQuery) throw new Error('Settings page classes or MOBILE_QUERY not found in the app tree.');
+writeFileSync(join(PUB, 'css', 'settings.css'), scopeCss(appCss, '.sy-app, .row-dd-list', { classes: pageClasses, mobileQuery }));
 
 const admin = readFileSync(join(VENDOR, 'admin.html'), 'utf8');
 const start = admin.indexOf('<section class="sec" id="sec-appearance"');

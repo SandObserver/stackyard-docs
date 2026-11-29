@@ -34,7 +34,15 @@ function splitSelectors(prelude) {
   return out;
 }
 
-function walk(text, global, rootClasses) {
+function pageRule(sel, page) {
+  for (const c of page.classes) {
+    if (sel === `html.${c}`) return { sel: ':scope' };
+    if (sel === `html.${c}:not(.is-mobile)`) return { sel: ':scope', media: `not all and ${page.mobileQuery}` };
+  }
+  return null;
+}
+
+function walk(text, global, rootClasses, page) {
   let out = '';
   let i = 0;
   while (i < text.length) {
@@ -59,19 +67,22 @@ function walk(text, global, rootClasses) {
     if (/^@(keyframes|property|font-face|-webkit-keyframes)/.test(prelude)) {
       global.push(`${prelude}{${body}}`);
     } else if (prelude.startsWith('@')) {
-      const inner = walk(body, global, rootClasses);
+      const inner = walk(body, global, rootClasses, page);
       if (inner.trim()) out += `${prelude}{${inner}}`;
     } else {
-      const sels = splitSelectors(prelude).map((x) => mapSelector(x, rootClasses)).filter(Boolean);
+      const parts = splitSelectors(prelude).map((x) => x.trim());
+      const own = parts.map((x) => pageRule(x, page)).filter(Boolean);
+      for (const r of own) out += r.media ? `@media ${r.media}{${r.sel}{${body}}}` : `${r.sel}{${body}}`;
+      const sels = parts.filter((x) => !pageRule(x, page)).map((x) => mapSelector(x, rootClasses)).filter(Boolean);
       if (sels.length) out += `${sels.join(',')}{${body}}`;
     }
   }
   return out;
 }
 
-export function scopeCss(css, roots) {
+export function scopeCss(css, roots, page = { classes: [], mobileQuery: '' }) {
   const global = [];
   const rootClasses = roots.split(',').map((r) => r.trim());
-  const scoped = walk(css.replace(/\/\*[\s\S]*?\*\//g, ''), global, rootClasses);
+  const scoped = walk(css.replace(/\/\*[\s\S]*?\*\//g, ''), global, rootClasses, page);
   return `${global.join('\n')}\n@scope (${roots}) {\n${scoped}\n}\n`;
 }

@@ -104,12 +104,12 @@ function settingsSection(schema: any, hosts: any, languages: string[]): string |
       typeof value === 'function'
         ? value({ schema, hosts, languages })
         : (value ?? `<span data-setting-undescribed="${s.key}">Not described.</span>`);
-    return `| ${code(path)} | ${s.general ? 'General' : ''} | ${cell(note)} |`;
+    return `| ${code(path)} | ${cell(s.general ? `${note} Set in General.` : note)} |`;
   });
   return [
     '## Settings',
     'A save keeps only these keys and drops any other. A known key with a value it cannot use is refused with `invalid.bad-setting`. What each setting does is on [Settings reference](/docs/settings-reference/).',
-    '| Key | Section | Values |\n| --- | --- | --- |\n' + rows.join('\n'),
+    '| Key | Values |\n| --- | --- |\n' + rows.join('\n'),
   ].join('\n\n');
 }
 
@@ -127,9 +127,10 @@ function widgetsSection(types: string[]): string | null {
       const options = Array.isArray(f.options) ? f.options.map((o) => code(o.value)).join(', ') : '';
       const about = [text(f.label), text(f.hint)].filter(Boolean).join('. ');
       const nested = Array.isArray(f.fields);
-      const type = f.type === 'group' ? 'list of rows' : f.type === 'secret' ? 'secret (kept when left out)' : (f.type ?? 'text');
-      const required = nested ? '' : f.optional || f.cosmetic ? 'no' : 'yes';
-      return `| ${code(path)} | ${type} | ${required} | ${cell(options)} | ${cell(shown)} | ${cell(about)} |`;
+      const type = f.type === 'group' ? 'List of rows' : f.type === 'secret' ? 'Secret, kept when left out' : (f.type ?? 'text').replace(/^./, (c) => c.toUpperCase());
+      const required = nested ? '' : f.optional || f.cosmetic ? 'Optional.' : 'Required.';
+      const accepts = [`${options ? `${type}: ${options}` : type}.`, required].filter(Boolean).join(' ');
+      return `| ${code(path)} | ${cell(accepts)} | ${cell(shown)} | ${cell(about)} |`;
     };
     const rows: string[] = [];
     for (const f of Array.isArray(manifest.fields) ? (manifest.fields as Field[]) : []) {
@@ -143,7 +144,7 @@ function widgetsSection(types: string[]): string | null {
         `### ${text(manifest.label) || type}`,
         `\`widgetType\`: ${code(type)}. Sizes: ${sizes}.`,
         rows.length
-          ? '| Field | Type | Required | Values | Shown when | About |\n| --- | --- | --- | --- | --- | --- |\n' + rows.join('\n')
+          ? '| Field | Accepts | Shown when | About |\n| --- | --- | --- | --- |\n' + rows.join('\n')
           : 'No fields.',
       ].join('\n\n'),
     );

@@ -5,7 +5,7 @@ description: Import links and folders into Stackyard from a gethomepage (Homepag
 
 <div data-sy-example="backup"></div>
 
-Stackyard reads Homepage and Dashy YAML files, and Homepage labels on Docker containers. It adds apps and folders and changes nothing already there. A preview lists what will be added, changed or left out. The import is one way.
+Stackyard reads Homepage and Dashy YAML files, and Homepage labels on Docker containers. It adds apps and folders and changes nothing already there. A preview lists what will be added, changed or left out. The import is one way. It runs in the browser, under **General**, **Import**. The API has no import route.
 
 ## What comes across
 

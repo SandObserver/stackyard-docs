@@ -63,9 +63,9 @@ function settingsSection(schema: any, languages: string[]): string | null {
   const specs: any[] = Array.isArray(schema?.SETTINGS) ? schema.SETTINGS : [];
   if (!specs.length) return null;
   const values = (key: string) => {
-    if (key === 'language') return languages.map(code).join(', ');
+    if (key === 'language') return `${languages.map(code).join(', ')}. Another language tag is saved and shows English.`;
     if (key === 'logLevel' && Array.isArray(schema.LOG_LEVELS)) return schema.LOG_LEVELS.map(code).join(', ');
-    return '';
+    return 'Set it once in Settings, then copy its shape from `GET /api/config`.';
   };
   const rows = specs.map((s) => {
     const path = s.place === schema.SERVER ? `settings.server.${s.key}` : `settings.${s.key}`;

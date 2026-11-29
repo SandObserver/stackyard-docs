@@ -1,6 +1,6 @@
 ---
 title: Run Stackyard behind a reverse proxy with TLS
-description: Put Stackyard behind a TLS-terminating reverse proxy, and set TRUST_PROXY and TRUSTED_PROXY so login and rate limiting work.
+description: Put Stackyard behind a TLS-terminating reverse proxy, and set TRUSTED_PROXY so login and rate limiting work.
 ---
 
 Stackyard serves plain HTTP only. It does not terminate TLS. For HTTPS, put it behind a reverse proxy that terminates TLS.
@@ -9,15 +9,7 @@ Two features need HTTPS: **Keep Screen Awake**, and logging in from behind a pro
 
 ## The two variables
 
-Two environment variables apply, and they do different things.
-
-`TRUST_PROXY=true` makes Stackyard believe `X-Forwarded-Proto: https`, so the session cookie gets its `Secure` flag. Set it only when a proxy you control is actually in front of the app.
-
-:::caution
-If `TRUST_PROXY=true` is set while Stackyard is also reachable directly, a client can claim `X-Forwarded-Proto: https` and be issued a `Secure` cookie over plain HTTP.
-:::
-
-`TRUSTED_PROXY` tells nginx where the front proxy sits, so it can resolve the real client address for rate limiting:
+`TRUSTED_PROXY` tells nginx where the front proxy sits. Stackyard then reads the real client address for rate limiting, and believes the proxy's `X-Forwarded-Proto: https`, so the session cookie gets its `Secure` flag:
 
 ```text
 TRUSTED_PROXY=traefik
@@ -30,6 +22,12 @@ A name is the proxy's container name. Stackyard resolves it when the container s
 Use a single IP address for a proxy on another host. A whole network such as `172.18.0.0/16` also works, but it trusts every container in it, and the log warns at start.
 
 Without it, every request through the proxy counts as the same client, and rate limiting becomes one shared bucket.
+
+`TRUST_PROXY=true` is only for a proxy you cannot name in `TRUSTED_PROXY`. It believes `X-Forwarded-Proto: https` from any client.
+
+:::caution
+If `TRUST_PROXY=true` is set while Stackyard is also reachable directly, a client can claim `X-Forwarded-Proto: https` and be issued a `Secure` cookie over plain HTTP.
+:::
 
 ## Pass the original Host header
 
@@ -51,7 +49,6 @@ Turning protection off through a proxy is refused unless the current name is in 
 services:
   stackyard:
     environment:
-      - TRUST_PROXY=true
       - TRUSTED_PROXY=traefik
 ```
 
@@ -120,6 +117,6 @@ Rate-limit counters are held in memory and are not shared across replicas. Run a
 
 ## When login fails
 
-A login that returns to the login screen with no error usually means `TRUST_PROXY` is unset or the proxy does not send the header. See [Troubleshooting](/docs/troubleshooting/#login-returns-to-the-login-screen).
+A login that returns to the login screen with no error usually means `TRUSTED_PROXY` is unset or the proxy does not send `X-Forwarded-Proto: https`. See [Troubleshooting](/docs/troubleshooting/#login-returns-to-the-login-screen).
 
 Stackyard is not hardened for the public internet, even behind a proxy. See [Security](/docs/security/).

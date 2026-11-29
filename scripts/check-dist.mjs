@@ -4,6 +4,7 @@ import { globSync } from 'node:fs';
 import { relative, join } from 'node:path';
 import { settingsSourceHash } from './settings-source.mjs';
 import { checkYard404 } from '../src/lib/yard-404/check.mjs';
+import { codeBlocks } from '../src/lib/llms-code-blocks.mjs';
 
 const DIST = 'dist';
 const SRC_ROOTS = ['src', 'scripts', 'public/api', 'public/icons', 'public/img'];
@@ -168,6 +169,19 @@ report('examples', [
 ]);
 
 report('404', checkYard404('stackyard', DIST));
+
+const llmsFull = join(DIST, 'llms-full.txt');
+report('llms', [
+  ...(existsSync(llmsFull) ? [] : [`${llmsFull}: missing.`]),
+  ...html.flatMap((f) => {
+    const md = f.replace(/\/index\.html$/, '.md');
+    if (!existsSync(md)) return [];
+    const text = read(md);
+    return codeBlocks(read(f))
+      .filter((code) => !text.includes(code.replaceAll('\u007f', '\n')))
+      .map((code) => `${relative(DIST, md)}: code lines joined: ${code.split('\u007f')[0]}`);
+  }),
+]);
 
 report('domain', html.filter((f) => read(f).includes('stackyard.example')).map((f) => relative(DIST, f)));
 

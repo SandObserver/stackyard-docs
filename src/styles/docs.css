@@ -152,10 +152,7 @@
   --sy-teal-hi: #00587e;
 }
 
-.sl-markdown-content h1,
-.sl-markdown-content h2,
-.sl-markdown-content h3,
-.sl-markdown-content h4 {
+.sl-markdown-content :is(h1, h2, h3, h4):not(.sy-e1 *) {
   font-family: var(--sy-font-display);
   letter-spacing: -0.022em;
   color: var(--sl-color-white);
@@ -1249,12 +1246,11 @@ h1#_top {
   line-height: 1.55;
   letter-spacing: -0.012em;
 }
-.sl-markdown-content h2 {
+.sl-markdown-content h2:not(.sy-e1 *) {
   font-weight: 700;
   letter-spacing: -0.0118em;
 }
-.sl-markdown-content h3,
-.sl-markdown-content h4 {
+.sl-markdown-content :is(h3, h4):not(.sy-e1 *) {
   font-weight: 600;
   letter-spacing: -0.02em;
 }

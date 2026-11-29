@@ -34,6 +34,8 @@ function splitSelectors(prelude) {
   return out;
 }
 
+const TEXT = /^(color|font(-[a-z]+)?|line-height|letter-spacing|-webkit-font-smoothing)\s*:/;
+
 function pageRule(sel, page) {
   for (const c of page.classes) {
     if (sel === `html.${c}`) return { sel: ':scope' };
@@ -71,6 +73,11 @@ function walk(text, global, rootClasses, page) {
       if (inner.trim()) out += `${prelude}{${inner}}`;
     } else {
       const parts = splitSelectors(prelude).map((x) => x.trim());
+      if (parts.length === 1 && parts[0] === 'body') {
+        const text = body.split(';').filter((d) => TEXT.test(d.trim())).join(';');
+        if (text) out += `:scope{${text}}`;
+        continue;
+      }
       const own = parts.map((x) => pageRule(x, page)).filter(Boolean);
       for (const r of own) out += r.media ? `@media ${r.media}{${r.sel}{${body}}}` : `${r.sel}{${body}}`;
       const sels = parts.filter((x) => !pageRule(x, page)).map((x) => mapSelector(x, rootClasses)).filter(Boolean);

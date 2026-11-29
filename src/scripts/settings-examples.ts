@@ -30,6 +30,7 @@ const load = () =>
     icons = iconSet;
     await Promise.all([i18n.initI18n('en'), css]);
     fh.initFluidHover();
+    app(spec('glass-controls')).then((g) => g.initGlassControls(), (e) => console.warn('[glass]', e));
     return { form, i18n, lb, state: st.state, data, sections, shared, cc };
   })());
 

@@ -81,7 +81,8 @@ function buildMessages(tree) {
     for (const row of elements(section)) {
       const [message, area, meaning] = elements(row);
       if (section.tagName === 'tbody') {
-        message.children.push(el('div', { className: ['sy-msg-area'] }, area.children));
+        const hidden = value => el('span', { className: ['sr-only'] }, [{ type: 'text', value }]);
+        message.children.push(hidden(' ('), el('div', { className: ['sy-msg-area'] }, [...area.children, hidden(')')]));
         row.properties.dataSyFilterItem = '';
       }
       row.children = [message, meaning];

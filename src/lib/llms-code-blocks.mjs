@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const LINE = '\u007f';
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-const decode = (s) =>
+export const decode = (s) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
     if (e[0] !== '#') return ENTITIES[e] ?? m;
     return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));

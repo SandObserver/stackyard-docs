@@ -59,17 +59,51 @@ function itemsSection(demo: any): string | null {
   ].join('\n\n');
 }
 
-function settingsSection(schema: any, languages: string[]): string | null {
+type SettingContext = { schema: any; hosts: any; languages: string[] };
+
+const SETTING_VALUES: Record<string, string | ((c: SettingContext) => string)> = {
+  background:
+    'Object. `type` is `unsplash`, `url` or `color`. `brightness` is a number, 0.1 to 1 in the editor, `0.62` when unset. A color background ignores it. For `unsplash`: `collection`, Unsplash collection ids or `""`. Set the Unsplash key with `POST /api/settings/unsplash-key` and `{"apiKey": "..."}`. Reads never return it. For `url`: `url`, an image address or `/icons/wallpaper/<file>`, and `fit`, which is `fill` or `fit`. For `color`: `color`, a hex, `rgb()` or `hsl()` value or a color name.',
+  showLabels:
+    'Object: `desktop` and `ios`, both boolean. Labels show on a desktop unless `desktop` is `false`. Labels show on a phone only when `ios` is `true`.',
+  keepAwake: 'Boolean. On only when `true`. Any other value is stored as `false`.',
+  typeToSearch: 'Boolean. Off only when `false`. Any other value is stored as `true`.',
+  stats:
+    'Object. `networkInterface` names the interface `GET /api/network-stats` reads, `eth0` when unset. `diskMount` is the mount System Summary reads when it names no disk, `/` when unset.',
+  server: 'Object. Holds the `settings.server` keys in this table.',
+  auth: 'Kept by the server. Set the password through the sign-in routes.',
+  theme: 'Kept as saved. Nothing in this release reads it.',
+  layout: 'Kept as saved. Nothing in this release reads it.',
+  search: 'Kept as saved. Nothing in this release reads it.',
+  greeting: 'Kept as saved. Nothing in this release reads it.',
+  logLevel: ({ schema }) => (Array.isArray(schema.LOG_LEVELS) ? schema.LOG_LEVELS.map(code).join(', ') : ''),
+  language: ({ languages }) => `${languages.map(code).join(', ')}. Another language tag is saved and shows English.`,
+  hostIp:
+    "Text. This server's own IP address. When it is an IP address, requests to it pass the private address block.",
+  healthChecks: 'Boolean. Off only when `false`. Then `GET /api/health` returns `{}`.',
+  socketProxyUrl:
+    'Text. The Docker socket proxy URL, such as `http://socket-proxy:2375`. A `tcp://` URL is read as `http://`. Empty uses `SOCKET_PROXY_URL`.',
+  hideHealthyBadge: 'Boolean. The healthy dot is hidden unless it is `false`.',
+  proxmox:
+    'Object: `url`, `tokenId`, `secret` and `skipTlsVerify`, a boolean. Reads never return `secret`. Leave it out to keep the stored one. A change to `url`, `tokenId` or `skipTlsVerify` drops the stored one, and the reply names `proxmox` in `withheld`.',
+  allowedHosts: ({ hosts }) =>
+    `Array of host names${Number.isInteger(hosts?.ALLOWED_HOSTS_MAX) ? `, at most ${hosts.ALLOWED_HOSTS_MAX}` : ''}. A scheme, port or path is removed. Names are stored in lower case, once each. Leave the key out to keep the stored list.`,
+  skipTlsVerify:
+    'Boolean. When `true`, widget requests that make no choice of their own skip the certificate check. Only for `localhost`, a container name or a private address.',
+  portMap:
+    'Object keyed by port, such as `{"8080": {"host": "jellyfin", "port": "8096"}}`. A request to `hostIp` on that port goes to that host and port. No Settings control writes it. A change to it, or to `hostIp` while it is set, drops the stored Proxmox secret and Unsplash key. The reply names them in `withheld`.',
+};
+
+function settingsSection(schema: any, hosts: any, languages: string[]): string | null {
   const specs: any[] = Array.isArray(schema?.SETTINGS) ? schema.SETTINGS : [];
   if (!specs.length) return null;
-  const values = (key: string) => {
-    if (key === 'language') return `${languages.map(code).join(', ')}. Another language tag is saved and shows English.`;
-    if (key === 'logLevel' && Array.isArray(schema.LOG_LEVELS)) return schema.LOG_LEVELS.map(code).join(', ');
-    return 'Set it once in Settings, then copy its shape from `GET /api/config`.';
-  };
   const rows = specs.map((s) => {
     const path = s.place === schema.SERVER ? `settings.server.${s.key}` : `settings.${s.key}`;
-    const note = s.key === 'auth' ? 'Kept by the server. Set the password through the sign-in routes.' : values(s.key);
+    const value = SETTING_VALUES[s.key];
+    const note =
+      typeof value === 'function'
+        ? value({ schema, hosts, languages })
+        : (value ?? `<span data-setting-undescribed="${s.key}">Not described.</span>`);
     return `| ${code(path)} | ${s.general ? 'General' : ''} | ${cell(note)} |`;
   });
   return [
@@ -147,7 +181,11 @@ export async function configReferenceMarkdown(): Promise<string | null> {
     .sort();
   const sections = [
     itemsSection(readJson('api/demo/demo-config.json')),
-    settingsSection(await importRepoModule('ui/js/settings-schema.js'), languages),
+    settingsSection(
+      await importRepoModule('ui/js/settings-schema.js'),
+      await importRepoModule('ui/js/host-names.js'),
+      languages,
+    ),
     widgetsSection(types),
     codesSection(await importRepoModule('ui/js/admin-error.js'), readJson('ui/i18n/en.json')),
   ];

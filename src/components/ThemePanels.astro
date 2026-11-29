@@ -19,7 +19,7 @@ const THEMES = [
         <b>{theme.name}</b>
         {ROLES.map((role) => (
           <div class="sy-panel__row" style={`--c:${role[theme.column]};--i:${theme.ink}`}>
-            <span class="sy-panel__role">{role[0]}</span>
+            <span class="sy-panel__role">{role[0]}</span>{' '}
             <span class="sy-panel__hex">{role[theme.column]}</span>
           </div>
         ))}

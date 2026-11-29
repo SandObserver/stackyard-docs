@@ -29,6 +29,8 @@ If the file names an uploaded wallpaper that this install does not hold, the cur
 
 After an import that replaces settings, reload the page before you change any settings. Until then, Settings shows the values from before the import.
 
+To restore an export without the admin, see [Restore an export from a script](/docs/contributing/other-clients/#restore-an-export-from-a-script).
+
 ## What the volumes hold
 
 The config file lives on `/data`. Uploaded icons and stored wallpapers live on `/icons`. An export holds no API keys, tokens or passwords, and no uploaded files. A copy of both volumes holds everything.

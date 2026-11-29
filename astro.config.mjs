@@ -9,6 +9,7 @@ import rehypeProblemPages from './src/lib/rehype-problem-pages.mjs';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import llms from 'astro-llms-md';
+import llmsCodeBlocks from './src/lib/llms-code-blocks.mjs';
 import { lastModified } from './src/lib/last-modified.mjs';
 import { iconModules, starlightIcons } from './src/lib/vite-icon-modules.mjs';
 import rehypeStackyardIcons from './src/lib/rehype-stackyard-icons.mjs';
@@ -39,9 +40,10 @@ export default defineConfig({
     llms({
       name: 'Stackyard',
       description: 'A self-hosted homelab dashboard in one Docker container, configured in its web UI.',
-      exclude: ['404', '404.html', '_astro', '**.xml', '**.txt', 'index.html', 'docs/changelog', ...Object.keys(REDIRECTS).map((p) => p.slice(1))],
+      exclude: ['404', '404.html', '_astro', '**.xml', '**.txt', 'index.html', 'docs/changelog', 'widgets', ...Object.keys(REDIRECTS).map((p) => p.slice(1))],
       excludeSelectors: ['.sl-anchor-link', '[aria-hidden="true"]', 'nav', 'footer', 'img[alt=""]', 'figure[data-shot]', 'figure.wpv', '.sy-cmp__list', '.sy-icons'],
     }),
+    llmsCodeBlocks(),
     sitemap({
       serialize(item) {
         const lastmod = lastModified(item.url);

@@ -2784,12 +2784,6 @@ site-search .pagefind-ui__message[data-sy-hold] {
   max-width: 680px;
   margin: 1.5rem 0 0;
 }
-.sy-e1-pane {
-  padding: 2px 14px 16px;
-  border: 1px solid var(--row-sep);
-  border-radius: calc(var(--sy-radius-group) + 10px);
-  background: var(--pane);
-}
 .sy-e1-pane .grp-hdr:first-child,
 .sy-e1-pane .sy-e1-form > .grp-hdr:not([hidden]) {
   padding-top: 16px;
@@ -2809,12 +2803,6 @@ site-search .pagefind-ui__message[data-sy-hold] {
   margin-inline-end: 6px;
   color: var(--sy-tx);
   font-weight: 600;
-}
-@media (max-width: 49.99rem) {
-  .sy-e1-pane {
-    padding: 0 8px 10px;
-    border-radius: calc(var(--sy-radius-group) + 6px);
-  }
 }
 .sl-markdown-content .wpv__mat {
   justify-content: flex-start;

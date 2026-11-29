@@ -31,7 +31,22 @@ After an import that replaces settings, reload the page before you change any se
 
 ## What the volumes hold
 
-The config file lives on `/data`. Uploaded icons and stored wallpapers live on `/icons`. An export covers the config only, so back up both volumes to capture uploaded files.
+The config file lives on `/data`. Uploaded icons and stored wallpapers live on `/icons`. An export holds no API keys, tokens or passwords, and no uploaded files. A copy of both volumes holds everything.
+
+The install examples name the volumes `stackyard_data` and `stackyard_icons`. `docker volume ls` lists yours. Stop the container, then copy each volume to a file:
+
+```sh
+docker compose stop
+docker run --rm -v stackyard_data:/from -v "$PWD":/to alpine tar czf /to/stackyard_data.tgz -C /from .
+docker run --rm -v stackyard_icons:/from -v "$PWD":/to alpine tar czf /to/stackyard_icons.tgz -C /from .
+docker compose start
+```
+
+To restore, stop the container and unpack each file into its volume:
+
+```sh
+docker run --rm -v stackyard_data:/to -v "$PWD":/from alpine sh -c 'rm -rf /to/* && tar xzf /from/stackyard_data.tgz -C /to'
+```
 
 ## A corrupt config
 
@@ -39,7 +54,7 @@ If the config fails to parse, or parses with the wrong shape, Stackyard copies i
 
 An entry in the app list that is not an object is skipped instead. Stackyard copies the file the same way first, and the rest of the dashboard keeps working.
 
-Restoring an export brings back everything except the password. Set it again in **General**, **Password Protection** straight away.
+Restoring an export brings back everything except the password and the stored secrets. Set the password again in **General**, **Password Protection** straight away. Then enter the API keys and tokens again.
 
 ## Coming from another dashboard
 

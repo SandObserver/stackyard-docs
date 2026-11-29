@@ -48,7 +48,13 @@ Removing the container does not remove named volumes.
 
 ## Go back to an older version
 
-Run the older image tag with the same volumes. If the newer version changed the settings format, the older one shows [Stackyard cannot read its settings file](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file) and changes nothing. To use the older version anyway, replace `apps.json` in the `data` volume with an export you made with that version.
+Run the older image tag with the same volumes. Tags are the version without a `v`, such as `1.25.0`, or the minor line, such as `1.25`. Each release on [GitHub](https://github.com/SandObserver/Stackyard/releases) names its version.
+
+```sh
+docker pull ghcr.io/sandobserver/stackyard:1.25.0
+```
+
+In Compose, set `image:` to that tag and run `docker compose up -d`. If the newer version changed the settings format, the older one shows [Stackyard cannot read its settings file](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file) and changes nothing. To use the older version anyway, replace `apps.json` in the `data` volume with an export you made with that version.
 
 ## After updating
 

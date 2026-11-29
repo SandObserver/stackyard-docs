@@ -15,6 +15,18 @@ While no password is set, Stackyard answers only local addresses and the names i
 
 A session ends after 12 hours unused, or 30 days after sign-in. `SESSION_MAX_AGE_DAYS` changes the first. A `401` with `"kind": "auth"` means sign in again.
 
+## Set the first password
+
+Set `INITIAL_PASSWORD` before the first start, and skip this. See [Environment variables](/docs/installation/docker/#environment-variables).
+
+Without it:
+
+1. `GET /api/auth/check`. While no password is set, this prints a setup code to the container log.
+2. Read the code with `docker logs stackyard`.
+3. `POST /api/auth/set-password` with `{"password": "...", "code": "..."}`. The password is 15 to 1024 characters and not a common one.
+
+A wrong code gets a `403` with `invalid.setup-code`.
+
 ## Origin header
 
 Every `POST`, sign-in included, needs an `Origin` header with the same host as the `Host` header. Without it, the request gets a `403`.
@@ -29,6 +41,11 @@ Origin: http://stackyard.lan:8700
 | --- | --- |
 | `GET /api/version` | `current`, the installed version. |
 | `GET /api/config` | The layout: `items` and `settings`. Stored secrets are removed. |
+| `GET /api/config/export` | The same file that **Export** downloads. |
+| `GET /api/health` | The health of each app with a health check, by item id. |
+| `GET /api/widget-data/<item id>` | A widget's data, or its error with a `code`. A `202` means the data is not ready yet. Ask again. |
+
+`GET /health` needs no session. It returns `{"ok": true}`, or a `503` when the data folder cannot be written. The image's Docker health check calls it.
 
 `_rev` in the config changes on every save. Poll `/api/config` and redraw when it changes. The dashboard polls every 15 seconds. Do not poll faster.
 
@@ -43,6 +60,8 @@ Origin: http://stackyard.lan:8700
 A save without `_rev` gets a `428` with `invalid.missing-rev`. A `_rev` that no longer matches gets a `409` with `invalid.stale`: read again and repeat. A save returns the new revision as `rev`.
 
 Leave a secret field out to keep the stored value. An empty string clears it.
+
+A widget keeps its stored secret only while the fields that say where it is sent stay the same, such as its URL. Change one, and send the secret again. Otherwise the secret is not kept, and the reply names the item in `withheld`.
 
 A setting this release does not know is dropped and named in `dropped`. A known setting with a value it cannot use is refused.
 

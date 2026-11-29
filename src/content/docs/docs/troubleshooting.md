@@ -17,7 +17,7 @@ For how to read the logs and how to file a bug, see [Support](/docs/support/).
 
 The session cookie is marked `Secure` on HTTPS. Behind a reverse proxy that terminates TLS, the browser is sent a cookie it refuses to store, and login fails with no error.
 
-Set `TRUST_PROXY=true` and make the proxy send `X-Forwarded-Proto: https`. Only set it when a proxy you control is in front of Stackyard. See [Security](/docs/security/).
+Set `TRUSTED_PROXY` to the proxy and make the proxy send `X-Forwarded-Proto: https`. Set `TRUST_PROXY=true` only for a proxy you cannot name in `TRUSTED_PROXY`. See [Use a reverse proxy](/docs/reverse-proxy/).
 
 ### One person's failed logins lock everyone out
 
@@ -34,6 +34,20 @@ There is no reset link. Recover it by editing the config file directly.
 3. Under `settings.auth`, delete the `passwordHash` line and set `enabled` to `false`.
 4. Start the container.
 5. Open Stackyard and set a new password. It asks for the setup code. Copy the code from the container log.
+
+With Compose and the volume names from the install examples, steps 1 to 4 are:
+
+```sh
+docker compose stop
+docker run --rm -v stackyard_data:/data --entrypoint node ghcr.io/sandobserver/stackyard:latest -e '
+const fs = require("fs"); const f = "/data/apps.json";
+const c = JSON.parse(fs.readFileSync(f, "utf8"));
+delete c.settings.auth.passwordHash; c.settings.auth.enabled = false;
+fs.writeFileSync(f, JSON.stringify(c, null, 2));'
+docker compose start
+```
+
+Open Stackyard once. Then `docker compose logs stackyard` shows the setup code.
 
 The setup code block in the log looks like this:
 

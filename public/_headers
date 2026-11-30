@@ -15,6 +15,13 @@
 /icons/*
   Cache-Control: public, max-age=31536000, immutable
 
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Loaded without a version. A long cache serves stale Settings examples.
+/js/admin-app-form.js
+  ! Cache-Control
+
 /favicon.svg
   Cache-Control: public, max-age=604800
 

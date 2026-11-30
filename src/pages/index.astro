@@ -90,7 +90,7 @@ const schema = {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -321,9 +321,9 @@ const schema = {
       </div>
       <div class="fvis">
         <div class="wall wpage" role="img" aria-label="System Summary, Pi-hole DNS and Clock widgets">
-          <div class="wcell wmed"><iframe class="wframe" src="/widgets/system-summary/index.html?id=w-stats&size=medium&lang=en" title="System Summary widget" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
-          <div class="wcell"><iframe class="wframe" src="/widgets/dns/index.html?id=w-dns&size=small&lang=en" title="DNS widget with Pi-hole" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
-          <div class="wcell"><iframe class="wframe" src="/widgets/clock/captain.html?id=demo-clock-captain&size=small&lang=en" title="Clock widget, Captain face" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+          <div class="wcell wmed"><iframe class="wframe" data-src="/widgets/system-summary/index.html?id=w-stats&size=medium&lang=en" title="System Summary widget" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+          <div class="wcell"><iframe class="wframe" data-src="/widgets/dns/index.html?id=w-dns&size=small&lang=en" title="DNS widget with Pi-hole" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+          <div class="wcell"><iframe class="wframe" data-src="/widgets/clock/captain.html?id=demo-clock-captain&size=small&lang=en" title="Clock widget, Captain face" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
         </div>
       </div>
     </div>
@@ -409,7 +409,7 @@ const schema = {
       <p class="lede">Free and open source. Runs in Docker on 64-bit Intel, AMD and ARM.</p>
     </div>
     <div class="gs" id="gs">
-      <p class="sentence">I run containers with <button class="pop" type="button" aria-haspopup="listbox" aria-expanded="false" data-k="method" aria-label="Install method: Docker Compose"><span>Docker Compose</span><svg aria-hidden="true"><use href="#i-chevrons"/></svg></button>.</p>
+      <p class="sentence">I run containers with <span class="nowrap"><button class="pop" type="button" aria-haspopup="listbox" aria-expanded="false" data-k="method" aria-label="Install method: Docker Compose"><span>Docker Compose</span><svg aria-hidden="true"><use href="#i-chevrons"/></svg></button>.</span></p>
       <div class="code" id="g-code"><div class="code-bar"><span class="fname">{install.compose.fname}</span><button type="button" class="copy" aria-label="Copy the install file"><span>Copy</span><span aria-hidden="true">Copied</span></button></div><pre tabindex="0" role="region" aria-label="Install file"><code class="out" set:html={install.compose.code} /></pre></div>
       <div class="code" id="g-start"><div class="code-bar"><span>Start it</span><button type="button" class="copy" aria-label="Copy the start command"><span>Copy</span><span aria-hidden="true">Copied</span></button></div><pre tabindex="0" role="region" aria-label="Start command"><code class="out" set:html={install.compose.start} /></pre></div>
       <ul class="ilist" id="g-next">
@@ -692,6 +692,16 @@ function fitDemoWidgets() {
 fitDemoWidgets();
 if (demoScreen) new ResizeObserver(fitDemoWidgets).observe(demoScreen);
 phoneDemo.addEventListener('change', fitDemoWidgets);
+
+const wall = document.querySelector('.wall');
+if (wall) {
+  const near = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    near.disconnect();
+    for (const frame of wall.querySelectorAll('iframe[data-src]')) frame.src = frame.dataset.src;
+  }, { rootMargin: '600px 0px' });
+  near.observe(wall);
+}
     </script>
     <script is:inline>
 {
@@ -748,17 +758,18 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
       -webkit-font-smoothing:antialiased}
     a{color:var(--accent);text-decoration:none;transition:color .2s ease}
     @media (hover:hover) and (pointer:fine){a:hover{color:var(--accent-strong)}}
-    .wrap{--gut:40px;width:100%;max-width:1160px;margin:0 auto;padding:0 var(--gut)}
+    .wrap{--gut:40px;width:100%;max-width:1160px;margin:0 auto;
+      padding:0 max(var(--gut), env(safe-area-inset-right, 0px)) 0 max(var(--gut), env(safe-area-inset-left, 0px))}
 
-    .nav{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+    .nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;row-gap:12px;padding:26px 0}
     .brand{display:flex;align-items:center}
-    .nav .brand{gap:12px;min-height:44px;color:var(--label-primary);font-size:24px;font-weight:700;letter-spacing:-0.025em}
+    .nav .brand{gap:12px;min-height:44px;color:var(--label-primary);font-size:1.5rem;font-weight:700;letter-spacing:-0.025em}
     @media (hover:hover) and (pointer:fine){.nav .brand:hover{color:var(--label-primary)}}
     .nav .brand .mark{width:26.5px;height:28px;display:block;flex:none;overflow:visible}
     .nav .brand .orbit{transform-box:view-box;transform-origin:512px 512px}
     .nav-right{display:flex;align-items:center;gap:8px}
     .pill{height:40px;padding:0 20px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;position:relative;
-      font-size:14px;font-weight:600;letter-spacing:-0.005em}
+      font-size:.875rem;font-weight:600;letter-spacing:-0.005em}
     /* Keep the hit area. The drawn pill is 40px, below the 44px minimum. */
     .pill::after{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px}
     .pill-solid{background:var(--label-primary);color:#101012}
@@ -767,12 +778,12 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     @media (hover:hover) and (pointer:fine){.pill-ghost:hover{color:var(--label-primary);background:rgba(120,120,128,.42)}}
 
     .hero{padding:44px 0 40px}
-    .hero h1{margin:0;font-family:var(--font-display);font-size:74px;line-height:1.04;letter-spacing:-0.025em;
+    .hero h1{margin:0;font-family:var(--font-display);font-size:4.625rem;line-height:1.04;letter-spacing:-0.025em;
       font-weight:700;color:var(--label-primary);max-width:15ch;text-wrap:balance}
     .hero p{margin:26px 0 0;font-size:1.1875rem;line-height:1.5;color:var(--a11y-dim);max-width:54ch;text-wrap:pretty}
     .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
     .btn{--pill-h:50px;height:var(--pill-h);padding:0 calc(26px + var(--pill-h) * var(--pill-curve));border-radius:25px;display:inline-flex;align-items:center;justify-content:center;
-      font-size:16px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}
+      font-size:1rem;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}
     .btn-accent{background:var(--accent);color:var(--on-accent-ink)}
     @media (hover:hover) and (pointer:fine){.btn-accent:hover{background:var(--accent-strong);color:var(--on-accent-ink)}}
     .btn-quiet{background:var(--fill);color:var(--label-primary)}
@@ -783,7 +794,8 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     /* Metrics come from dashboard.css: 1041px design width, six 152.67px
        columns, 25px column gap, 30px row gap, 152px tile height. */
     .device-band{padding:20px 0 0}
-    .device{max-width:1160px;margin:0 auto;padding:0 20px}
+    .device{--dpad:20px;max-width:1160px;margin:0 auto;
+      padding:0 max(var(--dpad), env(safe-area-inset-right, 0px)) 0 max(var(--dpad), env(safe-area-inset-left, 0px))}
     .bezel{background:#141416;border:1px solid rgba(255,255,255,.10);border-radius:26px 26px 0 0;
       padding:12px 12px 0;box-shadow:0 -2px 60px rgba(0,0,0,.5)}
     .screen{position:relative;border-radius:16px 16px 0 0;overflow:hidden;background:#0d1117}
@@ -851,7 +863,7 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     .feature{display:flex;align-items:center;gap:64px;padding:34px 0}
     .feature + .feature{border-top:1px solid var(--separator-opaque)}
     .ftext{width:440px;flex-shrink:0}
-    .ftext h2{margin:0 0 10px;font-family:var(--font-display);font-size:28px;font-weight:700;
+    .ftext h2{margin:0 0 10px;font-family:var(--font-display);font-size:1.75rem;font-weight:700;
       letter-spacing:-0.022em;color:var(--label-primary);text-wrap:balance}
     .ftext p{margin:0;max-width:42ch;font-size:1.03125rem;line-height:1.55;color:var(--a11y-dim);text-wrap:pretty}
     .fvis{flex:0 0 440px;display:flex;align-items:center;min-width:0}
@@ -866,8 +878,8 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     .banchor{width:60px;height:60px;border-radius:16px}
     .banchor img{position:relative;z-index:1;width:70%;height:70%;object-fit:contain;display:block}
     .bmeta{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
-    .bcap{font-size:14px;font-weight:600;color:var(--label-primary)}
-    .bsrc{font-size:12px;line-height:1.32;color:var(--a11y-dim);text-wrap:balance}
+    .bcap{font-size:.875rem;font-weight:600;color:var(--label-primary)}
+    .bsrc{font-size:.75rem;line-height:1.32;color:var(--a11y-dim);text-wrap:balance}
 
 
     .admin{width:100%;background:#000;border-radius:22px;overflow:hidden;
@@ -902,8 +914,8 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     .flink a{font-weight:600}
     .langs{display:flex;gap:10px;flex-wrap:wrap;width:100%}
     .lang{height:36px;padding:0 16px;border-radius:999px;background:var(--fill);
-      display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;color:#F2F2F7}
-    .lang b{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.03em}
+      display:flex;align-items:center;gap:7px;font-size:.9375rem;font-weight:500;color:#F2F2F7}
+    .lang b{font-size:.6875rem;font-weight:700;color:var(--accent);letter-spacing:.03em}
 
     .gs-band{--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(.32,.72,0,1);--pill-ease:cubic-bezier(.22,1,.36,1);
       background:var(--bg-primary);padding:72px 0}
@@ -916,10 +928,11 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     .setup-grid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:40px}
     .pop-root{position:relative}
     .setup-side{align-self:start;position:sticky;top:24px}
-    .setup-side h2{margin:0 0 14px;font-family:var(--font-display);font-size:36px;font-weight:700;letter-spacing:-0.025em;color:var(--label-primary)}
+    .setup-side h2{margin:0 0 14px;font-family:var(--font-display);font-size:2.25rem;font-weight:700;letter-spacing:-0.025em;color:var(--label-primary)}
     .setup-side .lede{margin:0;font-size:1.0625rem;line-height:1.55;color:var(--a11y-dim);max-width:60ch}
     .gs{display:grid;gap:16px;align-content:start;min-width:0;max-width:860px}
     .gs.morphing{overflow:hidden}
+    .sentence .nowrap{white-space:nowrap}
     .sentence{margin:0 0 4px;font-size:1.375rem;line-height:2.1;font-weight:600;letter-spacing:-0.02em;color:var(--label-primary);text-wrap:balance}
     .pop{position:relative;display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;min-height:40px;border:0;margin:0 1px;
       padding:0 10px 0 16px;border-radius:20px;background:rgba(118,118,128,.24);color:var(--accent);font:inherit;letter-spacing:inherit;
@@ -929,11 +942,11 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     @media (hover:hover) and (pointer:fine){.pop:hover{background:rgba(120,120,128,.36)}}
     .pop svg{width:20px;height:20px;opacity:.85;flex-shrink:0}
     .pop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    .gs .code{border:1px solid var(--separator-opaque);border-radius:12px;background:#0d1117;overflow:hidden}
+    .gs .code{border:1px solid var(--separator-opaque);border-radius:12px;background:var(--bg-secondary);overflow:hidden}
     .gs .code-bar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 16px;border-bottom:1px solid var(--separator-opaque);
-      font-family:var(--font-mono);font-size:12.5px;color:var(--a11y-dim)}
+      font-family:var(--font-mono);font-size:.78125rem;color:var(--a11y-dim)}
     .gs .copy{position:relative;height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--label-primary);
-      font:600 13px var(--font-ui);cursor:pointer;transition:background-color .2s ease,transform .15s ease}
+      font:600 .8125rem var(--font-ui);cursor:pointer;transition:background-color .2s ease,transform .15s ease}
     .gs .copy{display:inline-grid;place-items:center;-webkit-user-select:none;user-select:none}
     .gs .copy>span{grid-area:1/1;transition:opacity .1s ease}
     .gs .copy>span+span,.gs .copy.done>span:first-child{opacity:0}
@@ -945,7 +958,19 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     .gs .copy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     .gs pre{margin:0;padding:10px 14px;overflow-x:auto}
     .gs pre:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-    .gs pre code{font-family:var(--font-mono);font-size:12.5px;line-height:1.4;color:#e6edf3}
+    @property --edge-l{syntax:'<length>';inherits:false;initial-value:0px}
+    @property --edge-r{syntax:'<length>';inherits:false;initial-value:0px}
+    @keyframes edge-l{from{--edge-l:0px}to{--edge-l:28px}}
+    @keyframes edge-r{from{--edge-r:28px}to{--edge-r:0px}}
+    @supports (animation-timeline: scroll()){
+      .gs pre{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--edge-l),#000 calc(100% - var(--edge-r)),transparent);
+        mask-image:linear-gradient(to right,transparent,#000 var(--edge-l),#000 calc(100% - var(--edge-r)),transparent);
+        animation:edge-l linear both,edge-r linear both}
+      /* Keep the timeline and range in their own rule. Merged into the shorthand, Chrome drops the animation. */
+      .gs .code pre{animation-timeline:scroll(self inline),scroll(self inline);animation-range:0px 28px,calc(100% - 28px) 100%}
+      .gs pre:focus-visible{-webkit-mask-image:none;mask-image:none}
+    }
+    .gs pre code{font-family:var(--font-mono);font-size:.78125rem;line-height:1.4;color:#e6edf3}
     .gs .code .v{color:var(--accent)}
     .gs .code .chg{display:inline-block;min-width:calc(100% + 28px);margin-inline:-14px;padding-inline:14px;animation:gs-chg 2.4s var(--ease) forwards}
     @keyframes gs-chg{0%,45%{background:rgba(0,210,224,.16);box-shadow:inset 2px 0 0 var(--accent)}100%{background:transparent;box-shadow:inset 2px 0 0 transparent}}
@@ -955,7 +980,7 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
       transition:opacity 120ms ease-out,transform 120ms ease-out}
     .gs-band .menu.open{opacity:1;transform:none;pointer-events:auto;transition:opacity 160ms ease-out,transform 240ms var(--ease)}
     .gs-band .menu [role="option"]{position:relative;margin-inline:8px;border-radius:20px;padding-block:10px;padding-inline:6px 16px;min-height:44px;
-      display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.29;letter-spacing:-0.025em;color:#f5f5f5;cursor:pointer;-webkit-user-select:none;user-select:none}
+      display:flex;align-items:center;gap:8px;font-size:1.0625rem;line-height:1.29;letter-spacing:-0.025em;color:#f5f5f5;cursor:pointer;-webkit-user-select:none;user-select:none}
     .gs-band .menu [role="option"]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
     .gs-band .menu [role="option"]::before{content:'';width:24px;flex-shrink:0;text-align:center;font-weight:600}
     .gs-band .menu [role="option"][aria-selected="true"]::before{content:'\2713'}
@@ -981,24 +1006,24 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
       .gs-band{padding:52px 0}
       .setup-grid{grid-template-columns:minmax(0,1fr);gap:24px}
       .setup-side{position:static}
-      .setup-side h2{font-size:30px}
+      .setup-side h2{font-size:1.875rem}
     }
     @media (max-width:600px){
-      .setup-side h2{font-size:26px}
+      .setup-side h2{font-size:1.625rem}
       .sentence{font-size:1.25rem}
-      .gs pre code{font-size:12px}
+      .gs pre code{font-size:.75rem}
     }
 
-    .footer{background:var(--bg-primary);padding:40px 0 48px}
+    .footer{background:var(--bg-primary);padding:40px 0 calc(48px + env(safe-area-inset-bottom, 0px))}
     .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:28px 48px}
     .foot-main{flex:1 1 320px;display:grid;gap:10px;align-content:start}
     .foot-brand{display:inline-flex;align-items:center;justify-self:start;gap:12px;min-height:44px;color:var(--label-primary);
-      font-size:22px;font-weight:700;letter-spacing:-0.025em}
+      font-size:1.375rem;font-weight:700;letter-spacing:-0.025em}
     @media (hover:hover) and (pointer:fine){.foot-brand:hover{color:var(--label-primary)}}
     .foot-brand svg{width:24px;height:26px;flex:none;overflow:visible}
     .foot-brand .orbit{transform-box:view-box;transform-origin:512px 512px}
-    .foot-links{display:flex;flex-wrap:wrap;gap:0 18px}
-    .foot-links a{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem;color:var(--a11y-dim)}
+    .foot-links{text-wrap:balance}
+    .foot-links a{display:inline-flex;align-items:center;margin-inline-end:14px;min-height:44px;font-size:.875rem;color:var(--a11y-dim)}
     @media (hover:hover) and (pointer:fine){.foot-links a:hover{color:var(--label-primary)}}
     .foot-legal{margin:0;font-size:.8125rem;line-height:1.5;color:rgba(255,255,255,.5)}
     .foot-legal a,.credits dt a{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -1016,7 +1041,7 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
 
     @media (max-width:1180px){
       .wrap{--gut:28px}
-      .hero h1{font-size:60px}
+      .hero h1{font-size:3.75rem}
       .feature{gap:44px}
       .ftext{width:420px}
       .fvis{flex:0 0 380px}
@@ -1024,14 +1049,14 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
     }
     @media (max-width:900px){
       .hero{padding:36px 0 32px}
-      .hero h1{font-size:46px;letter-spacing:-0.03em;max-width:100%}
+      .hero h1{font-size:2.875rem;letter-spacing:-0.022em;max-width:100%}
       .hero p{font-size:1.0625rem;margin-top:20px}
-      .btn{--pill-h:46px;padding:0 calc(22px + var(--pill-h) * var(--pill-curve));font-size:15px}
-      .device{padding:0 14px}
+      .btn{--pill-h:46px;padding:0 calc(22px + var(--pill-h) * var(--pill-curve));font-size:.9375rem}
+      .device{--dpad:14px}
       .screen-inner{--gs:.80;height:294px}
       .feature{flex-direction:column;align-items:flex-start;gap:20px;padding:28px 0}
       .ftext{width:100%;max-width:560px}
-      .ftext h2{font-size:25px}
+      .ftext h2{font-size:1.5625rem}
       .ftext p{font-size:1rem}
       .fvis{flex:none;width:100%;max-width:460px}
       .bsrc{display:block}
@@ -1041,7 +1066,7 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
        a 393px reference width, as in the app. */
     @media (max-width:768px){
       .device-band{padding:4px 0 36px}
-      .device-band .device{max-width:296px;padding:0}
+      .device-band .device{--dpad:0px;max-width:296px}
       .device-band .bezel{border-radius:48px;padding:9px;border:1px solid rgba(255,255,255,.14);
         box-shadow:0 24px 60px rgba(0,0,0,.55)}
       .device-band .screen{border-radius:39px;aspect-ratio:393/852}
@@ -1090,21 +1115,21 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
       .wrap{--gut:20px}
       .nav{padding:18px 0;gap:12px}
       .nav-right{gap:6px}
-      .pill{height:40px;padding:0 13px;font-size:13px}
+      .pill{height:40px;padding:0 13px;font-size:.8125rem}
       .pill-ghost:last-child{display:none}
-      .nav .brand{font-size:21px;gap:10px}
+      .nav .brand{font-size:1.3125rem;gap:10px}
       .nav .brand .mark{width:22.7px;height:24px}
       .hero{padding:26px 0 26px}
-      .hero h1{font-size:34px;line-height:1.06}
+      .hero h1{font-size:2.125rem;line-height:1.06;letter-spacing:-0.02em}
       .hero p{font-size:.96875rem;margin-top:16px}
       .cta-row{margin-top:24px;gap:9px}
-      .btn{--pill-h:44px;padding:0 calc(18px + var(--pill-h) * var(--pill-curve));font-size:14.5px;border-radius:22px}
-      .device{padding:0 10px}
+      .btn{--pill-h:44px;padding:0 calc(18px + var(--pill-h) * var(--pill-curve));font-size:.90625rem;border-radius:22px}
+      .device{--dpad:10px}
       .bezel{border-radius:18px 18px 0 0;padding:8px 8px 0}
       .screen{border-radius:12px 12px 0 0}
       .features{padding:0}
       .feature{padding:22px 0;gap:16px}
-      .ftext h2{font-size:21px}
+      .ftext h2{font-size:1.3125rem}
       .ftext p{font-size:.96875rem}
       .fvis{max-width:100%}
       .bdemo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
@@ -1113,8 +1138,8 @@ phoneDemo.addEventListener('change', fitDemoWidgets);
       .banchor{width:54px;height:54px;border-radius:12px}
       .arow{height:48px;padding:0 13px;gap:9px}
       .aname{font-size:13.5px}
-      .apill{padding:0 6px;font-size:10.5px}
-      .lang{height:33px;padding:0 13px;font-size:13px}
+      .apill{padding:0 6px;font-size:11px}
+      .lang{height:33px;padding:0 13px;font-size:.8125rem}
       .wall{--gs:.82}
       .footer{padding:30px 0 36px}
       .foot{flex-direction:column;align-items:flex-start;gap:14px}

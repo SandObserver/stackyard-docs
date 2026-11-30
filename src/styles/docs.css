@@ -268,6 +268,69 @@
   outline-offset: 3px;
   border-radius: var(--sy-radius-md);
 }
+@property --sy-edge-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sy-edge-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes sy-edge-l {
+  from {
+    --sy-edge-l: 0px;
+  }
+  to {
+    --sy-edge-l: 28px;
+  }
+}
+@keyframes sy-edge-r {
+  from {
+    --sy-edge-r: 28px;
+  }
+  to {
+    --sy-edge-r: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .sy-tscroll,
+  .sy-cscroll,
+  .expressive-code .frame pre {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--sy-edge-l),
+      #000 calc(100% - var(--sy-edge-r)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--sy-edge-l),
+      #000 calc(100% - var(--sy-edge-r)),
+      transparent
+    );
+    animation:
+      sy-edge-l linear both,
+      sy-edge-r linear both;
+  }
+  /* Keep the timeline and range in their own rule. Merged into the shorthand, Chrome drops the animation. */
+  :is(.sy-tscroll, .sy-cscroll, .expressive-code .frame pre) {
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0px 28px,
+      calc(100% - 28px) 100%;
+  }
+  /* The mask clips the focus ring. */
+  .sy-tscroll:focus-visible,
+  .sy-cscroll:focus-visible,
+  .expressive-code .frame pre:focus-visible {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
 @media (max-width: 768px) {
   /* Two columns fit a phone. Three do not, and squeezing them drops the last
      column's text out of the row. */
@@ -567,7 +630,12 @@ starlight-toc nav a {
     align-items: center;
     gap: 9px;
   }
+  .wpv__slot,
   .wpv__label {
+    max-width: 100%;
+  }
+  .wpv__label {
+    overflow-wrap: anywhere;
     font-size: 12.5px;
     line-height: 1.3;
     color: rgba(255, 255, 255, 0.72);
@@ -847,6 +915,10 @@ starlight-toc nav a {
   font-size: 13px;
   line-height: 1.38;
   color: var(--sy-dim);
+}
+.sy-disc__name,
+.sy-disc__kind {
+  overflow-wrap: anywhere;
 }
 .sy-disc__needs {
   max-width: 55%;
@@ -2227,6 +2299,17 @@ html:not(:has(.sy-tbar)) {
 }
 .sy-sb-search site-search > button > span {
   display: block;
+}
+.sy-sb-site {
+  display: none;
+}
+@media (max-width: 25rem) {
+  .sy-links .tuck {
+    display: none;
+  }
+  .sy-sb-site {
+    display: block;
+  }
 }
 .sy-wfoot {
   display: flex;

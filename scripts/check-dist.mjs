@@ -57,6 +57,15 @@ for (const f of html) {
 }
 report('assets', [...assetBad].sort());
 
+/* A preview without its data stub still builds and renders an error card. */
+const stubBad = new Set();
+for (const f of html) {
+  for (const [, type, id] of read(f).matchAll(/src="\/widgets\/([\w-]+)\/[^"?]*\?id=([\w-]+)/g)) {
+    if (!id.startsWith('demo-') && !existsSync(join(DIST, 'api/widget-data', id))) stubBad.add(`${id} (${type})`);
+  }
+}
+report('stubs', [...stubBad].sort());
+
 /* Nothing authored here may name the tooling used to build it. */
 /* This file carries the pattern it searches for, so it excludes itself. */
 const SELF = 'scripts/check-dist.mjs';

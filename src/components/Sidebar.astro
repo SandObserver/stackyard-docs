@@ -6,11 +6,29 @@ import { iconSprite } from '../lib/icon-set';
 import { SIDEBAR_ICON_IDS } from '../lib/sidebar-icons';
 
 const { sidebar } = Astro.locals.starlightRoute;
-const sprite = await iconSprite(SIDEBAR_ICON_IDS);
+const sprite = await iconSprite([...SIDEBAR_ICON_IDS, 'external']);
+const site = [
+  { label: 'Demo', href: 'https://demo.sandobserver.com', icon: 'external' },
+  { label: 'GitHub', href: 'https://github.com/SandObserver/stackyard', icon: 'github' },
+];
 ---
 
 <Fragment set:html={sprite} />
 <div class="sy-sb-search"><Search /></div>
+<ul class="top-level sy-nav sy-sb-site" aria-label="Site">
+  {
+    site.map((l) => (
+      <li>
+        <a class="sy-nl large has-icon" href={l.href} target="_blank" rel="noopener noreferrer">
+          <svg class="sy-icon" width="20" height="20" aria-hidden="true" focusable="false">
+            <use href={`#sy-solid-${l.icon}`} />
+          </svg>
+          <span>{l.label}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
 <SidebarPersister>
   <SidebarSublist sublist={sidebar} />
 </SidebarPersister>

@@ -35,11 +35,11 @@ const { title = 'Works with', footer, items } = Astro.props;
             {s.icon && (
               <span class="sy-disc__icon" aria-hidden="true">
                 {s.icon.endsWith('.png') ? (
-                  <img src={`/icons/services/${s.icon}`} alt="" width="28" height="28" />
+                  <img src={`/icons/services/${s.icon}`} alt="" width="28" height="28" loading="lazy" />
                 ) : (
                   <>
-                    <img class="sy-disc__icon-on-light" src={`/icons/services/${s.icon}-dark.svg`} alt="" width="28" height="28" />
-                    <img class="sy-disc__icon-on-dark" src={`/icons/services/${s.icon}-light.svg`} alt="" width="28" height="28" />
+                    <img class="sy-disc__icon-on-light" src={`/icons/services/${s.icon}-dark.svg`} alt="" width="28" height="28" loading="lazy" />
+                    <img class="sy-disc__icon-on-dark" src={`/icons/services/${s.icon}-light.svg`} alt="" width="28" height="28" loading="lazy" />
                   </>
                 )}
               </span>

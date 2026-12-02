@@ -20,3 +20,21 @@ Every request to another host goes through `api/src/proxy.js`. A URL that arrive
 ## Frontend
 
 Plain HTML, CSS and ES modules, with no build step. The dashboard and the admin are separate pages.
+
+## Glass
+
+The glass is in `ui/js`. It has one engine, two users and one entry file per page.
+
+| File | What it does |
+| --- | --- |
+| `glass-gpu.js` | The engine. A WebGL2 shader bends, blurs and tints a picture inside a shape. It imports nothing. |
+| `glass-paint.js`, `glass-prefs.js` | Color helpers. The Reduce Transparency, Reduce Motion and contrast checks. |
+| `glass-backdrop.js` | Draws glass behind page surfaces from the wallpaper. It gets the surfaces and custom property names from the page. |
+| `dashboard-glass.js` | Entry file for the dashboard. It describes the dashboard's glass surfaces to `glass-backdrop.js`. |
+| `glass-control-base.js` | The shared base of a control with a lens. |
+| `glass-switch.js`, `glass-slider.js`, `glass-bar.js`, `glass-tabs.js` | The toggle, slider, segmented control and tab bar. |
+| `glass-controls.js` | Entry file for Settings. It upgrades the Settings controls. |
+
+- A page imports only its own entry file.
+- To give a dashboard element glass, add its selector to `surfaces` in `dashboard-glass.js` and to the rim list in `dashboard.css`. A test fails when the two lists differ.
+- Under Reduce Transparency, forced colors or without WebGL2, the glass stays CSS.

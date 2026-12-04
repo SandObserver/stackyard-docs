@@ -19,7 +19,7 @@ Every request to another host goes through `api/src/proxy.js`. A URL that arrive
 
 ## Frontend
 
-Plain HTML, CSS and ES modules, with no build step. The dashboard and the admin are separate pages.
+Plain HTML, CSS and ES modules, with no build step in development. The image build joins each page's modules into one file with `scripts/bundle-pages.js`. The dashboard and the admin are separate pages.
 
 ## Glass
 

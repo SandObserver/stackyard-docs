@@ -7,7 +7,7 @@ prev: false
 ## Rules
 
 - One container. No extra services, no database.
-- No runtime dependencies. The frontend has no framework and no build step.
+- No runtime dependencies. The frontend has no framework and no build step in development. The image build joins each page's modules into one file.
 - Server code is CommonJS. Frontend code is ES modules.
 
 Open an issue first if a change needs a dependency or a build step.

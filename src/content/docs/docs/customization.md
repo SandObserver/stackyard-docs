@@ -5,15 +5,19 @@ description: Wallpaper, themes, app names, language, and running Stackyard from 
 
 **In Settings:** Appearance. See the [Settings reference](/docs/settings-reference/).
 
-Everything under **Appearance** applies immediately.
+Everything under **Appearance** is saved as you make it.
 
 **Show App Names** sets where app names show under their icons. **Never** gives a denser grid of icons alone. The phone setting also applies to narrow browser windows.
 
-**Display Mode** sets light or dark for the dashboard and the Settings pages. System follows the device and changes with it, so a device that switches at sunset switches Stackyard too. The choice is stored in the browser, so each device has its own.
+**Display Mode** sets light or dark for the dashboard and the Settings pages. System Default follows the device and changes with it, so a device that switches at sunset switches Stackyard too.
+
+**Icons & Widgets** set to **Clear** turns app tiles, folders and some widget cards into glass, in light and dark. Each app keeps the icon file chosen for it.
+
+Display Mode and Icons & Widgets are stored in the browser, so each device has its own.
 
 **Type to Search** opens search when you type a letter anywhere on the dashboard. Turn it off if search opens by accident, for example with voice control. The search button still opens search.
 
-Widget cards are white in light mode and near-black in dark mode. A few widgets are drawn only in dark and keep a dark card in both. The Weather widget follows its own day and night, never the display mode.
+Widget cards are white in light mode and near-black in dark mode. A few widgets are drawn only in dark and keep a dark card in both. The Weather widget follows its own day and night, never the display mode. In Clear, the widgets that support it get a glass card: light with dark text in light mode, dark with light text in dark mode. The card gets more solid only as far as its text needs over a busy wallpaper. Reduce Transparency and Increase Contrast keep every card solid.
 
 Increased contrast and reduced motion are honored.
 

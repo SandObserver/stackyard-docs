@@ -58,19 +58,30 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 
 ## Appearance
 
-How the dashboard looks. Every change applies immediately. Explained in full on [Wallpaper and themes](/docs/customization/).
+How the dashboard looks. Every change is saved as you make it. There is no Save button. Explained in full on [Wallpaper and themes](/docs/customization/).
 
 ### Display
+
+Stored in this browser, so each device has its own.
+
+| Setting | What it does |
+| --- | --- |
+| Display Mode | **System Default**, **Light** or **Dark**, for the dashboard and these settings pages. System Default follows the device. |
+| Icons & Widgets | **Default** or **Clear**. Clear turns app tiles, folders and the widget cards that support it into glass. It works in light and dark. |
+
+### Home Screen
+
+Stored on the server, so every device shows the same.
 
 | Setting | What it does |
 | --- | --- |
 | Show App Names | Where each app's name shows under its tile: **Always**, **Desktop Only**, **Phones Only** or **Never**. The phone setting also applies to narrow browser windows. |
-| Keep Screen Awake | Stops the screen dimming while the dashboard is open. Browsers only allow this over HTTPS. |
 | Type to Search | Typing a letter anywhere on the dashboard opens search. On by default. |
-| Display Mode | Light, dark or system, for the dashboard and these settings pages. Stored in this browser, so it does not follow you to another device. |
-| Reduce Transparency | Replaces the glass with solid surfaces. Stored in this browser, so each device has its own. The system setting of the same name also turns it on, where the browser reports it. |
+| Keep Screen Awake | Stops the screen dimming while the dashboard is open. Browsers only allow this over HTTPS. |
 
 ### Wallpaper
+
+Stored on the server. A text field is saved when you press Return or leave it. A linked image is saved after the server has stored its copy.
 
 | Setting | What it does |
 | --- | --- |
@@ -83,6 +94,12 @@ How the dashboard looks. Every change applies immediately. Explained in full on 
 | Brightness | Dims the wallpaper so tiles and labels stay readable. |
 
 Choosing Image or Solid color means Unsplash is never contacted.
+
+### Accessibility
+
+| Setting | What it does |
+| --- | --- |
+| Reduce Transparency | Replaces the glass with solid surfaces. Stored in this browser, so each device has its own. The system setting of the same name also turns it on, where the browser reports it. |
 
 ## Dashboard
 

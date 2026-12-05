@@ -104,6 +104,20 @@ A widget with no light design declares it, and keeps its dark card and dark inte
 
 `dark` is the only value. An unknown `card` or `appearance` is rejected at startup.
 
+## Glass in Clear
+
+A widget that reads well on glass declares it:
+
+```json
+{ "clear": true }
+```
+
+When **Icons & Widgets** is set to **Clear**, its card turns to glass. The text follows the display mode: dark text in light mode, light text in dark mode. The frame's `data-theme` matches the text: `light` for dark text, `dark` for light text. The frame also gets `data-glass`. Style the widget's text from both attributes.
+
+With **Default**, the card is the `card` the widget names. Reduce Transparency, Increase Contrast and forced colors keep it too.
+
+A `clear` inside a `views` entry overrides the widget-level one for that view. The value must be `true` or `false`.
+
 ## Field types
 
 | Type | What the user sees |

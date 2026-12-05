@@ -58,6 +58,8 @@ An entry in the app list that is not an object is skipped instead. Stackyard cop
 
 Restoring an export brings back everything except the password and the stored secrets. Set the password again in **General**, **Password Protection** straight away. Then enter the API keys and tokens again.
 
+After an import, Stackyard names each app, widget or setting whose credential must be entered again.
+
 ## Coming from another dashboard
 
 To import a gethomepage or Dashy config instead, see [Import from Homepage or Dashy](/docs/import-export/migrating/).

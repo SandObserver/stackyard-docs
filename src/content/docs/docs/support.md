@@ -61,7 +61,8 @@ Every API record is one line:
 
 A few things that are easy to misread:
 
-- Warnings appear at both the `warn` and `error` levels. Choosing **Errors** in settings still shows them.
+- The `error` level and **Errors** in settings show errors only. Use `warn` or **Warnings** to see warnings too.
+- A saved **Errors** level from an earlier release becomes **Warnings**.
 - The startup banner is not a record. It has no timestamp and no level, and it always prints.
 - Secrets are never logged. A value that could carry one, such as the address of a service that failed a connection test, is reduced to its host.
 - Lines from supervisord and nginx have their own shapes. They are not Stackyard records.

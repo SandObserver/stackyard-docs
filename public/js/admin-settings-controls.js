@@ -1,13 +1,15 @@
-import { wirePasswordStrength } from '/js/admin-auth.js?v=9cb3d41b';
+import { wirePasswordStrength } from '/js/admin-auth.js?v=110b23ff';
 import {
   applyHealthChecks,
-  saveLabelsMode,
+  isPastedLink,
   savedWallpaperUrl,
+  saveLabelsMode,
   showBgFields,
   showWallpaperFile,
+  wireDockerTest,
   wireProxmox,
   wireUnsplashKey,
-} from '/js/admin-settings.js?v=cb017dac';
+} from '/js/admin-settings.js?v=095c1344';
 import {
   apiPost,
   apiUpload,
@@ -17,27 +19,36 @@ import {
   reveal,
   showFieldError,
   toast,
-} from '/js/admin-shared.js?v=3f6bd8c1';
+} from '/js/admin-shared.js?v=298cea30';
+import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { LANGUAGES, t } from '/js/i18n.js?v=82ba9da2';
-import { WALLPAPER_MAX_BYTES } from '/js/limits.js?v=bc10e843';
-import { createListbox } from '/js/listbox.js?v=bd1d196c';
+import { WALLPAPER_MAX_BYTES } from '/js/limits.js?v=ec76ba0c';
+import { createListbox } from '/js/listbox.js?v=6d9d8249';
 import { passwordMismatch } from '/js/password-policy.js?v=e16ebd1a';
-import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=bdd477f5';
+import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=6aed023a';
 import {
-  applyTheme,
+  applyGlass,
+  applyMode,
   fadeTheme,
-  prefersDark,
+  GLASS_KEY,
+  GLASS_MARKS,
+  glassLevel,
+  readGlass,
   readMode,
   readReduceTransparency,
-  resolveTheme,
+  readStyle,
+  STYLE_KEY,
   THEME_KEY,
   TRANSPARENCY_KEY,
+  watchGlass,
   watchSystemTheme,
   watchTransparency,
+  writeGlass,
   writeMode,
   writeReduceTransparency,
-} from '/js/theme.js?v=4e6279e8';
-import { el, inp, qa, setUserText } from '/js/utils.js?v=457d9918';
+  writeStyle,
+} from '/js/theme.js?v=1ec0baee';
+import { el, inp, qa, setUserLine } from '/js/utils.js?v=c0f05de0';
 
 /* The pickers are built before the catalog loads, so each registers how to
    relabel itself. Without this their options read as raw keys. */
@@ -122,6 +133,7 @@ function initAllInlineEdits() {
 
   wireUnsplashKey();
   wireProxmox();
+  wireDockerTest();
 
   const colInp = document.createElement('input');
   colInp.id = 'bg-col-inp';
@@ -178,7 +190,10 @@ function initBgType() {
     label: t('appearance.source'),
     options: opts(),
     value: hidden.value || 'unsplash',
-    onChange: v => apply(String(v)),
+    onChange: v => {
+      apply(String(v));
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+    },
   });
   slot.appendChild(box.el);
   relabel(() => {
@@ -204,7 +219,10 @@ function initBgFit() {
     label: t('appearance.fit'),
     options: opts(),
     value: hidden.value || 'fill',
-    onChange: v => apply(String(v)),
+    onChange: v => {
+      apply(String(v));
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+    },
   });
   slot.appendChild(box.el);
   relabel(() => {
@@ -214,18 +232,20 @@ function initBgFit() {
   apply(hidden.value || 'fill');
 }
 
+let wallpaperPick = 0;
+
 /** @param {string} url an image this server holds @returns {void} */
 function setWallpaperUrl(url) {
   const urlInp = inp('bg-url-inp');
   if (urlInp) urlInp.value = url;
   const rv = el('ie-bgurl-v');
   if (rv) {
-    setUserText(rv, url);
+    setUserLine(rv, url, true);
     rv.classList.remove('is-ph');
   }
   showWallpaperFile(url);
-  /* Keep this event. Save re-checks only on an edit, so without it an upload never enables Save. */
-  (urlInp ?? document).dispatchEvent(new Event('input', { bubbles: true }));
+  /* Keep this event. The wallpaper saves only after an event, so without it an upload is never saved. */
+  (urlInp ?? document).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function initWallpaperUpload() {
@@ -238,13 +258,15 @@ function initWallpaperUpload() {
     const orig = btn.textContent;
     btn.textContent = t('appearance.uploading');
     btn.disabled = true;
+    const pick = ++wallpaperPick;
     try {
       const form = new FormData();
       form.append('wallpaper', file, file.name);
       const d = await apiUpload('/api/wallpaper/upload', form, file, WALLPAPER_MAX_BYTES);
-      setWallpaperUrl(d.url);
-      toast(t('toast.wallpaperStored'));
+      if (pick === wallpaperPick) setWallpaperUrl(d.url);
     } catch (e) {
+      if (pick === wallpaperPick && isPastedLink(inp('bg-url-inp')?.value?.trim() || ''))
+        setWallpaperUrl(savedWallpaperUrl());
       toast(t('toast.wallpaperFailed', { err: errorText(e) }), 'err');
     } finally {
       btn.textContent = orig;
@@ -261,11 +283,12 @@ function initWallpaperUpload() {
     @param {string} url @returns {Promise<void>} */
 async function fetchWallpaperLink(url) {
   if (!url || url.startsWith('/icons/')) return;
+  const pick = ++wallpaperPick;
   try {
     const d = await apiPost('/api/wallpaper/fetch', { url });
-    setWallpaperUrl(d.url);
-    toast(t('toast.wallpaperStored'));
+    if (pick === wallpaperPick) setWallpaperUrl(d.url);
   } catch (e) {
+    if (pick !== wallpaperPick) return;
     /* A link that failed must not replace the wallpaper already saved. */
     setWallpaperUrl(savedWallpaperUrl());
     toast(t('toast.wallpaperFailed', { err: errorText(e) }), 'err');
@@ -309,6 +332,7 @@ function initLogLevel() {
   const opts = () => [
     { value: 'debug', label: t('general.logDebug') },
     { value: 'info', label: t('general.logInfo') },
+    { value: 'warn', label: t('general.logWarn') },
     { value: 'error', label: t('general.logError') },
   ];
   const box = createListbox({
@@ -377,9 +401,25 @@ function initTheme() {
     },
   });
   slot.appendChild(box.el);
+  const styleOpts = () => [
+    { value: 'default', label: t('appearance.styleDefault') },
+    { value: 'clear', label: t('appearance.displayClear') },
+  ];
+  const style = createListbox({
+    id: 'style',
+    label: t('appearance.iconStyle'),
+    options: styleOpts(),
+    value: readStyle(),
+    onChange: v => {
+      fadeTheme(() => style.setValue(writeStyle(String(v))));
+    },
+  });
+  el('style-slot')?.appendChild(style.el);
   relabel(() => {
     box.setLabel(t('appearance.displayMode'));
     box.setOptions(opts(), hidden.value);
+    style.setLabel(t('appearance.iconStyle'));
+    style.setOptions(styleOpts(), readStyle());
   });
   hidden.value = writeMode(readMode());
   box.setValue(hidden.value);
@@ -390,12 +430,62 @@ function initTheme() {
     solid.addEventListener('change', () => writeReduceTransparency(solid.checked));
   }
   watchTransparency();
+  watchGlass();
+  const glass = inp('dev-glass');
+  const describeGlass = () => {
+    if (!glass) return;
+    const v = Number(glass.value);
+    glass.style.setProperty('--range-fill', String(v));
+    const ends = { 0: 'appearance.glassClear', 1: 'appearance.glassTinted' };
+    const end = ends[/** @type {0|1} */ (v)];
+    glass.setAttribute('aria-valuetext', end ? t(end) : formatNumber(v, { style: 'percent' }));
+  };
+  const glassLocked = () => {
+    if (glass) glass.disabled = document.documentElement.getAttribute('data-transparency') === 'reduce';
+  };
+  if (glass) {
+    glass.dataset.marks = GLASS_MARKS.join(',');
+    glass.value = String(readGlass());
+    describeGlass();
+    glassLocked();
+    relabel(describeGlass);
+    new MutationObserver(glassLocked).observe(document.documentElement, { attributeFilter: ['data-transparency'] });
+    let dragging = false;
+    glass.addEventListener('pointerdown', () => {
+      dragging = true;
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      addEventListener(type, () => {
+        dragging = false;
+      });
+    let previewFrame = 0;
+    glass.addEventListener('input', () => {
+      const v = glassLevel(Number(glass.value), dragging);
+      if (String(v) !== glass.value) glass.value = String(v);
+      describeGlass();
+      if (!previewFrame)
+        previewFrame = requestAnimationFrame(() => {
+          previewFrame = 0;
+          applyGlass(document, undefined, Number(glass.value));
+        });
+    });
+    glass.addEventListener('change', () => {
+      cancelAnimationFrame(previewFrame);
+      previewFrame = 0;
+      writeGlass(Number(glass.value));
+    });
+  }
   addEventListener('storage', e => {
+    if (glass && e.key === GLASS_KEY) {
+      glass.value = String(readGlass());
+      describeGlass();
+    }
     if (solid && e.key === TRANSPARENCY_KEY) solid.checked = readReduceTransparency();
-    if (e.key !== THEME_KEY) return;
+    if (e.key !== THEME_KEY && e.key !== STYLE_KEY) return;
     hidden.value = readMode();
     box.setValue(hidden.value);
-    fadeTheme(() => applyTheme(resolveTheme(hidden.value, prefersDark())));
+    style.setValue(readStyle());
+    fadeTheme(() => applyMode(hidden.value));
   });
 }
 

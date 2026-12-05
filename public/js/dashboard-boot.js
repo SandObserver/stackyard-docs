@@ -1,26 +1,26 @@
-import { firstViewWait } from '/js/background.js?v=51e46417';
-import { blockingScreenFor, showBlockingScreen } from '/js/config-recovery.js?v=6c6c458b';
-import { createBadges } from '/js/dashboard-badges.js?v=963d90c2';
-import { createDesktopGrid } from '/js/dashboard-grid.js?v=3ba8cc10';
-import { wirePageInput, wireTileSettle } from '/js/dashboard-input.js?v=90ab2da9';
-import { createLayout } from '/js/dashboard-layout.js?v=3837b602';
-import { configChanged, withKnownSizes } from '/js/dashboard-logic.js?v=b4828b62';
-import { createPager } from '/js/dashboard-pager.js?v=f82605c1';
-import { createPolling } from '/js/dashboard-polling.js?v=83d2bbc3';
+import { firstViewWait } from '/js/background.js?v=bf84ba7c';
+import { blockingScreenFor, showBlockingScreen } from '/js/config-recovery.js?v=7f88ee77';
+import { createBadges } from '/js/dashboard-badges.js?v=4eb85f92';
+import { createDesktopGrid } from '/js/dashboard-grid.js?v=5828ded2';
+import { wirePageInput, wireTileSettle } from '/js/dashboard-input.js?v=5987e25a';
+import { createLayout } from '/js/dashboard-layout.js?v=a7bdf89b';
+import { configChanged, withKnownSizes } from '/js/dashboard-logic.js?v=1098482c';
+import { createPager } from '/js/dashboard-pager.js?v=46c2c43d';
+import { createPolling } from '/js/dashboard-polling.js?v=862cfe0d';
 import { liftVeil, showApiDown } from '/js/dashboard-screens.js?v=79b0c104';
-import { showSetupPrompt } from '/js/dashboard-setup.js?v=5a10f428';
-import { wireThemeChanges } from '/js/dashboard-theme.js?v=eabc0240';
-import { createWallpaper } from '/js/dashboard-wallpaper.js?v=9158baca';
+import { showSetupPrompt } from '/js/dashboard-setup.js?v=f6b10e67';
+import { wireThemeChanges } from '/js/dashboard-theme.js?v=4d723b5d';
+import { createWallpaper } from '/js/dashboard-wallpaper.js?v=1fb24660';
 import { initFluidHover } from '/js/fluid-hover.js?v=eb6cc81c';
 import { currentLang, initI18n, isSupported } from '/js/i18n.js?v=82ba9da2';
 import { iconChain, loadLocalIcons } from '/js/icons.js?v=76c29d43';
 import { sanitizeItemLinks } from '/js/link-url.js?v=0bffa1dd';
-import { initSpotlight } from '/js/spotlight.js?v=86abd0cc';
-import { initUI, mkFolderGlyph, openFolderDesktop, openFolderMobile } from '/js/ui.js?v=af49ad13';
-import { storeGet, storeSet, within } from '/js/utils.js?v=457d9918';
+import { initSpotlight } from '/js/spotlight.js?v=06957d6d';
+import { initUI, mkFolderGlyph, openFolderDesktop, openFolderMobile } from '/js/ui.js?v=f19a420e';
+import { storeGet, storeSet, within } from '/js/utils.js?v=c0f05de0';
 import { startWakeLock } from '/js/wake-lock.js?v=6b9591cf';
-import { saveBootHint } from '/js/wallpaper-cache.js?v=cd968718';
-import { WIDGET_COLS } from '/js/widget-types.js?v=66b4b73d';
+import { saveBootHint } from '/js/wallpaper-cache.js?v=a5e4abc0';
+import { WIDGET_COLS } from '/js/widget-types.js?v=6bbfef06';
 
 export const LANG_STORE = 'dash_lang';
 
@@ -34,7 +34,7 @@ export async function boot(dash) {
   const { goTo } = pager;
   const grid = createDesktopGrid({ dash, badges, goTo });
   const wallpaper = createWallpaper(dash);
-  const { applyBg } = wallpaper;
+  const { applyBg, retone } = wallpaper;
   const { BEL, breg, bunreg, bupd, refreshBadges, pollBadges, pollHealth } = badges;
 
   const settled = p =>
@@ -161,7 +161,7 @@ export async function boot(dash) {
 
   showWallpaperOnce();
 
-  wireThemeChanges({ refreshBadges, applyBg });
+  wireThemeChanges({ refreshBadges, applyBg, retone });
 
   layout.watchLayoutChange();
   layout.watchSafeArea();

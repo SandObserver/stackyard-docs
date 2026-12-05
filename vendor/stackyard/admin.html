@@ -7,19 +7,19 @@
   <!-- Same value as the dashboard and the manifest, so the browser chrome does
        not change colour when moving between them. admin-theme.js rewrites it
        when this page renders in the light theme. -->
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#0d1117" data-light="#FFFFFF">
   <title>Stackyard Settings</title>
   <link rel="apple-touch-icon" href="/icons/favicon.png">
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
   <script src="/js/mobile-class.js?v=7560429d"></script>
-  <script src="/js/admin-theme.js?v=63da492d"></script>
+  <script src="/js/admin-theme.js?v=1c2e30ba"></script>
   <script src="/js/boot-hints.js?v=c37d60eb"></script>
   <script src="/js/page-zoom.js?v=01ccc9cf"></script>
-  <link rel="stylesheet" href="/css/tokens.css?v=2219bfa8">
-  <link rel="stylesheet" href="/css/admin.css?v=0e2f465c">
+  <link rel="stylesheet" href="/css/tokens.css?v=8ac052ab">
+  <link rel="stylesheet" href="/css/admin.css?v=e3bfad32">
   <link rel="stylesheet" href="/css/widget-config-form.css?v=223c09c6">
-  <link rel="stylesheet" href="/css/config-recovery.css?v=354ee5be">
+  <link rel="stylesheet" href="/css/config-recovery.css?v=e78fa39f">
 </head>
 <body>
 <div class="adm-outer">
@@ -60,18 +60,13 @@
 
     <!-- General -->
     <section class="sec" id="sec-general" hidden>
+      <div id="gen-main" data-gen-view="main">
       <div class="sec-hdr">
         <a class="m-back" href="/" aria-label="Back to dashboard" data-i18n-al="nav.backToDashboard"><svg class="sy-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#sy-solid-back"/></svg></a><h1 class="sec-title" data-i18n="nav.general">General</h1>
         <div class="sec-hdr-actions">
           <button class="btn bp sm sv-btn" id="srv-save" type="button"><span class="sv-lbl" data-i18n="common.save">Save</span><svg class="sv-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sv-c" cx="6" cy="12.5" r="1.3"/><circle class="sv-c" cx="12" cy="12.5" r="1.3"/><circle class="sv-c" cx="18" cy="12.5" r="1.3"/><path class="sv-k" pathLength="1" d="M6 12.5L10.5 17L18.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L7.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L16.5 17"/><path class="sv-x" pathLength="1" d="M12 12.5L16.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L7.5 17"/></svg></button>
         </div>
       </div>
-      <div class="grp">
-        <div class="row ie-row" id="ie-ip"><span class="rl" data-i18n="general.hostIp">Host IP</span><span class="rv is-ph" id="ie-ip-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="host-ip-tip"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
-      </div>
-      <p class="grp-tip" id="host-ip-tip" data-i18n="general.hostIpTip">Lets badges fetch from your server's own address. Without it, those requests are blocked.</p>
-
-      <h2 class="grp-hdr" data-i18n="common.language">Language</h2>
       <div class="grp">
         <div class="row">
           <span class="rl" data-i18n="common.language">Language</span>
@@ -82,37 +77,21 @@
 
       <h2 class="grp-hdr" data-i18n="general.monitoring">Monitoring</h2>
       <div class="grp">
-        <div class="row">
-          <span class="rl" data-i18n="general.loggingLevel">Logging Level</span>
-          <div id="log-level-slot"></div>
-          <input type="hidden" id="log-level" value="info">
-        </div>
-      </div>
-      <p class="grp-tip" data-i18n="general.loggingTip">Setting this to Errors logs warnings and errors only. Security events are always logged.</p>
-      <p class="grp-tip" id="log-level-env" hidden data-i18n="general.loggingFromEnv">LOG_LEVEL is set for the container, so this setting has no effect.</p>
-      <div class="grp">
         <div class="row"><span class="rl" id="rl-srv-hc-en" data-i18n="general.healthChecks">Health Checks</span><label class="tog"><input type="checkbox" role="switch" id="srv-hc-en" aria-labelledby="rl-srv-hc-en"><div class="tr"></div></label></div>
         <div class="row-wrap reveal" id="srv-hc-rows"><div class="reveal-in">
-        <div class="row" id="srv-hide-healthy-row"><span class="rl" id="rl-srv-hide-healthy" data-i18n="general.hideHealthy">Hide Healthy Badge</span><label class="tog"><input type="checkbox" role="switch" id="srv-hide-healthy" aria-labelledby="rl-srv-hide-healthy"><div class="tr"></div></label></div>
+        <div class="row" id="srv-show-healthy-row"><span class="rl" id="rl-srv-show-healthy" data-i18n="general.showHealthy">Show Healthy Badge</span><label class="tog"><input type="checkbox" role="switch" id="srv-show-healthy" aria-labelledby="rl-srv-show-healthy"><div class="tr"></div></label></div>
         </div></div>
       </div>
-      <div class="reveal" id="hc-off-wrap"><div class="reveal-in">
-      <p class="grp-tip" id="hc-off-hint" data-i18n="general.healthChecksTip">Shows a badge on apps whose container, address or Proxmox guest is down.</p>
-      </div></div>
-      <div class="reveal" id="hc-sources-wrap"><div class="reveal-in">
+      <p class="grp-tip" id="hc-tip" data-i18n="general.healthChecksTip">Shows a badge on apps whose container, address or Proxmox guest is down.</p>
+
+      <h2 class="grp-hdr" data-i18n="general.connections">Connections</h2>
       <div class="grp">
-        <div class="row ie-row" id="ie-socket"><span class="rl" data-i18n="general.socketUrl">Docker Socket URL</span><span class="rv is-ph" id="ie-socket-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="socket-hint"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <div class="row ie-row" id="ie-ip"><span class="rl" data-i18n="general.hostIp">Host IP</span><span class="rv is-ph" id="ie-ip-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="host-ip-tip"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <button class="row row-link row-go" type="button" data-gen-open="docker" aria-describedby="conn-tip"><span class="rl" data-i18n="general.dockerSocket">Docker Socket</span><span class="rv is-ph" id="go-docker-v" data-i18n="common.notSet">Not set</span><svg class="ract-chev" viewBox="0 0 8 14" width="8" height="14" aria-hidden="true" focusable="false"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="row row-link row-go" type="button" data-gen-open="proxmox" aria-describedby="conn-tip"><span class="rl" data-i18n="app.proxmox">Proxmox</span><span class="rv is-ph" id="go-proxmox-v" data-i18n="common.notSet">Not set</span><svg class="ract-chev" viewBox="0 0 8 14" width="8" height="14" aria-hidden="true" focusable="false"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-      <p class="grp-tip" id="socket-hint" data-i18n-html="general.socketTip">Use the URL of a <strong>socket proxy</strong> container, never the Docker socket itself. A name such as <code>http://socket-proxy:2375</code> works only when this container and the proxy share a Docker network; an IP address works only when the proxy publishes its port beyond the host's own loopback.</p>
-      <div class="grp">
-        <div class="row ie-row" id="ie-pve-url"><span class="rl" data-i18n="general.proxmoxUrl">Proxmox Address</span><span class="rv is-ph" id="ie-pve-url-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
-        <div class="row ie-row" id="ie-pve-token"><span class="rl" data-i18n="general.proxmoxTokenId">Token ID</span><span class="rv is-ph" id="ie-pve-token-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="pve-hint"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
-        <div class="row ie-row" id="ie-pve-secret"><span class="rl" data-i18n="general.proxmoxSecret">Secret</span><span class="rv is-ph" id="ie-pve-secret-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
-        <div class="row"><span class="rl" id="rl-srv-pve-tls" data-i18n="app.allowSelfSigned">Allow Self-Signed Certificate</span><label class="tog"><input type="checkbox" role="switch" id="srv-pve-tls" aria-labelledby="rl-srv-pve-tls"><div class="tr"></div></label></div>
-        <div class="row"><span class="rl" data-i18n="general.proxmoxConnection">Connection</span><span id="pve-status" class="row-status end" role="status" data-i18n="general.proxmoxNotTested">Not tested</span><button type="button" class="row-btn" id="pve-test" data-i18n="app.test">Test</button></div>
-      </div>
-      <p class="grp-tip" id="pve-hint" data-i18n="general.proxmoxTip">For Proxmox checks. Use an API token with the PVEAuditor role.</p>
-      </div></div>
+      <p class="grp-tip" id="host-ip-tip" data-i18n="general.hostIpTip">Lets badges fetch from your server's own address. Without it, those requests are blocked.</p>
+      <p class="grp-tip" id="conn-tip" data-i18n="general.connectionsTip">Docker Socket and Proxmox let health checks see your containers and guests. Import from Docker Labels also uses Docker Socket.</p>
 
       <h2 class="grp-hdr" data-i18n="general.security">Security</h2>
       <form class="grp" id="sec-pw-form" method="post" novalidate>
@@ -140,44 +119,85 @@
         <div class="row"><span class="rl" id="rl-imp-docker" data-i18n="general.importDocker">Import from Docker Labels</span><div class="row-btns"><button class="btn bg sm" id="btn-imp-docker" type="button" aria-labelledby="rl-imp-docker" data-i18n="common.import">Import</button></div></div>
       </div>
       <p class="grp-tip" data-i18n="general.importForeignTip">Reads gethomepage and Dashy YAML files, and gethomepage labels on your containers through the Docker Socket URL. Links and folders are added to your dashboard; widgets from the other dashboard become plain links.</p>
+      <h2 class="grp-hdr" data-i18n="general.diagnostics">Diagnostics</h2>
+      <div class="grp">
+        <div class="row">
+          <span class="rl" data-i18n="general.loggingLevel">Logging Level</span>
+          <div id="log-level-slot"></div>
+          <input type="hidden" id="log-level" value="info">
+        </div>
+      </div>
+      <p class="grp-tip" data-i18n="general.loggingTip">Warnings logs warnings and errors. Errors logs errors only. Security events are always logged.</p>
+      <p class="grp-tip" id="log-level-env" hidden data-i18n="general.loggingFromEnv">LOG_LEVEL is set for the container, so this setting has no effect.</p>
       <div class="signout-row"><button class="btn bd-btn d-none" id="sec-logout" type="button" data-i18n="general.signOut">Sign out</button></div>
-    </section>
+      </div>
 
+      <div id="gen-docker" data-gen-view="docker" class="d-none">
+      <div class="sec-hdr">
+        <button class="ev-back" type="button" data-gen-back aria-label="Back to General" data-i18n-al="general.backToGeneral"><svg class="sy-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#sy-solid-back"/></svg><span data-i18n="nav.general">General</span></button>
+        <h1 class="sec-title" tabindex="-1" data-i18n="general.dockerSocket">Docker Socket</h1>
+        <div class="sec-hdr-actions"></div>
+      </div>
+      <div class="grp">
+        <div class="row ie-row" id="ie-socket"><span class="rl" data-i18n="general.socketUrl">Docker Socket URL</span><span class="rv is-ph" id="ie-socket-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="socket-hint"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <div class="row"><span class="rl" data-i18n="general.proxmoxConnection">Connection</span><span id="docker-status" class="row-status end" role="status" data-i18n="general.proxmoxNotTested">Not tested</span><button type="button" class="row-btn" id="docker-test" data-i18n="app.test">Test</button></div>
+      </div>
+      <p class="grp-tip" id="socket-hint" data-i18n-html="general.socketTip">Use the URL of a <strong>socket proxy</strong> container, never the Docker socket itself. A name such as <code>http://socket-proxy:2375</code> works only when this container and the proxy share a Docker network; an IP address works only when the proxy publishes its port beyond the host's own loopback.</p>
+      </div>
+
+      <div id="gen-proxmox" data-gen-view="proxmox" class="d-none">
+      <div class="sec-hdr">
+        <button class="ev-back" type="button" data-gen-back aria-label="Back to General" data-i18n-al="general.backToGeneral"><svg class="sy-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#sy-solid-back"/></svg><span data-i18n="nav.general">General</span></button>
+        <h1 class="sec-title" tabindex="-1" data-i18n="app.proxmox">Proxmox</h1>
+        <div class="sec-hdr-actions"></div>
+      </div>
+      <div class="grp">
+        <div class="row ie-row" id="ie-pve-url"><span class="rl" data-i18n="general.proxmoxUrl">Proxmox Address</span><span class="rv is-ph" id="ie-pve-url-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <div class="row ie-row" id="ie-pve-token"><span class="rl" data-i18n="general.proxmoxTokenId">Token ID</span><span class="rv is-ph" id="ie-pve-token-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button" aria-describedby="pve-hint"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <div class="row ie-row" id="ie-pve-secret"><span class="rl" data-i18n="general.proxmoxSecret">Secret</span><span class="rv is-ph" id="ie-pve-secret-v" data-i18n="common.notSet">Not set</span><button class="pe" type="button"><svg class="sy-icon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#sy-solid-edit"/></svg></button></div>
+        <div class="row"><span class="rl" id="rl-srv-pve-tls" data-i18n="app.allowSelfSigned">Allow Self-Signed Certificate</span><label class="tog"><input type="checkbox" role="switch" id="srv-pve-tls" aria-labelledby="rl-srv-pve-tls"><div class="tr"></div></label></div>
+        <div class="row"><span class="rl" data-i18n="general.proxmoxConnection">Connection</span><span id="pve-status" class="row-status end" role="status" data-i18n="general.proxmoxNotTested">Not tested</span><button type="button" class="row-btn" id="pve-test" data-i18n="app.test">Test</button></div>
+      </div>
+      <p class="grp-tip" id="pve-hint" data-i18n="general.proxmoxTip">For Proxmox checks. Use an API token with the PVEAuditor role.</p>
+      </div>
+    </section>
     <!-- Appearance -->
     <section class="sec" id="sec-appearance" hidden>
       <div class="sec-hdr">
         <a class="m-back" href="/" aria-label="Back to dashboard" data-i18n-al="nav.backToDashboard"><svg class="sy-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#sy-solid-back"/></svg></a><h1 class="sec-title" data-i18n="nav.appearance">Appearance</h1>
-        <div class="sec-hdr-actions"><button class="btn bp sm sv-btn" id="bg-save" type="button"><span class="sv-lbl" data-i18n="common.save">Save</span><svg class="sv-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sv-c" cx="6" cy="12.5" r="1.3"/><circle class="sv-c" cx="12" cy="12.5" r="1.3"/><circle class="sv-c" cx="18" cy="12.5" r="1.3"/><path class="sv-k" pathLength="1" d="M6 12.5L10.5 17L18.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L7.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L16.5 17"/><path class="sv-x" pathLength="1" d="M12 12.5L16.5 8"/><path class="sv-x" pathLength="1" d="M12 12.5L7.5 17"/></svg></button></div>
       </div>
       <h2 class="grp-hdr" data-i18n="appearance.display">Display</h2>
+      <div class="grp">
+        <div class="row">
+          <span class="rl" data-i18n="appearance.displayMode">Display Mode</span>
+          <div id="theme-slot"></div>
+          <input type="hidden" id="theme-sel" value="system">
+        </div>
+        <div class="row">
+          <span class="rl" data-i18n="appearance.iconStyle">Icons &amp; Widgets</span>
+          <div id="style-slot"></div>
+        </div>
+        <div class="row" id="glass-row">
+          <span class="rl" id="rl-dev-glass" data-i18n="appearance.glass">Glass</span>
+          <div class="slider-wrap glass-marks">
+            <svg class="sy-icon si" data-feel="liquid" width="16" height="16" aria-hidden="true" focusable="false"><use href="#sy-solid-glass-clear"/></svg>
+            <input type="range" id="dev-glass" min="0" max="1" step="0.01" data-key-step="0.1" value="0" class="adm-range" aria-labelledby="rl-dev-glass">
+            <svg class="sy-icon si" data-feel="solid" width="16" height="16" aria-hidden="true" focusable="false"><use href="#sy-solid-glass-tinted"/></svg>
+          </div>
+        </div>
+      </div>
+      <p class="grp-tip" data-i18n="appearance.displayTip">Display Mode picks light or dark. Clear turns icons and widgets into glass. Glass sets how much of the wallpaper shows through, and Tinted adds contrast. These settings are saved in this browser and apply to this device only.</p>
+      <h2 class="grp-hdr" data-i18n="home.homeScreen">Home Screen</h2>
       <div class="grp">
         <div class="row">
           <span class="rl" data-i18n="appearance.showAppNames">Show App Names</span>
           <div id="labels-slot"></div>
           <input type="hidden" id="set-labels" value="desktop">
         </div>
-      </div>
-      <p class="grp-tip" data-i18n="appearance.appNamesTip">The phone setting also applies to narrow browser windows.</p>
-      <div class="grp">
-        <div class="row">
-          <span class="rl" data-i18n="appearance.displayMode">Settings Display Mode</span>
-          <div id="theme-slot"></div>
-          <input type="hidden" id="theme-sel" value="system">
-        </div>
-      </div>
-      <p class="grp-tip" data-i18n="appearance.displayModeTip">Sets the appearance of the Settings pages. It is stored in this browser, applies to this device only, and takes effect at once.</p>
-      <div class="grp">
-        <div class="row"><span class="rl" id="rl-dev-transparency" data-i18n="appearance.reduceTransparency">Reduce Transparency</span><label class="tog"><input type="checkbox" role="switch" id="dev-transparency" aria-labelledby="rl-dev-transparency"><div class="tr"></div></label></div>
-      </div>
-      <p class="grp-tip" data-i18n="appearance.reduceTransparencyTip">Replaces the glass with solid surfaces on this device. It is stored in this browser and takes effect at once.</p>
-      <div class="grp">
+        <div class="row"><span class="rl" id="rl-set-type-search" data-i18n="appearance.typeToSearch">Type to Search</span><label class="tog"><input type="checkbox" role="switch" id="set-type-search" aria-labelledby="rl-set-type-search"><div class="tr"></div></label></div>
         <div class="row"><span class="rl" id="rl-set-awake" data-i18n="appearance.keepAwake">Keep Screen Awake</span><label class="tog"><input type="checkbox" role="switch" id="set-awake" aria-labelledby="rl-set-awake"><div class="tr"></div></label></div>
       </div>
-      <p class="grp-tip" data-i18n="appearance.keepAwakeTip">Stops the screen dimming or locking while the dashboard is open. Browsers only allow this over HTTPS, so it has no effect on a plain HTTP address.</p>
-      <div class="grp">
-        <div class="row"><span class="rl" id="rl-set-type-search" data-i18n="appearance.typeToSearch">Type to Search</span><label class="tog"><input type="checkbox" role="switch" id="set-type-search" aria-labelledby="rl-set-type-search"><div class="tr"></div></label></div>
-      </div>
-      <p class="grp-tip" data-i18n="appearance.typeToSearchTip">Typing a letter anywhere on the dashboard opens search. Turn this off if search opens by accident, for example with voice control.</p>
+      <p class="grp-tip" data-i18n="appearance.homeScreenTip">These settings apply to every device. The phone setting for app names also applies to narrow browser windows. Type to Search opens search when you type a letter anywhere on the dashboard. Keep Screen Awake works only over HTTPS.</p>
       <h2 class="grp-hdr" data-i18n="appearance.wallpaper">Wallpaper</h2>
       <div class="grp">
         <div class="row">
@@ -210,13 +230,18 @@
           <span class="rl" data-i18n="appearance.brightness">Brightness</span>
           <div class="slider-wrap">
             <svg class="sy-icon si" width="14" height="14" aria-hidden="true" focusable="false"><use href="#sy-solid-bright-lo"/></svg>
-            <input type="range" id="bg-br" min="0.1" max="1.0" step="0.01" class="adm-range" aria-label="Brightness" data-i18n-al="appearance.brightness">
+            <input type="range" id="bg-br" min="0.1" max="1.0" step="0.01" data-key-step="0.1" class="adm-range" aria-label="Brightness" data-i18n-al="appearance.brightness">
             <svg class="sy-icon si" width="16" height="16" aria-hidden="true" focusable="false"><use href="#sy-solid-bright-hi"/></svg>
           </div>
         </div>
       </div>
       <p class="grp-tip" id="bgcol-hint" data-i18n="appearance.collectionTip">Leave Collection ID blank for random.</p>
       <p class="grp-tip" id="bg-url-hint" data-i18n="appearance.imageTip">Uploaded and linked images are stored on this server and served from it.</p>
+      <h2 class="grp-hdr" data-i18n="appearance.accessibility">Accessibility</h2>
+      <div class="grp">
+        <div class="row"><span class="rl" id="rl-dev-transparency" data-i18n="appearance.reduceTransparency">Reduce Transparency</span><label class="tog"><input type="checkbox" role="switch" id="dev-transparency" aria-labelledby="rl-dev-transparency"><div class="tr"></div></label></div>
+      </div>
+      <p class="grp-tip" data-i18n="appearance.reduceTransparencyTip">Replaces the glass with solid surfaces and turns Glass off. It is saved in this browser and applies to this device only.</p>
     </section>
 
     <!-- Dashboard -->
@@ -291,7 +316,7 @@
 <input id="srv-socket" type="text"   class="d-none" autocomplete="off" aria-describedby="socket-hint">
 <input id="srv-pve-url" type="url"   class="d-none" autocomplete="off">
 <input id="srv-pve-token" type="text" class="d-none" autocomplete="off" aria-describedby="pve-hint">
-<input id="srv-pve-secret" type="password" class="d-none" autocomplete="new-password">
+<input id="srv-pve-secret" type="password" class="d-none" autocomplete="new-password" data-1p-ignore data-lpignore="true">
 <input id="srv-hosts" type="text"    class="d-none" autocomplete="off" aria-describedby="hosts-tip">
 <input id="sec-pw"    type="password" name="password" class="d-none" autocomplete="new-password" aria-describedby="sec-pw-hint">
 <input id="sec-pw2"   type="password" name="confirm" class="d-none" autocomplete="new-password">
@@ -320,6 +345,7 @@
 
 <!-- Login -->
 <dialog id="login-screen" class="login-screen" aria-labelledby="login-sub" closedby="none">
+  <div class="top-edge" aria-hidden="true"></div>
   <div class="login-wrap">
     <div class="login-header">
       <svg class="login-mark" viewBox="0 0 1247.86 280.00" role="img" aria-label="Stackyard"><path fill="var(--accent)" d="M120.53721653458332 0.2102301266155564C117.95906866812261 0.6571090901354069 115.51842202120646 1.5508670171751646 112.52777049611201 3.063380432165445C108.677736348864 5.022772810675576 104.14019610389313 9.594688360532587 102.14642842049683 13.444722507780625C99.74015707846682 18.085388667409916 99.12140159051627 20.663536533870626 99.12140159051627 25.819832266792048C99.12140159051627 30.976127999713526 99.74015707846682 33.55427586617424 102.14642842049683 38.19494202580353C104.14019610389313 42.044976173051566 108.677736348864 46.58251641802241 112.52777049611201 48.57628410141871C117.37468848505817 51.051306053221026 119.1622043391376 51.46380971185471 127.3091515971535 51.77318745583C139.4780095268481 52.288817029122185 148.00308513861154 53.97320696854314 157.73129642139003 57.857616420677346C185.33466624496282 68.82333867935694 205.85672326199017 93.1954298436323 211.66614978774834 121.89880942356166C213.0067866783079 128.60199387635956 213.2474138125109 131.24889235259255 213.2474138125109 139.77396796435602C213.2474138125109 145.10214022170817 213.07553728808017 149.33030272270375 212.76615954410488 151.2896951012139C211.04739429979776 162.70229632341338 208.33174521379243 171.15862132540454 203.10669887109873 181.1962103521583C199.3941659433953 188.3118984635899 198.80978576033084 190.3400414518723 198.80978576033084 195.97759145319975C198.80978576033084 201.1338871861212 199.42854124828142 203.71203505258194 201.83481259031146 208.35270121221123C203.82858027370776 212.20273535945924 208.3661205186786 216.7402756044301 212.21615466592658 218.7340432878264C216.85682082555593 221.14031462985642 219.43496869201664 221.75907011780697 224.59126442493806 221.75907011780697C228.30379735264154 221.75907011780697 229.50693302365653 221.6215688982624 231.6382019265974 220.93406280053955C237.61950497678623 219.07779633668784 242.98205253902455 215.19338688455366 246.213331198322 210.31209359072136C248.44772601592132 206.8745631021071 252.91651565111988 197.73073200239304 255.46028821269448 191.33692529357046C260.10095437232377 179.54619571762342 262.98847998275977 168.06484388565167 264.50099339775005 155.07097863868964C264.9478723612699 151.25531979632777 265.11974888570063 147.3021597344213 265.11974888570063 139.77396796435602C265.11974888570063 128.84262101056254 264.6728699221808 123.51444875321039 263.05723059253205 114.67999539747166C259.55094949414547 95.77357771009301 252.43526138271386 78.10467099861552 241.84766747778184 62.25765544610363C218.88496381383834 27.813599950188348 181.9658863661208 5.332150554650866 140.88739702718 0.7258596999076872C135.07797050142182 0.07272890707099577 122.87473726684105 -0.23664883690429406 120.53721653458332 0.2102301266155564Z"/><path fill="currentColor" d="M22.670723523734296 56.27635239591473C12.805011021411268 58.02949294510802 4.486187238964675 65.3514328858565 1.2549085796672301 75.14839477840724C0.2580247379690874 78.13904630350166 0.15489882331065985 78.79217709633838 0.15489882331065985 83.05471490222013C0.15489882331065985 86.870373744582 0.2580247379690874 88.17663533025541 0.9111555308058001 90.37665484296858C2.801797299543665 96.94233807622189 6.8580832761085375 102.54551277266319 12.255006143232983 105.98304326127749C13.35501589958956 106.70492466388649 26.89888602472989 114.54249417792707 42.333397918608085 123.44569814343811C66.63673847311115 137.4364472320983 70.31489609592846 139.67084204969757 69.79926652263632 140.04897040344517C69.48988877866103 140.28959753764815 56.18664578772369 148.0240411370303 40.20212901566721 157.23662284651664C14.523776265718425 172.05237925244427 10.91436925267341 174.2523987651574 8.679974435074115 176.314917058326C-2.1138712991747752 186.38688138996588 -2.93887861644221 202.54327468645306 6.75495736145011 214.26525365262782C9.676858276772258 217.80591005590054 15.589410717188855 221.48406767871785 20.573829925679576 222.8247045692774C22.189469255328305 223.27158353279728 24.08011102406617 223.44346005722798 27.27701437847746 223.44346005722798C32.295808891854335 223.44346005722798 34.63332962411205 222.962205788822 38.620864990904636 221.0715640200841C39.961501881464216 220.45280853213356 53.78037444569368 212.5808637132068 69.35238755911645 203.57453383303738C84.92440067253922 194.56820395286792 97.74638939507055 187.2118887072333 97.81514000484283 187.2118887072333C97.84951530972897 187.2118887072333 97.91826591950125 202.50889938156692 97.91826591950125 221.2090652396287C97.91826591950125 258.30001921177694 97.88389061461511 257.75001433359864 99.91203360289755 262.9063100665201C102.55893207913054 269.74699573886255 108.47148451954716 275.5907975695069 115.31217019188959 278.1689454359676C131.4685634883768 284.2533744008149 148.86246776076513 274.59391372780874 152.0937464200626 257.7843896384848C152.50625007869627 255.6187454306578 152.57500068846855 246.13116128208236 152.57500068846855 198.5557393196605C152.57500068846855 161.98041492080438 152.437499468924 140.63335058650958 152.23124763960715 138.36458046402416C151.37186501745356 129.87388015714683 148.14058635815616 123.41132283855197 142.46866105194255 118.73628137403651C140.3717674538878 116.98314082484322 44.70529395575194 61.467023433722346 38.861492125107645 58.613873128172486C37.486479929661925 57.89199172556346 35.28646041694877 57.06698440829604 34.048949441047625 56.75760666432075C31.333300355042326 56.07010056659789 25.28324669508116 55.795098127508766 22.670723523734296 56.27635239591473Z"/><g transform="translate(360.56,209.44)"><path fill="currentColor" d="M65.74 1.71C99.75 1.71 119.7 -13.49 119.7 -40.85C119.7 -60.230000000000004 108.68 -72.77 81.89 -80.18L56.43 -87.21000000000001C42.75 -91.01 39.71 -96.52 39.71 -103.17C39.71 -111.72 48.07 -117.23 61.37 -117.23C76.57000000000001 -117.23 86.83 -110.96000000000001 89.3 -97.66H117.42C114.95 -122.55 95.0 -138.89000000000001 63.08 -138.89000000000001C31.92 -138.89000000000001 11.59 -123.5 11.59 -98.8C11.59 -79.42 22.990000000000002 -66.88 49.21 -59.660000000000004L74.67 -52.63C87.02 -49.21 91.58 -44.08 91.58 -35.34C91.58 -25.84 82.84 -19.95 67.07000000000001 -19.95C47.69 -19.95 34.39 -29.07 32.68 -43.7H4.5600000000000005C8.17 -14.82 30.21 1.71 65.74 1.71Z M177.46 2.09C184.87 2.09 190.95 1.1400000000000001 194.37 -0.76V-22.42C191.14 -21.28 187.91 -20.52 184.11 -20.52C174.04 -20.52 169.29 -24.7 169.29 -33.44V-75.24H194.37V-96.9H169.29V-129.2L140.79 -118.56V-96.9H122.74V-75.24H140.79V-34.39C140.79 -9.69 152.57 2.09 177.46 2.09Z M233.89 1.9C248.51999999999998 1.9 259.53999999999996 -4.18 265.62 -15.77C265.81 -9.5 266.38 -4.5600000000000005 267.71 0.0H296.21C294.12 -7.41 293.36 -13.49 293.36 -19.95V-62.7C293.36 -86.07000000000001 278.15999999999997 -98.8 250.42 -98.8C223.44 -98.8 207.67 -86.07000000000001 205.2 -68.59H232.37C234.07999999999998 -74.86 239.78 -78.28 249.47 -78.28C259.53999999999996 -78.28 264.86 -73.53 264.86 -65.74V-60.8L240.92 -57.38C216.6 -53.96 202.35 -42.94 202.35 -24.89C202.35 -8.55 214.7 1.9 233.89 1.9ZM230.85 -28.69C230.85 -35.72 235.41 -39.71 245.67 -41.230000000000004L264.86 -44.08V-35.15C264.86 -26.6 255.35999999999999 -19.0 243.39 -19.0C235.79 -19.0 230.85 -22.42 230.85 -28.69Z M353.97 1.9C379.43 1.9 398.24 -12.92 402.04 -34.77H374.49C371.64 -25.46 363.85 -20.52 354.35 -20.52C340.48 -20.52 332.12 -31.35 332.12 -48.45C332.12 -65.55 340.48 -76.38 354.35 -76.38C363.85 -76.38 371.64 -71.44 374.49 -62.13H402.04C398.24 -83.98 379.43 -98.8 353.97 -98.8C323.57 -98.8 302.48 -77.71000000000001 302.48 -48.45C302.48 -19.19 323.57 1.9 353.97 1.9Z M414.01 0.0H442.51V-41.99L476.14 0.0H509.96000000000004L466.45000000000005 -51.11L508.06 -96.9H475.19L442.51 -58.14V-136.8H414.01Z M524.21 38.95H552.71L611.42 -96.9H581.02L559.17 -37.43L538.27 -96.9H507.49L543.78 -4.37Z M641.2500000000001 1.9C655.8800000000001 1.9 666.9000000000001 -4.18 672.98 -15.77C673.1700000000001 -9.5 673.74 -4.5600000000000005 675.07 0.0H703.57C701.48 -7.41 700.72 -13.49 700.72 -19.95V-62.7C700.72 -86.07000000000001 685.5200000000001 -98.8 657.7800000000001 -98.8C630.8000000000001 -98.8 615.0300000000001 -86.07000000000001 612.5600000000001 -68.59H639.73C641.44 -74.86 647.1400000000001 -78.28 656.83 -78.28C666.9000000000001 -78.28 672.22 -73.53 672.22 -65.74V-60.8L648.2800000000001 -57.38C623.96 -53.96 609.71 -42.94 609.71 -24.89C609.71 -8.55 622.0600000000001 1.9 641.2500000000001 1.9ZM638.21 -28.69C638.21 -35.72 642.7700000000001 -39.71 653.0300000000001 -41.230000000000004L672.22 -44.08V-35.15C672.22 -26.6 662.72 -19.0 650.7500000000001 -19.0C643.1500000000001 -19.0 638.21 -22.42 638.21 -28.69Z M719.72 0.0H748.22V-50.54C748.22 -66.31 756.58 -72.01 774.82 -72.01C778.0500000000001 -72.01 780.33 -71.82000000000001 781.6600000000001 -71.44V-98.04C780.33 -98.61 778.4300000000001 -98.8 776.34 -98.8C762.85 -98.8 752.97 -91.96000000000001 747.6500000000001 -79.04V-96.9H719.72Z M859.37 0.0H887.3V-136.8H858.8V-82.27C854.24 -92.72 843.41 -98.8 828.21 -98.8C801.42 -98.8 783.9399999999999 -78.85 783.9399999999999 -48.07C783.9399999999999 -17.67 800.66 1.9 827.45 1.9C842.27 1.9 854.43 -4.5600000000000005 859.37 -15.2ZM836.5699999999999 -20.9C822.89 -20.9 813.58 -30.59 813.58 -48.26C813.58 -65.93 822.89 -76.0 836.19 -76.0C849.87 -76.0 859.18 -66.12 859.18 -48.45C859.18 -30.78 849.87 -20.9 836.5699999999999 -20.9Z"/></g></svg>
@@ -345,6 +371,6 @@
     </div>
   </div>
 </noscript>
-<script type="module" src="/js/admin.js?v=d93c89a7"></script>
+<script type="module" src="/js/admin.js?v=72ead83b"></script>
 </body>
 </html>

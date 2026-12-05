@@ -10,8 +10,8 @@ import { nextActiveIndex, singleChoice } from '/js/admin-logic.js?v=81fd47cf';
 import { fluidHoverClear, fluidHoverKb } from '/js/fluid-hover.js?v=eb6cc81c';
 import { formatList } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { qa } from '/js/utils.js?v=457d9918';
-import { iconSvg } from '/js/icon-set.js?v=da154c4a';
+import { qa } from '/js/utils.js?v=c0f05de0';
+import { iconSvg } from '/js/icon-set.js?v=6f7482eb';
 
 const CHEV = iconSvg('chevrons', 22, 'solid', 'dd-chev');
 
@@ -76,6 +76,31 @@ export function dropNextClick(area) {
   document.addEventListener('click', block, true);
   setTimeout(stop, CLICK_WINDOW_MS);
 }
+
+/** How long the rest of a double-click can follow a pick. */
+const MULTI_CLICK_MS = 1000;
+
+const MULTI_CLICK_EVENTS = ['mousedown', 'mouseup', 'click', 'dblclick'];
+
+/** Drops the second press of a double-click on an option. The list has closed
+    by then, so that press would act on whatever lies under it. */
+export function dropMultiClick() {
+  const stop = () => {
+    clearTimeout(timer);
+    for (const type of MULTI_CLICK_EVENTS) window.removeEventListener(type, block, true);
+  };
+  const block = (/** @type {MouseEvent} */ e) => {
+    if (e.detail < 2) return stop();
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  for (const type of MULTI_CLICK_EVENTS) window.addEventListener(type, block, true);
+  const timer = setTimeout(stop, MULTI_CLICK_MS);
+}
+
+/** The close of the list that is open, so opening another closes it.
+    @type {((instant: boolean) => void) | null} */
+let closeOpen = null;
 
 /** Builds a picker and returns it with its own small API.
 
@@ -184,13 +209,16 @@ export function createListbox(
     const vh = visualViewport?.height ?? window.innerHeight;
     const vw = visualViewport?.width ?? window.innerWidth;
     const gap = 4;
+    const cs = globalThis.getComputedStyle?.(document.documentElement);
+    /** @param {string} side */
+    const edge = side => Math.max(8, parseFloat(cs?.getPropertyValue(`--safe-${side}`) ?? '') || 0);
     let top = r.bottom + gap;
-    if (top + pr.height > vh - 8) {
-      top = Math.max(8, r.top - gap - pr.height);
+    if (top + pr.height > vh - edge('bottom')) {
+      top = Math.max(edge('top'), r.top - gap - pr.height);
     }
     const rtl = (document.documentElement.getAttribute('dir') || 'ltr') === 'rtl';
     let left = rtl ? r.left : r.right - pr.width;
-    left = Math.min(Math.max(8, left), vw - pr.width - 8);
+    left = Math.min(Math.max(edge('left'), left), vw - pr.width - edge('right'));
     list.style.top = `${Math.round(top)}px`;
     list.style.left = `${Math.round(left)}px`;
     fromButton(r, top, left, pr);
@@ -222,6 +250,8 @@ export function createListbox(
   /** @param {{ animate?: boolean }} [o] */
   const open = ({ animate = false } = {}) => {
     if (open_) return;
+    closeOpen?.(!animate);
+    closeOpen = instant => close({ instant });
     endGrow?.();
     const leaving = list.classList.contains('dd-out');
     list.classList.remove('dd-out', 'dd-grow', 'dd-wide');
@@ -275,6 +305,7 @@ export function createListbox(
   };
 
   const close = ({ focusBtn = false, instant = false } = {}) => {
+    if (open_) closeOpen = null;
     outside?.abort();
     outside = null;
     open_ = false;
@@ -325,9 +356,11 @@ export function createListbox(
       paint();
       setActive(keep);
     } else {
+      const same = chosen.size === 1 && chosen.has(val);
       chosen = new Set([val]);
       paint();
       close({ focusBtn: true, instant });
+      if (same) return;
     }
     onChange?.(getValue());
     if (!btn.isConnected && btn.id) document.getElementById(btn.id)?.focus();
@@ -400,7 +433,9 @@ export function createListbox(
   });
   list.addEventListener('click', e => {
     const li = /** @type {HTMLElement} */ (e.target).closest('li[role="option"]');
-    if (li) commit(/** @type {HTMLElement} */ (li));
+    if (!li) return;
+    if (!multiple && e.detail > 0) dropMultiClick();
+    commit(/** @type {HTMLElement} */ (li));
   });
   list.addEventListener('keydown', e => {
     const o = items();

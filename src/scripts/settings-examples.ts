@@ -122,6 +122,7 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
     $(slot).replaceWith(lb.createListbox({ label, options, value, onChange }).el);
   pick('labels-slot', 'Show App Names', [{ value: 'always', label: 'Always' }, { value: 'desktop', label: 'Desktop Only' }, { value: 'phone', label: 'Phones Only' }, { value: 'never', label: 'Never' }], 'desktop');
   pick('theme-slot', 'Display Mode', [{ value: 'system', label: 'System Default' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], 'system');
+  pick('style-slot', 'Icons & Widgets', [{ value: 'default', label: 'Default' }, { value: 'clear', label: 'Clear' }], 'default');
   const showBg = (type: string) =>
     shared.swapContent(live('bg-unsplash-fields').parentElement, () => {
       for (const k of ['unsplash', 'url', 'color']) live(`bg-${k}-fields`).classList.toggle('d-none', k !== type);
@@ -140,14 +141,17 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
     $(id).classList.remove('is-ph');
     $(id).removeAttribute('data-i18n');
   }
-  const br = $('bg-br') as HTMLInputElement;
-  br.value = '0.4';
-  const paint = () => br.style.setProperty('--range-fill', String((+br.value - +br.min) / (+br.max - +br.min)));
-  paint();
-  br.addEventListener('input', paint);
+  for (const [id, v] of [['bg-br', '0.4'], ['dev-glass', '0']]) {
+    const r = $(id) as HTMLInputElement;
+    r.value = v;
+    const paint = () => r.style.setProperty('--range-fill', String((+r.value - +r.min) / (+r.max - +r.min)));
+    paint();
+    r.addEventListener('input', paint);
+  }
   const rt = $('dev-transparency').closest('.grp')!;
   if (rt.nextElementSibling?.classList.contains('grp-tip')) rt.nextElementSibling.remove();
   rt.remove();
+  host.querySelector('.grp-hdr[data-i18n="appearance.accessibility"]')?.remove();
   const wpHdr = [...host.querySelectorAll('.grp-hdr')].find((h) => h.getAttribute('data-i18n') === 'appearance.wallpaper')!;
   const wp = document.createElement('div');
   while (wpHdr.nextSibling) wp.append(wpHdr.nextSibling);

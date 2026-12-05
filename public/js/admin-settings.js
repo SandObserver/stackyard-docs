@@ -1,4 +1,4 @@
-import { renderColorControl } from '/js/admin-color-control.js?v=983f3bc2';
+import { renderColorControl } from '/js/admin-color-control.js?v=600f37b1';
 import { passwordRefusalKey, socketProbeAdvice } from '/js/admin-error.js?v=98a82d49';
 import {
   BLOCK,
@@ -18,7 +18,7 @@ import {
   labelsFromMode,
   labelsMode,
   planFieldSave,
-} from '/js/admin-save-logic.js?v=1e1d8599';
+} from '/js/admin-save-logic.js?v=e00f09ea';
 import {
   announce,
   apiGet,
@@ -37,9 +37,10 @@ import {
   swapContent,
   toast,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=3f6bd8c1';
+} from '/js/admin-shared.js?v=298cea30';
+import { syncConnectionRows } from '/js/admin-general-views.js?v=a751bae3';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { BACKDROP } from '/js/background.js?v=51e46417';
+import { BACKDROP } from '/js/background.js?v=bf84ba7c';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import {
   ALLOWED_HOSTS_MAX,
@@ -49,10 +50,10 @@ import {
   parseHostList,
 } from '/js/host-names.js?v=98bf44d7';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { confirmText, promptModal } from '/js/modal.js?v=93d3e755';
+import { confirmText, promptModal } from '/js/modal.js?v=21abd5a3';
 import { contextWords, passwordMeter, passwordMismatch } from '/js/password-policy.js?v=e16ebd1a';
-import { setRevealed } from '/js/password-reveal.js?v=bdd477f5';
-import { el, inp, qa, setUserText } from '/js/utils.js?v=457d9918';
+import { setRevealed } from '/js/password-reveal.js?v=6aed023a';
+import { el, inp, qa, setUserLine, setUserText } from '/js/utils.js?v=c0f05de0';
 
 /* Mirrors the server's rule: auth cannot be switched on with no password. */
 let _passwordSet = false;
@@ -94,7 +95,7 @@ const readServerForm = () =>
     _val('srv-ip'),
     _val('srv-hc-en'),
     _val('srv-socket'),
-    _val('srv-hide-healthy'),
+    _val('srv-show-healthy'),
     _val('srv-pve-url'),
     _val('srv-pve-token'),
     _val('srv-pve-secret'),
@@ -121,7 +122,7 @@ const readGeneralFields = () => ({
   hostIp: inp('srv-ip')?.value?.trim() || '',
   healthChecks: inp('srv-hc-en')?.checked !== false,
   socketProxyUrl: inp('srv-socket')?.value?.trim() || '',
-  hideHealthyBadge: inp('srv-hide-healthy')?.checked !== false,
+  hideHealthyBadge: inp('srv-show-healthy')?.checked !== true,
   proxmox: readProxmoxForm(),
   allowedHosts: parseHostList(inp('srv-hosts')?.value || ''),
   logLevel: inp('log-level')?.value || 'info',
@@ -154,9 +155,10 @@ function fieldsToWrite(base, form, server) {
   return changed;
 }
 
-/** Disables `buttonId` while its section matches what was last saved. */
+/** Disables `buttonId`, if any, while its section matches what was last saved.
+    @param {string|null} buttonId @param {() => string} read */
 function trackSave(buttonId, read) {
-  const btn = /** @type {HTMLButtonElement|null} */ (el(buttonId));
+  const btn = /** @type {HTMLButtonElement|null} */ (buttonId ? el(buttonId) : null);
   const tr = createDirtyTracker(read);
   let touched = false;
   const sync = () => {
@@ -229,7 +231,7 @@ function addCurrentHost() {
   hostsEl.value = [...list, here].join(', ');
   const valEl = el('ie-hosts-v');
   if (valEl) {
-    setUserText(valEl, hostsEl.value);
+    setUserLine(valEl, hostsEl.value, true);
     valEl.classList.remove('is-ph');
   }
   syncHostOffer();
@@ -294,19 +296,15 @@ export function loadSettings(c, page) {
     updateSliderFill(brEl);
     brEl.addEventListener('input', () => updateSliderFill(brEl));
   }
-  el('bg-save').addEventListener(
-    'click',
-    busyPress(/** @type {HTMLButtonElement} */ (el('bg-save')), saveWallpaper, () => _bgTrack?.sync()),
-  );
 
   const _sv = (id, v, ph = '') => {
     const node = el(id);
     if (!node) return;
     if (v) {
-      setUserText(node, v);
+      setUserLine(node, v, true);
       node.classList.remove('is-ph');
     } else {
-      setUserText(node, ph);
+      setUserLine(node, ph);
       node.classList.add('is-ph');
     }
   };
@@ -344,13 +342,14 @@ export function loadSettings(c, page) {
   if (ipEl) ipEl.value = s.server?.hostIp || '';
   const hcEnEl = inp('srv-hc-en');
   const socketEl = inp('srv-socket');
-  const hideHealthyEl = inp('srv-hide-healthy');
+  const showHealthyEl = inp('srv-show-healthy');
   if (hcEnEl) {
     hcEnEl.checked = s.server?.healthChecks !== false;
     applyHealthChecks(hcEnEl.checked, true);
   }
-  if (hideHealthyEl) hideHealthyEl.checked = s.server?.hideHealthyBadge !== false;
+  if (showHealthyEl) showHealthyEl.checked = s.server?.hideHealthyBadge === false;
   if (socketEl) socketEl.value = s.server?.socketProxyUrl || '';
+  syncConnectionRows();
   el('srv-save').addEventListener(
     'click',
     busyPress(/** @type {HTMLButtonElement} */ (el('srv-save')), saveServer, () => _srvTrack?.sync()),
@@ -387,7 +386,7 @@ export function loadSettings(c, page) {
   inp('srv-hosts')?.addEventListener('blur', () => syncHostOffer());
 
   _srvTrack = trackSave('srv-save', readServerForm);
-  _bgTrack = trackSave('bg-save', readWallpaperForm);
+  _bgTrack = watchWallpaper();
   _srvBase = { form: readGeneralFields(), server: generalServerFields(s) };
   _bgBase = { form: readBackgroundFields(), server: { background: storedBackground(s) } };
   syncAuthFromServer().then(() => _srvTrack?.reset(false));
@@ -425,18 +424,16 @@ export function showWallpaperFile(url) {
   if (!node) return;
   const name = url ? wallpaperFileName(url) : '';
   if (name) {
-    setUserText(node, name);
+    setUserLine(node, name);
     node.classList.remove('is-ph');
   } else {
-    node.textContent = t('appearance.noImage');
+    setUserLine(node, t('appearance.noImage'));
     node.classList.add('is-ph');
   }
 }
 
 export function applyHealthChecks(on, now = false) {
   reveal(el('srv-hc-rows'), on, now);
-  reveal(el('hc-sources-wrap'), on, now);
-  reveal(el('hc-off-wrap'), !on, now);
 }
 
 const readProxmoxForm = () => ({
@@ -496,6 +493,38 @@ export function wireProxmox() {
   });
 }
 
+/** @param {{ ok?: boolean, hint?: string }} probe @returns {string} */
+function socketReason(probe) {
+  const advice = socketProbeAdvice(probe);
+  const hint = SOCKET_HINTS[probe.hint] ? ` ${t(SOCKET_HINTS[probe.hint])}` : '';
+  return t(advice.key, advice.vars) + hint;
+}
+
+export function wireDockerTest() {
+  const btn = /** @type {HTMLButtonElement | null} */ (el('docker-test'));
+  const st = el('docker-status');
+  btn?.addEventListener('click', async () => {
+    if (!st) return;
+    const url = inp('srv-socket')?.value?.trim() || '';
+    if (!url) {
+      setStatus(st, 'err', t('general.dockerMissing'));
+      return;
+    }
+    btn.disabled = true;
+    setStatus(st, '', t('app.testing'));
+    try {
+      const r = await apiPost('/api/docker/test', { url });
+      if (r.ok)
+        setStatus(st, 'ok', r.version ? t('general.dockerConnected', { version: r.version }) : t('general.connected'));
+      else setStatus(st, 'err', socketReason(r));
+    } catch (e) {
+      setStatus(st, 'err', errorText(e));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 const unsplashKeyLabel = () => t(_unsplashKeySet ? 'common.configured' : 'common.notSet');
 
 function showUnsplashKeyState(set) {
@@ -509,6 +538,8 @@ export function wireUnsplashKey() {
   const keyInp = document.createElement('input');
   keyInp.id = 'bg-apikey-inp';
   keyInp.autocomplete = 'new-password';
+  keyInp.dataset['1pIgnore'] = '';
+  keyInp.dataset.lpignore = 'true';
   document.body.appendChild(keyInp);
   const row = el('ie-apikey');
   if (!row) return;
@@ -595,13 +626,47 @@ function saveSwitch(e, key) {
     settings[key] = value;
   });
 }
+/* Do not save a pasted link. The content policy refuses it, and its copy on
+   this server replaces it. */
+const WALLPAPER_EDITORS = ['bg-col-inp', 'bg-url-inp', 'bg-apikey-inp', 'bg-color-hex'];
+/** @param {string} url @returns {boolean} a link from another site, not yet copied to this server */
+export const isPastedLink = url => /^[a-z][a-z\d+.-]*:/i.test(url);
+const wallpaperBusy = () => {
+  const url = inp('bg-url-inp')?.value?.trim() || '';
+  return (
+    WALLPAPER_EDITORS.includes(document.activeElement?.id ?? '') ||
+    (inp('bg-type')?.value === 'url' && url !== _savedWallpaperUrl && isPastedLink(url))
+  );
+};
+
+/** Saves the wallpaper each time its form differs from what was last saved.
+    A form that failed to save waits for the next change. */
+function watchWallpaper() {
+  const tr = trackSave(null, readWallpaperForm);
+  /** @type {Promise<boolean>|null} */
+  let running = null;
+  let failed = '';
+  const run = () => {
+    if (running || !tr.dirty() || wallpaperBusy() || readWallpaperForm() === failed) return;
+    const form = readWallpaperForm();
+    running = saveWallpaper().then(ok => {
+      running = null;
+      failed = ok ? '' : form;
+      if (ok) run();
+      return ok;
+    });
+  };
+  for (const type of ['change', 'click', 'focusout']) document.addEventListener(type, () => setTimeout(run));
+  return tr;
+}
+
 function saveWallpaper() {
   const sent = wallpaperFormValues();
   const form = readBackgroundFields();
   return configWrites.run(() => writeWallpaper(sent, form));
 }
 
-/** @param {string[]} sent @param {{ background: any }} form */
+/** @param {string[]} sent @param {{ background: any }} form @returns {Promise<boolean>} */
 async function writeWallpaper(sent, form) {
   try {
     const bg = form.background;
@@ -615,26 +680,27 @@ async function writeWallpaper(sent, form) {
       _bgBase = { form, server: { background: bg } };
       state._settings = c.settings;
     }
-    _savedWallpaperUrl = bg.url || '';
+    if (type === 'url') _savedWallpaperUrl = bg.url || '';
     /* After the main config. GET /api/config strips the key, so a config write
        that follows would overwrite it with nothing. */
     if (type === 'unsplash') {
       const keyEl = inp('bg-apikey-inp');
-      const keyVal = keyEl?.value?.trim() || '';
+      const keyVal = sent.at(-1)?.trim() || '';
       if (keyEl && keyVal) {
         await apiPost('/api/settings/unsplash-key', { apiKey: keyVal });
-        keyEl.value = '';
+        if (keyEl.value.trim() === keyVal) keyEl.value = '';
         showUnsplashKeyState(true);
         written = true;
       }
     }
     if (written) _page.applyBg();
     /* Not the live form. A wallpaper that lands during the save would never be written. */
-    _bgTrack?.reset(true, JSON.stringify(sent.with(-1, _val('bg-apikey-inp'))));
-    confirmSaved(el('bg-save'));
+    _bgTrack?.reset(true, JSON.stringify(sent.with(-1, type === 'unsplash' ? '' : _val('bg-apikey-inp'))));
+    if (written) confirmSaved(null);
+    return true;
   } catch (e) {
-    failedSave(el('bg-save'));
     toast(staleText(e) || t('toast.saveFailed', { err: errorText(e) }), 'err', errorAction(e));
+    return false;
   }
 }
 /** @param {unknown} e @returns {string} the message for a section changed elsewhere, or '' */
@@ -692,7 +758,8 @@ async function saveServer() {
   /* Asked with the other refusals, so a wrong address never reaches the
      config. */
   const socketUrlTyped = inp('srv-socket')?.value?.trim() || '';
-  if (inp('srv-hc-en')?.checked && socketUrlTyped) {
+  const socketChanged = socketUrlTyped !== _srvBase.form.socketProxyUrl;
+  if (socketUrlTyped && (inp('srv-hc-en')?.checked || socketChanged)) {
     const url = socketUrlTyped;
     let probe;
     try {
@@ -705,16 +772,14 @@ async function saveServer() {
     /* The error and the hint are both needed: "connection refused" for an IP is
        exactly what a proxy published on the host's loopback looks like from
        inside a container. */
-    const hint = SOCKET_HINTS[probe.hint] ? ` ${t(SOCKET_HINTS[probe.hint])}` : '';
-    const advice = socketProbeAdvice(probe);
-    const socketReason = t(advice.key, advice.vars);
+    const reason = socketReason(probe);
     if (!probe.ok && probe.fatal) {
-      showFieldError(el('ie-socket'), t('toast.socketUrlBad', { reason: socketReason }) + hint);
+      showFieldError(el('ie-socket'), t('toast.socketUrlBad', { reason }));
       return;
     }
     /* Not answering yet is not the same as wrong. A proxy still starting would
        otherwise block a save that is correct. */
-    if (!probe.ok) socketWarning = t('toast.socketUrlUnverified', { reason: socketReason }) + hint;
+    if (!probe.ok) socketWarning = t('toast.socketUrlUnverified', { reason });
   }
 
   const write = (currentPassword, code) =>
@@ -759,6 +824,7 @@ async function saveServer() {
       title: t('hostBlock.setupTitle'),
       text: t('hostBlock.setupHelp'),
       label: t('hostBlock.code'),
+      code: true,
       confirmLabel: t('common.save'),
       cancelLabel: t('common.cancel'),
       submit: async code => {
@@ -845,6 +911,8 @@ async function writeServer({ enabled, pw, currentPassword, code, allowedHosts })
     if (shouldWritePassword({ enabled, newPassword: pw })) {
       await apiPost('/api/auth/set-password', { password: pw, currentPassword, code });
       passwordWritten = true;
+      /* Keep before the fields clear. Password managers read them on submit. */
+      /** @type {HTMLFormElement|null} */ (el('sec-pw-form'))?.requestSubmit();
       clearNewPassword();
       const pwEl = inp('sec-pw');
       if (pwEl) pwEl.placeholder = `●●●●●●●●●● (${t('common.configured')})`;
@@ -876,6 +944,7 @@ async function writeServer({ enabled, pw, currentPassword, code, allowedHosts })
       clearNewPassword();
     }
     clearPveSecretInput();
+    syncConnectionRows();
     _srvTrack?.reset();
     const after = await apiGet('/api/config').catch(() => null);
     if (after) showPveSecretState(!!after.settings?.server?.proxmox?.secretSet);

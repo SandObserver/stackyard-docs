@@ -3,9 +3,9 @@
    only: a widget in the source becomes a plain app tile, never a Stackyard
    widget. Keep this module free of the DOM and of the network. */
 
-import { buildAppItem, newItemId } from '/js/admin-save-logic.js?v=1e1d8599';
+import { buildAppItem, newItemId } from '/js/admin-save-logic.js?v=e00f09ea';
 import { isSafeLinkUrl } from '/js/link-url.js?v=0bffa1dd';
-import { clampName } from '/js/limits.js?v=bc10e843';
+import { clampName } from '/js/limits.js?v=ec76ba0c';
 
 export const SKIP = Object.freeze({
   NO_LABEL: 'no-label',

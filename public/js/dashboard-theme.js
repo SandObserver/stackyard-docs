@@ -1,8 +1,8 @@
-import { applyTheme, fadeTheme, prefersDark, readMode, resolveTheme, THEME_KEY } from '/js/theme.js?v=4e6279e8';
-import { rethemeTiles } from '/js/utils.js?v=457d9918';
+import { applyMode, fadeTheme, followsSystem, readMode, STYLE_KEY, THEME_KEY } from '/js/theme.js?v=1ec0baee';
+import { rethemeTiles } from '/js/utils.js?v=c0f05de0';
 
-/** @param {{ refreshBadges: () => void, applyBg: () => unknown }} deps */
-export function wireThemeChanges({ refreshBadges, applyBg }) {
+/** @param {{ refreshBadges: () => void, applyBg: () => unknown, retone: () => void }} deps */
+export function wireThemeChanges({ refreshBadges, applyBg, retone }) {
   const rethemeFrames = () => {
     for (const frame of document.querySelectorAll('iframe')) {
       try {
@@ -12,9 +12,13 @@ export function wireThemeChanges({ refreshBadges, applyBg }) {
       }
     }
   };
-  new MutationObserver(rethemeFrames).observe(document.documentElement, { attributeFilter: ['data-transparency'] });
+  new MutationObserver(() => {
+    rethemeTiles();
+    rethemeFrames();
+    retone();
+  }).observe(document.documentElement, { attributeFilter: ['data-transparency'] });
   const retheme = () => {
-    applyTheme(resolveTheme(readMode(), prefersDark()));
+    applyMode(readMode());
     rethemeTiles();
     rethemeFrames();
     refreshBadges();
@@ -23,10 +27,10 @@ export function wireThemeChanges({ refreshBadges, applyBg }) {
   const onTheme = () => fadeTheme(retheme);
   try {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (readMode() === 'system') onTheme();
+      if (followsSystem(readMode())) onTheme();
     });
   } catch {}
   window.addEventListener('storage', e => {
-    if (e.key === THEME_KEY) onTheme();
+    if (e.key === THEME_KEY || e.key === STYLE_KEY) onTheme();
   });
 }

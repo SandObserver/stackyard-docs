@@ -1,7 +1,9 @@
 // @ts-check
 /* Structure only; callers fill the body. */
 
+import { trackKeyboard } from '/js/keyboard-inset.js?v=04c6fe98';
 import { EASE_IOS } from '/js/motion-curve.js?v=7fea8800';
+import { plainInput, setLiveText } from '/js/utils.js?v=c0f05de0';
 
 /* A counter, not randomness. Six base-36 characters collide plausibly over a
    long session, and an id that changes per run cannot be asserted on. */
@@ -156,6 +158,7 @@ export function openModal({ title, className, onClose }) {
   box.append(hdr, body, footer);
   document.body.appendChild(box);
   box.showModal();
+  box.addEventListener('close', trackKeyboard(box), { once: true });
 
   /* The element worth focusing is usually one the caller appends after opening,
      so showModal's own choice is corrected here. */
@@ -220,7 +223,7 @@ export function confirmText({ title, text, confirmLabel, cancelLabel, destructiv
     under the field and keep the dialog open, or null to close it.
 
     @param {{ title: string, label: string, placeholder?: string, text?: string,
-              password?: boolean, destructive?: boolean,
+              password?: boolean, code?: boolean, destructive?: boolean,
               confirmLabel: string, cancelLabel: string,
               submit?: (value: string) => Promise<string|null> }} opts
     @returns {Promise<string|null>} */
@@ -230,6 +233,7 @@ export function promptModal({
   placeholder,
   text,
   password,
+  code,
   destructive,
   confirmLabel,
   cancelLabel,
@@ -267,6 +271,12 @@ export function promptModal({
     const input = document.createElement('input');
     input.type = password ? 'password' : 'text';
     if (password) input.autocomplete = 'current-password';
+    if (code) {
+      plainInput(input);
+      input.autocomplete = 'one-time-code';
+      input.setAttribute('autocapitalize', 'characters');
+    }
+    input.setAttribute('enterkeyhint', 'done');
     input.className = 'inp';
     if (placeholder) input.placeholder = placeholder;
     field.append(cap, input);
@@ -274,12 +284,13 @@ export function promptModal({
     const err = document.createElement('p');
     err.className = 'dlg-err';
     err.id = uniqueId('dlg-err');
+    err.setAttribute('role', 'alert');
     err.hidden = true;
     m.body.appendChild(err);
 
     let leaving = false;
     const showError = msg => {
-      err.textContent = msg;
+      setLiveText(err, msg);
       const was = err.hidden;
       err.hidden = false;
       if (was) slideBlock(err, true);

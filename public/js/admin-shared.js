@@ -2,15 +2,15 @@
 
 import { errorAdvice } from '/js/admin-error.js?v=98a82d49';
 import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=81fd47cf';
-import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=6c6c458b';
+import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=7f88ee77';
 import { formatList, formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { iconSvg } from '/js/icon-set.js?v=da154c4a';
+import { iconSvg } from '/js/icon-set.js?v=6f7482eb';
 import { iconChain } from '/js/icons.js?v=76c29d43';
-import { slideBlock } from '/js/modal.js?v=93d3e755';
+import { slideBlock } from '/js/modal.js?v=21abd5a3';
 import { EASE_IOS } from '/js/motion-curve.js?v=7fea8800';
-import { el, isolate, plainInput, q, qa } from '/js/utils.js?v=457d9918';
+import { el, isolate, plainInput, q, qa, userDir } from '/js/utils.js?v=c0f05de0';
 
 const API = '';
 
@@ -197,12 +197,21 @@ function scrollBehavior() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
+/** @type {(row: Element|null) => void} */
+let _revealRow = () => {};
+
+/** @param {(row: Element|null) => void} fn */
+export function setRowRevealer(fn) {
+  _revealRow = fn;
+}
+
 /** @param {string} rowId */
 function openGeneralAt(rowId) {
   if (location.hash === '#general') dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = 'general';
   setTimeout(() => {
     const row = el(rowId);
+    _revealRow(row);
     const target = /** @type {HTMLElement|null} */ (row?.querySelector('.pe, input, button') ?? row);
     row?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     target?.focus();
@@ -222,7 +231,8 @@ export function errorAction(e) {
   const source = SOURCE_ROW.get(code);
   if (source) {
     const off = !(/** @type {HTMLInputElement|null} */ (el('srv-hc-en'))?.checked);
-    return { label: t('toast.openGeneral'), run: () => openGeneralAt(off ? 'srv-hc-en' : source) };
+    const row = off && code === 'invalid.proxmox-missing' ? 'srv-hc-en' : source;
+    return { label: t('toast.openGeneral'), run: () => openGeneralAt(row) };
   }
   if (err?.status === 409 || code === 'invalid.password-changed')
     return { label: t('toast.reload'), run: () => location.reload() };
@@ -391,6 +401,7 @@ export function showFieldError(row, message, { focus = true } = {}) {
     toast(message, 'err');
     return;
   }
+  if (focus) _revealRow(row);
   clearFieldError(row);
   const box = /** @type {HTMLElement} */ (row);
   const note = document.createElement('p');
@@ -666,14 +677,25 @@ export const apiUpload = async (p, form, file, maxBytes, recover = true) => {
   return r.json();
 };
 
-/** @param {any} body a config write's reply
-    @returns {string} the notice naming the credentials it withheld, or '' */
-export function withheldText(body) {
-  const names = (body?.withheld || [])
+/** @param {unknown} list @returns {string[]} */
+const labelsIn = list =>
+  (Array.isArray(list) ? list : [])
     .map(w => w.label)
     .filter(Boolean)
     .map(isolate);
+
+/** @param {any} body a config write's reply
+    @returns {string} the notice naming the credentials it withheld, or '' */
+export function withheldText(body) {
+  const names = labelsIn(body?.withheld);
   return names.length ? t('toast.secretsWithheld', { items: formatList(names) }) : '';
+}
+
+/** @param {any} body a restore's reply
+    @returns {string} the notice naming the credentials the backup did not hold, or '' */
+export function missingText(body) {
+  const names = labelsIn(body?.missing);
+  return names.length ? t('toast.secretsMissing', { items: formatList(names) }) : '';
 }
 
 /* A native `disabled` control is skipped by screen readers. aria-disabled keeps
@@ -843,6 +865,12 @@ export function wireInlineEdit(
   inp.type = type;
   inp.placeholder = ph();
   inp.className = 'row-inp';
+  inp.setAttribute('enterkeyhint', 'done');
+  inp.dir = userDir(plain);
+  const syncDir = () => {
+    valEl.dir = userDir(plain && !valEl.classList.contains('is-ph'));
+  };
+  syncDir();
   inp.style.display = '';
   inp.style.cssText = '';
   if (plain) plainInput(inp);
@@ -878,6 +906,7 @@ export function wireInlineEdit(
       valEl.textContent = empty();
       valEl.classList.add('is-ph');
     }
+    syncDir();
     onCommit?.(v);
   }
 

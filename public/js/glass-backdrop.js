@@ -1,24 +1,16 @@
 // @ts-check
-import { onFrame, requestFrame, setScripted } from '/js/frame-motion.js?v=911f7c03';
-import { createGlassRenderer } from '/js/glass-gpu.js?v=bfd7c78f';
-import { loadSamplingImage } from '/js/label-contrast.js?v=a160c6d1';
+import { MAX_SCALE } from '/js/glass-gpu.js?v=f1f894cd';
 
-/** @typedef {import('/js/glass-gpu.js?v=bfd7c78f').GlassLook} GlassLook */
-/** @typedef {import('/js/glass-gpu.js?v=bfd7c78f').GlassItem} GlassItem */
-/** @typedef {ReturnType<typeof createGlassRenderer>} Renderer */
+/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassLook} GlassLook */
+/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassItem} GlassItem */
+/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassRenderer|null} Renderer */
 
-/* Keep in step with the rim list in dashboard.css. */
-const GLASS =
-  '.glass-surface, #dock, #dots, #mob-search-pill, .widget[data-card="translucent"], .mob-widget-card[data-card="translucent"], .empty-state-btn, .api-error-btn';
-const OVERLAY = '.folder-overlay, .folder-overlay-mobile';
 /** Frames with nothing moving before the layer stops measuring. */
 const STILL_FRAMES = 8;
 /** The GPU blur radius for a CSS blur radius. It samples a quarter-size copy. */
 const GPU_BLUR_SCALE = 0.4;
 const RESIZE_SETTLE_MS = 150;
 const BOX_STEP = 64;
-/* dashboard.css clears the folder panel's fill only while this is set. */
-const DRAWN = 'data-glass-drawn';
 
 /** @param {number} w @param {number} h @param {string} size @param {number} vw @param {number} vh */
 export function wallpaperBox(w, h, size, vw, vh) {
@@ -48,22 +40,45 @@ export function unitColour(text) {
 /** @typedef {{
       doc: Document,
       win: Window & typeof globalThis,
-      createRenderer: typeof createGlassRenderer,
-      onFrame: typeof onFrame,
-      requestFrame: typeof requestFrame,
-      setScripted: typeof setScripted,
+      createRenderer: (canvas: HTMLCanvasElement, options?: { blur?: boolean }) => Renderer,
+      onFrame: typeof import('/js/frame-motion.js?v=82a8ea89').onFrame,
+      requestFrame: typeof import('/js/frame-motion.js?v=82a8ea89').requestFrame,
+      setScripted: typeof import('/js/frame-motion.js?v=82a8ea89').setScripted,
       corsCopy: (url: string) => Promise<HTMLImageElement|null>,
       log: (...args: unknown[]) => void,
+      site: GlassSite,
     }} GlassEnv */
+
+/** What a page tells the glass about itself. `surfaces` get glass; surfaces inside an
+    `overlays` element are left to that overlay's own layer. `vars` name the custom
+    properties read for the look. `drawn` is set on an overlay while its layer draws.
+    `solid` turns the glass off; a change to `solidAttribute` on the root rechecks it.
+    A change to one of `surfaceAttributes` on the root rescans the surfaces.
+    @typedef {{
+      surfaces: string,
+      overlays: string,
+      kind: (el: HTMLElement) => GlassItem['kind'],
+      inset: (el: HTMLElement) => number,
+      vars: { bend: string, dispersion: string, brightness: string, folderBend: string,
+        folderTint: string, folderFrost: string, folderDim: string, folderBlur: string },
+      canvas: { base: string, folder: string },
+      drawn: string,
+      solid: (doc: Document) => boolean,
+      solidAttribute: string,
+      surfaceAttributes: string[],
+      compact: (doc: Document) => boolean,
+      cssOnly: (ov: HTMLElement) => boolean,
+    }} GlassSite */
 
 /** The GPU glass behind every clear glass surface, and the folder panel's own layer.
     @param {GlassEnv} env */
 export function createGlass(env) {
-  const { doc, win } = env;
+  const { doc, win, site } = env;
+  const V = site.vars;
   let canCheck = false;
   /** @type {MediaQueryList|null} */
   let forcedColors = null;
-  const blocked = () => doc.documentElement.dataset.transparency === 'reduce' || !!forcedColors?.matches;
+  const blocked = () => site.solid(doc) || !!forcedColors?.matches;
 
   /** @type {{ bitmap: ImageBitmap, box: number[], natural: [number, number] }|null} */
   let wallpaper = null;
@@ -75,6 +90,7 @@ export function createGlass(env) {
   const tracked = new Set();
   /** @type {WeakMap<Element, { radius: number, w: number, h: number }>} */
   const shapes = new WeakMap();
+  /** @type {GlassLook} */
   /** @type {GlassLook} */
   let look = { bend: 0, dispersion: 0, brightness: 1, tint: [0, 0, 0, 0], frost: [0, 0, 0, 0] };
   /** @type {{ el: HTMLElement, ov: HTMLElement, look: GlassLook, radius: number, s0: number }|null} */
@@ -96,7 +112,7 @@ export function createGlass(env) {
 
   function dropPanel() {
     if (!panel) return;
-    panel.ov.removeAttribute(DRAWN);
+    panel.ov.removeAttribute(site.drawn);
     panel = null;
   }
 
@@ -219,9 +235,9 @@ export function createGlass(env) {
     const root = css(doc.documentElement);
     const read = (/** @type {string} */ name) => Number.parseFloat(root.getPropertyValue(name)) || 0;
     look = {
-      bend: read('--glass-bend'),
-      dispersion: read('--glass-dispersion'),
-      brightness: Number.parseFloat(root.getPropertyValue('--bg-brightness')) || 1,
+      bend: read(V.bend),
+      dispersion: read(V.dispersion),
+      brightness: Number.parseFloat(root.getPropertyValue(V.brightness)) || 1,
       tint: [0, 0, 0, 0],
       frost: [0, 0, 0, 0],
     };
@@ -235,12 +251,12 @@ export function createGlass(env) {
     const [r, g, b, a] = unitColour(css(ov).backgroundColor);
     return {
       ...look,
-      bend: look.bend * numOr(doc.documentElement, '--glass-folder-bend', 1),
-      brightness: look.brightness * Math.sqrt(num(ov, '--folder-dim') || 1),
+      bend: look.bend * numOr(doc.documentElement, V.folderBend, 1),
+      brightness: look.brightness * Math.sqrt(num(ov, V.folderDim) || 1),
       tint: [r, g, b, a * 0.5],
       frost: frostOf(
-        unitColour(css(doc.documentElement).getPropertyValue('--glass-folder')),
-        numOr(doc.documentElement, '--glass-folder-frost', 1),
+        unitColour(css(doc.documentElement).getPropertyValue(V.folderTint)),
+        numOr(doc.documentElement, V.folderFrost, 1),
       ),
     };
   }
@@ -272,18 +288,18 @@ export function createGlass(env) {
     const items = [];
     let sig = '';
     for (const el of tracked) {
-      if (!el.isConnected || !el.matches(GLASS)) {
+      if (!el.isConnected || !el.matches(site.surfaces)) {
         tracked.delete(el);
         continue;
       }
       const r = el.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.right < 0 || r.top > win.innerHeight || r.left > win.innerWidth) continue;
-      if (el.closest(OVERLAY) || !visible(el)) continue;
-      const inset = Number.parseFloat(/** @type {HTMLElement} */ (el).style.getPropertyValue('--pill-inset')) || 0;
+      if (el.closest(site.overlays) || !visible(el)) continue;
+      const inset = site.inset(/** @type {HTMLElement} */ (el));
       const rect = { left: r.left + inset, top: r.top, width: r.width - 2 * inset, height: r.height };
       if (rect.width <= 0) continue;
       const radius = radiusOf(el, r);
-      items.push({ rect, radius, alpha: 1 });
+      items.push({ rect, radius, alpha: 1, kind: site.kind(/** @type {HTMLElement} */ (el)) });
       sig += `${rect.left.toFixed(1)},${rect.top.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)},${radius}|`;
     }
     if (sig === lastSig) return false;
@@ -338,8 +354,8 @@ export function createGlass(env) {
 
   /** @param {ParentNode} root */
   function scan(root) {
-    const found = [...root.querySelectorAll(GLASS)];
-    if (root instanceof win.Element && root.matches(GLASS)) found.push(root);
+    const found = [...root.querySelectorAll(site.surfaces)];
+    if (root instanceof win.Element && root.matches(site.surfaces)) found.push(root);
     for (const el of found) tracked.add(el);
     if (found.length) wake();
   }
@@ -355,9 +371,13 @@ export function createGlass(env) {
     return env.corsCopy(img.src);
   }
 
+  const viewport = () => `${doc.documentElement.clientWidth}x${win.innerHeight}@${win.devicePixelRatio || 1}`;
+  let uploadedFor = '';
+
   async function upload() {
     const call = ++uploads;
     const img = source.img;
+    uploadedFor = viewport();
     if (base) base.fitted = false;
     let next = null;
     if (img && !blocked() && base?.gl) {
@@ -373,7 +393,12 @@ export function createGlass(env) {
           doc.documentElement.clientWidth,
           win.innerHeight,
         );
-        const [resizeWidth, resizeHeight] = bitmapSize(pic.naturalWidth, pic.naturalHeight, box[2], limit);
+        const [resizeWidth, resizeHeight] = bitmapSize(
+          pic.naturalWidth,
+          pic.naturalHeight,
+          box[2] * Math.min(win.devicePixelRatio || 1, MAX_SCALE),
+          limit,
+        );
         const bitmap = await win.createImageBitmap(pic, { resizeWidth, resizeHeight, resizeQuality: 'high' });
         if (call !== uploads) {
           bitmap.close();
@@ -412,14 +437,19 @@ export function createGlass(env) {
   function prepareFolder() {
     if (folder) return;
     const idle = win.requestIdleCallback ?? /** @type {(fn: () => void) => void} */ (fn => win.setTimeout(fn, 200));
-    idle(() => {
-      if (folder || !wallpaper) return;
-      folder = makeLayer('glass-folder-canvas', true);
+    const make = () => {
+      if (folder || !wallpaper || site.compact(doc)) return;
+      if (base?.gl && !base.gl.blurReady()) {
+        idle(make);
+        return;
+      }
+      folder = makeLayer(site.canvas.folder, true);
       if (!folder) return;
-      folder.blurPx = num(doc.body, '--folder-blur') * GPU_BLUR_SCALE;
+      folder.blurPx = num(doc.body, V.folderBlur) * GPU_BLUR_SCALE;
       if (!folder.gl?.setWallpaper(wallpaper.bitmap, wallpaper.box, folder.blurPx)) folder.gl = null;
       doc.body.append(folder.canvas);
-    });
+    };
+    idle(make);
   }
 
   /** Call again after a theme or brightness change.
@@ -440,8 +470,10 @@ export function createGlass(env) {
   /** Call after the open animation has set its first frame.
       @param {HTMLElement} ov @param {HTMLElement} el */
   function openFolder(ov, el) {
+    if (site.cssOnly(ov)) return;
+    if (!folder) prepareFolder();
     if (!folder?.gl || !wallpaper) return;
-    const blurPx = num(ov, '--folder-blur') * GPU_BLUR_SCALE;
+    const blurPx = num(ov, V.folderBlur) * GPU_BLUR_SCALE;
     if (blurPx !== folder.blurPx) {
       folder.blurPx = blurPx;
       if (!folder.gl.setWallpaper(wallpaper.bitmap, wallpaper.box, blurPx)) {
@@ -451,7 +483,7 @@ export function createGlass(env) {
     }
     sizeLayer(folder);
     ov.prepend(folder.canvas);
-    ov.setAttribute(DRAWN, '');
+    ov.setAttribute(site.drawn, '');
     const r = el.getBoundingClientRect();
     panel = {
       el,
@@ -466,7 +498,7 @@ export function createGlass(env) {
   function start() {
     canCheck = typeof win.Element.prototype.checkVisibility === 'function';
     forcedColors = win.matchMedia('(forced-colors: active)');
-    base = makeLayer('glass-canvas', false);
+    base = makeLayer(site.canvas.base, false);
     if (!base) {
       env.log('no WebGL2 renderer; the glass stays CSS');
       return;
@@ -501,7 +533,7 @@ export function createGlass(env) {
       wake();
       win.clearTimeout(resizing);
       resizing = win.setTimeout(() => {
-        if (source.img) upload();
+        if (source.img && viewport() !== uploadedFor) upload();
       }, RESIZE_SETTLE_MS);
     });
     forcedColors.addEventListener('change', upload);
@@ -511,13 +543,18 @@ export function createGlass(env) {
         () => {
           resized = true;
           wake();
+          if (source.img) upload();
           watchDensity();
         },
         { once: true },
       );
     };
     watchDensity();
-    new win.MutationObserver(upload).observe(doc.documentElement, { attributeFilter: ['data-transparency'] });
+    new win.MutationObserver(upload).observe(doc.documentElement, { attributeFilter: [site.solidAttribute] });
+    new win.MutationObserver(() => {
+      scan(doc);
+      wake();
+    }).observe(doc.documentElement, { attributeFilter: site.surfaceAttributes });
   }
 
   /** What the glass holds now. For tests and the console. */
@@ -527,25 +564,3 @@ export function createGlass(env) {
 
   return { start, setWallpaper, openFolder, stats };
 }
-
-/** @type {ReturnType<typeof createGlass>|null} */
-let glass = null;
-
-export function startGlass() {
-  glass = createGlass({
-    doc: document,
-    win: window,
-    createRenderer: createGlassRenderer,
-    onFrame,
-    requestFrame,
-    setScripted,
-    corsCopy: loadSamplingImage,
-    log: (...args) => console.warn('[glass]', ...args),
-  });
-  glass.start();
-}
-
-/** @param {HTMLImageElement|null} img decoded @param {string} size as --bg-size */
-export const glassWallpaper = (img, size) => glass?.setWallpaper(img, size);
-/** @param {HTMLElement} ov @param {HTMLElement} el */
-export const openFolderGlass = (ov, el) => glass?.openFolder(ov, el);

@@ -4,11 +4,11 @@
 import { esc, html, parseMarkup, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { isSafeLinkUrl } from '/js/link-url.js?v=0bffa1dd';
 import { jitter } from '/js/jitter.js?v=087a1fcf';
-import { errorState as _errorState, errorCopyFor, errorGlyphFor } from '/js/widget-error.js?v=a33d5243';
+import { errorState as _errorState, errorCopyFor, errorGlyphFor } from '/js/widget-error.js?v=094313d9';
 import { formatNumber, numberSymbols, setNumberLanguage } from '/js/format-number.js?v=263fa390';
 
 export { esc, html, parseMarkup, raw, setHtml };
-export { toneForColor } from '/js/label-contrast.js?v=a160c6d1';
+export { toneForColor } from '/js/label-contrast.js?v=a7bd26ee';
 
 /* Escaping cannot make a CSS value safe. `red; background-image: url(...)`
    survives esc() and still parses as a second declaration. Assign the result
@@ -939,6 +939,49 @@ export function whileOnScreen(el, onChange) {
     stop() {
       if (io) io.disconnect();
       document.removeEventListener('visibilitychange', update);
+    },
+  };
+}
+
+/** Moves the CSS animations inside `root` together, `hz` steps a second, in
+    place of every frame. Each step redraws the whole page, so the cost follows
+    the step rate. Call `refresh()` after the animated content changes and
+    `run(false)` while it is off screen.
+    @param {Element} root @param {number} hz
+    @returns {{ refresh: () => void, run: (on: boolean) => void }} */
+export function stepAnimations(root, hz) {
+  let timer = 0;
+  let last = 0;
+  let on = true;
+  const stop = () => {
+    clearInterval(timer);
+    timer = 0;
+  };
+  const tick = () => {
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    const list = root.getAnimations({ subtree: true }).filter(a => 'animationName' in a);
+    if (!list.length) stop();
+    for (const a of list) {
+      if (a.playState !== 'paused') a.pause();
+      else a.currentTime = Number(a.currentTime) + dt;
+    }
+    return list.length > 0;
+  };
+  const refresh = () => {
+    stop();
+    if (!on || document.hidden) return;
+    last = performance.now();
+    if (tick()) timer = setInterval(tick, 1000 / hz);
+  };
+  document.addEventListener('visibilitychange', refresh);
+  reducedMotion(refresh);
+  return {
+    refresh,
+    run(v) {
+      on = v;
+      refresh();
     },
   };
 }

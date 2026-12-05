@@ -1,7 +1,7 @@
 // @ts-check
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=7a1f7e8e';
-import { generalKeysIn, SERVER, TOP } from '/js/settings-schema.js?v=1d21e821';
+import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=89dda50d';
+import { generalKeysIn, SERVER, TOP } from '/js/settings-schema.js?v=a072bf46';
 
 /* Keep this module free of the DOM. The DOM reads stay in doSave. */
 
@@ -155,6 +155,11 @@ function restorableSettings(settings) {
 export function restoresSettings(file, live) {
   const next = restorableSettings(file?.settings);
   if (!next) return false;
+  const background = /** @type {any} */ (next.background);
+  if (background && typeof background === 'object' && 'apiKeySet' in background) {
+    const { apiKeySet: _marker, ...rest } = background;
+    next.background = rest;
+  }
   const now = restorableSettings(live?.settings) || {};
   /* The server keeps the stored host list when a write leaves it out. */
   const server = /** @type {any} */ (next.server);

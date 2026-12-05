@@ -274,7 +274,7 @@ Fix the value and start the container again.
 | `configured directory does not exist; writes there will fail` | Create the folder the variable names, or mount a volume there. |
 | `stored password hash is malformed, login cannot succeed` | See [No password works](#no-password-works). |
 | `PASSWORD_HASH_MEMORY is not a recognised setting, using the default` | Remove the variable, or set a value from the [Settings reference](/docs/settings-reference/). |
-| `Docker socket URL rewritten from tcp to http; the tcp form is no longer accepted` | Change the Docker Socket URL in **General** to `http://`. |
+| `Docker socket URL rewritten from tcp to http; the tcp form is no longer accepted` | Change the Docker Socket URL under **Connections** in **General** to `http://`. |
 | `could not write the corrupt-config backup` | The data folder is not writable. Copy `apps.json` somewhere safe before you edit it. |
 | `widget registry: invalid JSON, skipped` or `widget registry: invalid manifest, skipped` | A custom widget's `widget.json` is wrong. The line names the widget. See [Manifest](/docs/create-a-widget/manifest/). |
 | `widget registry: directory not readable` | Give the container's account read access to the widgets folder. |

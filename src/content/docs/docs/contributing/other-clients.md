@@ -90,6 +90,8 @@ Leave a secret field out to keep the stored value. An empty string clears it.
 
 A widget keeps its stored secret only while the fields that say where it is sent stay the same, such as its URL. Change one, and send the secret again. Otherwise the secret is not kept, and the reply names the item in `withheld`.
 
+The reply names an item in `missing` when the posted item says a secret is stored but the server holds none for it. This happens when an export from another install is posted. Each entry has an `id` and a `label`. A missing Unsplash key has the id `background`, and a missing Proxmox secret has the id `proxmox`.
+
 A setting this release does not know is dropped and named in `dropped`. A known setting with a value it cannot use is refused.
 
 Item shapes, setting keys, widget fields and every error code are on [Config reference](/docs/contributing/config-reference/).
@@ -105,7 +107,7 @@ Item shapes, setting keys, widget fields and every error code are on [Config ref
 5. Remove each folder child that is not the id of an app. An export from an early release can hold one, and the save gets `invalid.bad-children`.
 6. `POST /api/config` with the result and an `Origin` header.
 
-The password and the sign-in settings are never replaced. The server ignores `settings.auth` in the file. The export holds no secrets. A stored secret is kept for an item with the same id while its target stays the same. Enter every other secret again.
+The password and the sign-in settings are never replaced. The server ignores `settings.auth` in the file. The export holds no secrets. A stored secret is kept for an item with the same id while its target stays the same. Enter every other secret again. The reply lists them in `missing`.
 
 ## Widgets
 

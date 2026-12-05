@@ -94,7 +94,7 @@ To fix it, on the server:
 
 1. If the file is damaged, open the copy the screen names, fix the error, and save it as `apps.json`. The container log gives the error and its position. You can instead replace `apps.json` with a file you saved with **Export**. An export holds no password, so set one again in **General**, **Password Protection** straight away.
 2. If the file cannot be read, give the `node` user read and write access to `apps.json` in the `data` volume.
-3. If a newer version saved the file, run the newer image again. You can instead replace `apps.json` with an export made with this version.
+3. If a newer version saved the file, run the newer image again. If the screen names a copy such as `apps.json.bak-schema-11`, you can instead replace `apps.json` with it. Changes made after the update are lost. You can also replace `apps.json` with an export made with this version.
 4. To start again with no settings, delete `apps.json`. First-time setup then runs.
 5. Choose **Check again**.
 

@@ -54,7 +54,7 @@ Run the older image tag with the same volumes. Tags are the version without a `v
 docker pull ghcr.io/sandobserver/stackyard:1.25.0
 ```
 
-In Compose, set `image:` to that tag and run `docker compose up -d`. If the newer version changed the settings format, the older one shows [Stackyard cannot read its settings file](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file) and changes nothing. To use the older version anyway, replace `apps.json` in the `data` volume with an export you made with that version.
+In Compose, set `image:` to that tag and run `docker compose up -d`. If the newer version changed the settings format, the older one shows [Stackyard cannot read its settings file](/docs/troubleshooting/#stackyard-cannot-read-its-settings-file) and changes nothing. Releases after 1.26.0 keep the file from before a format change as `apps.json.bak-schema-<version>` in the `data` volume. To use the older version anyway, replace `apps.json` with that copy. Changes made after the update are lost. You can instead use an export you made with the older version.
 
 ## After updating
 

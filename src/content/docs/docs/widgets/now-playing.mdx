@@ -54,11 +54,11 @@ One server per widget.
   {
     name: 'Navidrome', icon: 'navidrome',
     kind: 'Music server',
-    needs: 'URL, username, password',
+    needs: 'URL, API key or login',
     fields: [
       ['Navidrome URL', 'For example `http://host:4533`.'],
-      ['Username', 'The Navidrome login.'],
-      ['Password', 'Stored as a secret.'],
+      ['API key', 'Navidrome 0.65.0 and later. Stored as a secret. Leave empty to sign in with a username and password.'],
+      ['Username and password', 'The Navidrome login. The password is stored as a secret.'],
     ],
     links: [{ label: 'navidrome/navidrome', href: 'https://github.com/navidrome/navidrome' }],
   },

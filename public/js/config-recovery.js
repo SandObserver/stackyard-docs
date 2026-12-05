@@ -5,8 +5,9 @@ import { sanitizeI18nMarkup } from '/js/i18n-markup.js?v=8af955bf';
 import { offlineKey, setupErrorKey } from '/js/admin-error.js?v=98a82d49';
 import { fillNames, pickLanguage, screenFor } from '/js/config-recovery-logic.js?v=b5057623';
 import { contextWords, passwordMismatch, passwordProblem, REFUSAL_KEYS } from '/js/password-policy.js?v=e16ebd1a';
-import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=bdd477f5';
-import { ensureSprite, iconSvg } from '/js/icon-set.js?v=da154c4a';
+import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=6aed023a';
+import { ensureSprite, iconSvg } from '/js/icon-set.js?v=6f7482eb';
+import { trackKeyboard } from '/js/keyboard-inset.js?v=04c6fe98';
 
 let _shown = false;
 export const recoveryShown = () => _shown;
@@ -75,6 +76,7 @@ export async function showBlockingScreen(screenText) {
     }
   });
   document.body.replaceChildren(screen);
+  trackKeyboard(screen);
   ensureSprite();
   document.body.classList.add('ready');
   /** @type {HTMLElement | null} */ (body.querySelector('h1'))?.focus();

@@ -1,5 +1,8 @@
 // @ts-check
 
+/** Samples in a bend profile. */
+const LUT = 64;
+
 const VS = `#version 300 es
 in vec2 aPos;
 uniform vec4 uRect;
@@ -16,7 +19,8 @@ uniform sampler2D uTex;
 uniform vec4 uRect;
 uniform vec2 uView;
 uniform float uRadius;
-#define LUT 64
+uniform float uBendR;
+#define LUT ${LUT}
 uniform float uBevel;
 uniform float uSide;
 uniform float uCap;
@@ -44,13 +48,14 @@ void main() {
   float edge = sdf(l, h, r);
   float cover = clamp(0.5 - edge, 0.0, 1.0);
   if (cover <= 0.0) discard;
-  float d = -edge;
+  float rb = clamp(uBendR, 0.0, min(h.x, h.y));
+  float d = -sdf(l, h, rb);
   vec3 col = wall(p);
   if (d < uBevel && uSide > 0.0) {
     float x = clamp(max(d, 0.0) / uBevel, 0.0, 1.0) * float(LUT - 1);
     int i = int(x);
     float pull = min(mix(uProfile[i], uProfile[min(i + 1, LUT - 1)], fract(x)) * uSide, uCap);
-    vec2 q = abs(l) - h + r;
+    vec2 q = abs(l) - h + rb;
     vec2 n = max(q.x, q.y) > 0.0 && min(q.x, q.y) > 0.0 ? normalize(q) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
     col = wall(p - n * sign(l) * pull);
   }
@@ -87,58 +92,84 @@ void main() {
   o = sum / total;
 }`;
 
+/** A glass bend. `round` is the bend's corner radius as a share of the shorter
+    side, or the item's own radius when absent. `maxSide` caps the side the bend
+    is sized by, MAX_SIDE when absent.
+    @typedef {{ bezel: number, base: number, rise: number, round?: number, maxSide?: number }} GlassShape */
+
+/** @type {GlassShape} */
 const SLAB = { bezel: 0.2535, base: 0.2488, rise: 0.3226 };
+/** A folder tile's glass. @type {GlassShape} */
+export const TILE = { bezel: 0.329, base: 0.181, rise: 0.542, round: 0.421 };
+/** The search pill's glass. @type {GlassShape} */
+export const PILL = { bezel: 0.26, base: 0, rise: 0.441, round: 0.5 };
+/** A clear widget card's glass, fitted on cards 170 pt on the shorter side. @type {GlassShape} */
+export const CARD = { bezel: 0.162, base: 0.099, rise: 0.239, round: 0.239, maxSide: 170 };
+const SHAPES = { tile: TILE, pill: PILL, card: CARD };
 const IOR = 1.5;
-const LUT = 64;
 const MAX_SIDE = 108;
-const MAX_SCALE = 2;
+export const MAX_SCALE = 2;
 const squircle = (/** @type {number} */ x) => (1 - (1 - x) ** 4) ** 0.25;
-/** @type {Map<number, Float32Array>} */
+/** @type {Map<string, Float32Array>} */
 const profiles = new Map();
-/** @param {number} bend */
-export function slabProfile(bend) {
-  let out = profiles.get(bend);
+/** @param {number} bend @param {GlassShape} [shape] */
+export function slabProfile(bend, shape = SLAB) {
+  const key = `${bend}|${shape.bezel}|${shape.base}|${shape.rise}`;
+  let out = profiles.get(key);
   if (out) return out;
   out = new Float32Array(LUT);
   const thick = bend / 0.9;
   const e = 1e-4;
   for (let i = 0; i < LUT - 1; i++) {
     const x = Math.max(i, 0.5) / (LUT - 1);
-    const slope = (SLAB.rise * thick * (squircle(Math.min(x + e, 1)) - squircle(x))) / (e * SLAB.bezel);
+    const slope = (shape.rise * thick * (squircle(Math.min(x + e, 1)) - squircle(x))) / (e * shape.bezel);
     const a = Math.atan(slope);
-    out[i] = (SLAB.base + SLAB.rise * squircle(x)) * thick * Math.tan(a - Math.asin(Math.sin(a) / IOR));
+    out[i] = (shape.base + shape.rise * squircle(x)) * thick * Math.tan(a - Math.asin(Math.sin(a) / IOR));
   }
-  profiles.set(bend, out);
+  profiles.set(key, out);
   return out;
 }
 
+/** The corner radius the bend follows, CSS px.
+    @param {GlassShape} shape @param {number} short the item's shorter side @param {number} radius the item's radius */
+const bendRadius = (shape, short, radius) =>
+  shape.round === undefined ? radius : shape.round * Math.min(short, shape.maxSide ?? short);
+
 /** @typedef {{ bend: number, dispersion: number, brightness: number, tint: number[], frost: number[] }} GlassLook */
-/** @typedef {{ rect: { left: number, top: number, width: number, height: number }, radius: number, alpha: number }} GlassItem */
+/** @typedef {{ rect: { left: number, top: number, width: number, height: number }, radius: number, alpha: number, kind?: 'tile'|'pill'|'card' }} GlassItem */
 
 /** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
-function compile(gl, vs, fs) {
+function startCompile(gl, vs, fs) {
   const program = gl.createProgram();
   /** @type {WebGLShader[]} */
   const shaders = [];
+  for (const [type, src] of /** @type {[number, string][]} */ ([
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ])) {
+    const shader = gl.createShader(type);
+    if (!shader) continue;
+    shaders.push(shader);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  return { program, shaders };
+}
+
+/** Returns null when the compile failed.
+    @param {WebGL2RenderingContext} gl @param {ReturnType<typeof startCompile>} started */
+function finishCompile(gl, { program, shaders }) {
   const fail = (/** @type {string} */ why) => {
     console.warn('[glass] shader failed:', why);
     for (const sh of shaders) gl.deleteShader(sh);
     gl.deleteProgram(program);
     return null;
   };
-  for (const [type, src] of /** @type {[number, string][]} */ ([
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ])) {
-    const shader = gl.createShader(type);
-    if (!shader) return fail('no shader object');
-    shaders.push(shader);
-    gl.shaderSource(shader, src);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return fail(gl.getShaderInfoLog(shader) ?? 'compile');
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
+  if (shaders.length !== 2) return fail('no shader object');
+  for (const sh of shaders)
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return fail(gl.getShaderInfoLog(sh) ?? 'compile');
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return fail(gl.getProgramInfoLog(program) ?? 'link');
   for (const sh of shaders) {
     gl.detachShader(program, sh);
@@ -154,35 +185,62 @@ function compile(gl, vs, fs) {
   return { program, u, aPos: gl.getAttribLocation(program, 'aPos') };
 }
 
-/** Returns null without WebGL2 or a compiled shader.
-    @param {HTMLCanvasElement} canvas @param {{ blur?: boolean }} [options] */
-export function createGlassRenderer(canvas, options = {}) {
-  const gl = canvas.getContext('webgl2', {
-    premultipliedAlpha: true,
-    antialias: false,
-    alpha: true,
-    powerPreference: 'low-power',
-  });
-  if (!gl) return null;
+/** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
+function compile(gl, vs, fs) {
+  return finishCompile(gl, startCompile(gl, vs, fs));
+}
+
+/** @param {WebGL2RenderingContext} gl */
+function setUp(gl) {
   const main = compile(gl, VS, FS);
-  if (!main) return null;
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  /** @type {WebGLTexture|null} */
-  let tex = null;
-  let img = [0, 0, 1, 1];
-  /** @type {number} */
-  const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  let scale = 1;
-  let origin = [0, 0];
-  let profileBend = Number.NaN;
+  return {
+    main,
+    quad,
+    /** @type {number} */
+    maxSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    /** @type {ReturnType<typeof startCompile>|null} */
+    blurStarted: null,
+    /** @type {ReturnType<typeof compile>|undefined} */
+    blur: undefined,
+  };
+}
+
+/** Returns null without OffscreenCanvas, WebGL2 or a compiled shader. */
+export function createGlassContext() {
+  if (typeof OffscreenCanvas !== 'function') return null;
+  const off = new OffscreenCanvas(1, 1);
+  const gl = /** @type {WebGL2RenderingContext|null} */ (
+    off.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, powerPreference: 'low-power' })
+  );
+  if (!gl) return null;
+  let s = setUp(gl);
+  if (!s.main) return null;
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  /** @type {Map<ImageBitmap, { tex: WebGLTexture, users: number }>} */
+  const pictures = new Map();
+  /** @type {Set<HTMLCanvasElement>} */
+  const views = new Set();
+
+  off.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    pictures.clear();
+    for (const v of views) v.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  });
+  off.addEventListener('webglcontextrestored', () => {
+    s = setUp(gl);
+    const was = [...views];
+    views.clear();
+    if (s.main) for (const v of was) v.dispatchEvent(new Event('webglcontextrestored'));
+  });
 
   /** @param {number} w @param {number} h @param {TexImageSource|null} src */
   const texture = (w, h, src) => {
-    const t = gl.createTexture();
+    const t = /** @type {WebGLTexture} */ (gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -193,25 +251,59 @@ export function createGlassRenderer(canvas, options = {}) {
     return t;
   };
 
-  /** @type {ReturnType<typeof compile>} */
-  let blurProg = null;
-  /** Returns a blurred quarter-size copy and deletes src. Without the blur shader it returns src.
+  /** Returns null when the GPU refused the bitmap.
+      @param {ImageBitmap} bitmap */
+  const hold = bitmap => {
+    const have = pictures.get(bitmap);
+    if (have) {
+      have.users++;
+      return have.tex;
+    }
+    gl.getError();
+    const tex = texture(0, 0, bitmap);
+    if (gl.getError() !== gl.NO_ERROR) {
+      gl.deleteTexture(tex);
+      return null;
+    }
+    pictures.set(bitmap, { tex, users: 1 });
+    return tex;
+  };
+
+  /** @param {ImageBitmap} bitmap */
+  const letGo = bitmap => {
+    const have = pictures.get(bitmap);
+    if (!have || --have.users > 0) return;
+    gl.deleteTexture(have.tex);
+    pictures.delete(bitmap);
+  };
+
+  /** Whether the blur shader is ready to use without a wait. The first call starts its compile. */
+  const blurReady = () => {
+    if (s.blur !== undefined) return true;
+    if (!s.blurStarted) {
+      s.blurStarted = startCompile(gl, BLUR_VS, BLUR_FS);
+      return false;
+    }
+    return !parallel || gl.getProgramParameter(s.blurStarted.program, parallel.COMPLETION_STATUS_KHR) !== false;
+  };
+
+  /** Returns null without the blur shader.
       @param {WebGLTexture} src @param {number} w @param {number} h @param {number} sigma */
   const blurred = (src, w, h, sigma) => {
-    blurProg ??= compile(gl, BLUR_VS, BLUR_FS);
-    if (!blurProg) return src;
-    const prog = blurProg;
+    if (s.blur === undefined) s.blur = finishCompile(gl, s.blurStarted ?? startCompile(gl, BLUR_VS, BLUR_FS));
+    const prog = s.blur;
+    if (!prog) return null;
     const bw = Math.max(1, Math.round(w / 4));
     const bh = Math.max(1, Math.round(h / 4));
     const a = texture(bw, bh, null);
     const b = texture(bw, bh, null);
     const fb = gl.createFramebuffer();
     gl.useProgram(prog.program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
     gl.enableVertexAttribArray(prog.aPos);
     gl.vertexAttribPointer(prog.aPos, 2, gl.FLOAT, false, 0, 0);
     gl.disable(gl.BLEND);
-    for (const [from, to, step, s] of /** @type {[WebGLTexture, WebGLTexture, number[], number][]} */ ([
+    for (const [from, to, step, sg] of /** @type {[WebGLTexture, WebGLTexture, number[], number][]} */ ([
       [src, a, [0, 0], 0.5],
       [a, b, [1 / bw, 0], sigma / 4],
       [b, a, [0, 1 / bh], sigma / 4],
@@ -221,90 +313,138 @@ export function createGlassRenderer(canvas, options = {}) {
       gl.viewport(0, 0, bw, bh);
       gl.bindTexture(gl.TEXTURE_2D, from);
       gl.uniform2f(prog.u.uStep, step[0], step[1]);
-      gl.uniform1f(prog.u.uSigma, Math.max(0.5, s));
+      gl.uniform1f(prog.u.uSigma, Math.max(0.5, sg));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     gl.enable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(fb);
     gl.deleteTexture(b);
-    gl.deleteTexture(src);
     return a;
   };
 
-  return {
-    maxSize,
-    /** Returns false when the GPU refused the picture. Sampling it would paint black.
-        @param {ImageBitmap|null} bitmap @param {number[]} box wallpaper box in CSS px: x, y, w, h @param {number} blurPx
-        @returns {boolean} */
-    setWallpaper(bitmap, box, blurPx) {
-      if (tex) gl.deleteTexture(tex);
+  /** A glass layer drawn into `canvas`. Null after the context was lost and not restored.
+      @param {HTMLCanvasElement} canvas @param {{ blur?: boolean }} [options] */
+  function layer(canvas, options = {}) {
+    if (gl.isContextLost() || !s.main) return null;
+    const out = canvas.getContext('bitmaprenderer');
+    if (!out) return null;
+    views.add(canvas);
+    /** @type {WebGLTexture|null} */
+    let tex = null;
+    /** The shared upload this layer draws, when it draws one unblurred. @type {ImageBitmap|null} */
+    let shared = null;
+    let img = [0, 0, 1, 1];
+    let scale = 1;
+    let origin = [0, 0];
+
+    const drop = () => {
+      if (shared) letGo(shared);
+      else if (tex) gl.deleteTexture(tex);
       tex = null;
-      if (!bitmap) return true;
-      if (bitmap.width > maxSize || bitmap.height > maxSize) return false;
-      gl.getError();
-      tex = texture(0, 0, bitmap);
-      if (gl.getError() !== gl.NO_ERROR) {
-        gl.deleteTexture(tex);
-        tex = null;
-        return false;
-      }
-      if (options.blur && blurPx > 0 && tex)
-        tex = blurred(tex, bitmap.width, bitmap.height, (blurPx * bitmap.width) / box[2]);
-      img = box;
-      return true;
-    },
-    /** Moves the wallpaper without a new upload. @param {number[]} box wallpaper box in CSS px: x, y, w, h */
-    setBox(box) {
-      img = box;
-    },
-    /** @param {number} width @param {number} height @param {number} [x] @param {number} [y] CSS px */
-    resize(width, height, x = 0, y = 0) {
-      scale = Math.min(globalThis.devicePixelRatio || 1, MAX_SCALE, maxSize / Math.max(width, height, 1));
-      origin = [x, y];
-      const w = Math.max(1, Math.round(width * scale));
-      const h = Math.max(1, Math.round(height * scale));
-      if (canvas.width !== w) canvas.width = w;
-      if (canvas.height !== h) canvas.height = h;
-    },
-    /** @param {GlassItem[]} items @param {GlassLook} look */
-    draw(items, look) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (!tex || !items.length) return;
-      const u = main.u;
-      gl.useProgram(main.program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.enableVertexAttribArray(main.aPos);
-      gl.vertexAttribPointer(main.aPos, 2, gl.FLOAT, false, 0, 0);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform2f(u.uView, canvas.width, canvas.height);
-      const k = scale;
-      const [ox, oy] = origin;
-      gl.uniform4f(u.uImg, (img[0] - ox) * k, (img[1] - oy) * k, img[2] * k, img[3] * k);
-      gl.uniform1f(u.uBright, look.brightness);
-      gl.uniform4f(u.uTint, look.tint[0], look.tint[1], look.tint[2], look.tint[3]);
-      gl.uniform4f(u.uFrost, look.frost[0], look.frost[1], look.frost[2], look.frost[3]);
-      if (look.bend !== profileBend) {
-        gl.uniform1fv(u['uProfile[0]'], slabProfile(look.bend));
-        profileBend = look.bend;
-      }
-      for (const it of items) {
-        const { left, top, width, height } = it.rect;
-        const short = Math.min(width, height);
-        const side = Math.min(short, MAX_SIDE) * k;
-        gl.uniform4f(u.uRect, (left - ox) * k, (top - oy) * k, width * k, height * k);
-        gl.uniform1f(u.uRadius, it.radius * k);
-        gl.uniform1f(u.uBevel, Math.max(1, SLAB.bezel * side));
-        gl.uniform1f(u.uSide, look.bend > 0 ? side : 0);
-        gl.uniform1f(u.uCap, 0.5 * short * k);
-        gl.uniform1f(u.uAlpha, it.alpha);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-    },
-  };
+      shared = null;
+    };
+
+    return {
+      maxSize: s.maxSize,
+      blurReady,
+      /** Returns false when the GPU refused the picture. Sampling it would paint black.
+          @param {ImageBitmap|null} bitmap @param {number[]} box wallpaper box in CSS px: x, y, w, h @param {number} blurPx
+          @returns {boolean} */
+      setWallpaper(bitmap, box, blurPx) {
+        drop();
+        if (!bitmap) return true;
+        if (bitmap.width > s.maxSize || bitmap.height > s.maxSize) return false;
+        const src = hold(bitmap);
+        if (!src) return false;
+        const soft =
+          options.blur && blurPx > 0
+            ? blurred(src, bitmap.width, bitmap.height, (blurPx * bitmap.width) / box[2])
+            : null;
+        if (soft) {
+          letGo(bitmap);
+          tex = soft;
+        } else {
+          tex = src;
+          shared = bitmap;
+        }
+        img = box;
+        return true;
+      },
+      /** Moves the wallpaper without a new upload. @param {number[]} box wallpaper box in CSS px: x, y, w, h */
+      setBox(box) {
+        img = box;
+      },
+      /** @param {number} width @param {number} height @param {number} [x] @param {number} [y] CSS px */
+      resize(width, height, x = 0, y = 0) {
+        scale = Math.min(globalThis.devicePixelRatio || 1, MAX_SCALE, s.maxSize / Math.max(width, height, 1));
+        origin = [x, y];
+        const w = Math.max(1, Math.round(width * scale));
+        const h = Math.max(1, Math.round(height * scale));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          out.transferFromImageBitmap(null);
+        }
+        if (w * h === 1) {
+          off.width = 1;
+          off.height = 1;
+        }
+      },
+      /** @param {GlassItem[]} items @param {GlassLook} look */
+      draw(items, look) {
+        if (gl.isContextLost()) return;
+        if (off.width !== canvas.width) off.width = canvas.width;
+        if (off.height !== canvas.height) off.height = canvas.height;
+        gl.viewport(0, 0, off.width, off.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        const main = s.main;
+        if (tex && main && items.length) {
+          const u = main.u;
+          gl.useProgram(main.program);
+          gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
+          gl.enableVertexAttribArray(main.aPos);
+          gl.vertexAttribPointer(main.aPos, 2, gl.FLOAT, false, 0, 0);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.uniform2f(u.uView, off.width, off.height);
+          const k = scale;
+          const [ox, oy] = origin;
+          gl.uniform4f(u.uImg, (img[0] - ox) * k, (img[1] - oy) * k, img[2] * k, img[3] * k);
+          gl.uniform1f(u.uBright, look.brightness);
+          gl.uniform4f(u.uTint, look.tint[0], look.tint[1], look.tint[2], look.tint[3]);
+          gl.uniform4f(u.uFrost, look.frost[0], look.frost[1], look.frost[2], look.frost[3]);
+          /** @type {Float32Array|null} */
+          let profileNow = null;
+          for (const it of items) {
+            const { left, top, width, height } = it.rect;
+            const short = Math.min(width, height);
+            const shape = it.kind ? SHAPES[it.kind] : SLAB;
+            const side = Math.min(short, shape.maxSide ?? MAX_SIDE) * k;
+            const profile = slabProfile(look.bend, shape);
+            if (profile !== profileNow) {
+              gl.uniform1fv(u['uProfile[0]'], profile);
+              profileNow = profile;
+            }
+            gl.uniform4f(u.uRect, (left - ox) * k, (top - oy) * k, width * k, height * k);
+            gl.uniform1f(u.uRadius, it.radius * k);
+            gl.uniform1f(u.uBendR, bendRadius(shape, short, it.radius) * k);
+            gl.uniform1f(u.uBevel, Math.max(1, shape.bezel * side));
+            gl.uniform1f(u.uSide, look.bend > 0 ? side : 0);
+            gl.uniform1f(u.uCap, 0.5 * short * k);
+            gl.uniform1f(u.uAlpha, it.alpha);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+        }
+        out.transferFromImageBitmap(off.transferToImageBitmap());
+      },
+    };
+  }
+
+  return { layer };
 }
+
+/** @typedef {NonNullable<ReturnType<NonNullable<ReturnType<typeof createGlassContext>>['layer']>>} GlassRenderer */
 
 const LENS_VS = `#version 300 es
 in vec2 aPos;
@@ -331,6 +471,9 @@ uniform vec3 uRailCol;
 uniform vec3 uFillCol;
 uniform float uFill;
 uniform float uGrad;
+uniform vec3 uMarks;
+uniform float uMarkY;
+uniform vec3 uMarkCol;
 uniform float uDpr;
 uniform vec2 uSize;
 uniform vec4 uLens;
@@ -342,13 +485,15 @@ uniform float uBlur;
 uniform float uLine;
 uniform float uRim;
 uniform float uShadow;
+uniform vec2 uShadowShape;
 uniform float uDisp;
 uniform float uLift;
 uniform float uSlab;
 uniform float uVert;
 uniform float uSqueeze;
 uniform float uSqueezeBand;
-uniform float uProfile[64];
+uniform float uIso;
+uniform float uProfile[${LUT}];
 float sdf(vec2 p, vec2 h, float r) {
   vec2 q = abs(p) - h + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -363,7 +508,9 @@ vec3 scene(vec2 p) {
       vec2 fh = vec2(max(uFill, uRail.w) * 0.5, rh.y);
       rail = mix(rail, uFillCol, clamp(0.5 - sdf(p - vec2(uRail.x + fh.x, rc.y), fh, rh.y) * uDpr, 0.0, 1.0));
     }
-    return mix(uCard, rail, a);
+    vec3 s = mix(uCard, rail, a);
+    float md = min(min(length(p - vec2(uMarks.x, uMarkY)), length(p - vec2(uMarks.y, uMarkY))), length(p - vec2(uMarks.z, uMarkY)));
+    return mix(s, uMarkCol, clamp((1.5 - md) * uDpr * 0.5, 0.0, 1.0) * step(0.0, uMarkY));
   }
   vec2 uv = p / uSize;
   return mix(texture(uScene, uv).rgb, texture(uScene2, uv).rgb, uMix);
@@ -386,7 +533,7 @@ void main() {
   vec2 l = p - c;
   float r = min(h.x, h.y);
   float e = sdf(l, h, r);
-  float shadow = uShadow * (1.0 - smoothstep(-4.0, 9.0, sdf(l - vec2(0.0, 3.0), h, r)));
+  float shadow = uShadow * (1.0 - smoothstep(-0.45 * uShadowShape.y, uShadowShape.y, sdf(l - vec2(0.0, uShadowShape.x), h, r)));
   float cover = clamp(0.5 - e, 0.0, 1.0);
   if (cover <= 0.0) {
     o = vec4(0.0, 0.0, 0.0, shadow);
@@ -397,13 +544,13 @@ void main() {
                 sdf(l + vec2(0.0, 0.5), h, r) - sdf(l - vec2(0.0, 0.5), h, r));
   g = length(g) > 0.0 ? normalize(g) : vec2(0.0);
   float t = clamp(1.0 - d / uBevel, 0.0, 1.0);
-  float pull = pow(t, ${RIM_CURVE.toFixed(2)}) * uDepth * (g.x * g.x);
+  float pull = pow(t, ${RIM_CURVE.toFixed(2)}) * uDepth * mix(g.x * g.x, 1.0, uIso);
   if (uMode == 2) {
     float pr = 0.0;
     if (uSlab > 0.0) {
-      float x = clamp(max(d, 0.0) / (${SLAB.bezel} * uSlab), 0.0, 1.0) * 63.0;
+      float x = clamp(max(d, 0.0) / (${SLAB.bezel} * uSlab), 0.0, 1.0) * ${LUT - 1}.0;
       int i = int(x);
-      pr = min(mix(uProfile[i], uProfile[min(i + 1, 63)], fract(x)) * uSlab, r) * mix(uVert, 1.0, g.x * g.x);
+      pr = min(mix(uProfile[i], uProfile[min(i + 1, ${LUT - 1})], fract(x)) * uSlab, r) * mix(uVert, 1.0, g.x * g.x);
     }
     if (uSqueeze > 0.0) {
       float sx = clamp(d / uSqueezeBand, 0.0, 1.0);
@@ -436,9 +583,10 @@ void main() {
 }`;
 
 /** @typedef {{ x: number, y: number, w: number, h: number, mix?: number, bevel?: number, depth?: number, frost?: number,
-               veil?: number[], blur?: number, line?: number, rim?: number, shadow?: number, disp?: number,
-               lift?: number, ink?: boolean, slab?: { side: number, bend: number, vert?: number }, squeeze?: number, squeezeBand?: number,
-               rail?: { card: number[], x: number, y: number, w: number, h: number, rail: number[], fill: number[], fillW: number, grad: boolean } }} LensLook */
+               veil?: number[], blur?: number, line?: number, rim?: number, shadow?: number, shadowShape?: number[], disp?: number,
+               lift?: number, iso?: number, ink?: boolean, slab?: { side: number, bend: number, vert?: number }, squeeze?: number, squeezeBand?: number,
+               rail?: { card: number[], x: number, y: number, w: number, h: number, rail: number[], fill: number[], fillW: number, grad: boolean,
+                       marks?: number[], markY?: number, markCol?: number[] } }} LensLook */
 
 /** @typedef {{ cv: HTMLCanvasElement, gl: WebGL2RenderingContext, prog: NonNullable<ReturnType<typeof compile>>,
                owner: object|null, copy: HTMLCanvasElement|null, size: [number, number],
@@ -614,6 +762,11 @@ export function lensFrame(s, a, b, w, h, dpr, look) {
     gl.uniform3f(u.uFillCol, r.fill[0], r.fill[1], r.fill[2]);
     gl.uniform1f(u.uFill, r.fillW);
     gl.uniform1f(u.uGrad, r.grad ? 1 : 0);
+    const mk = r.marks ?? [];
+    gl.uniform3f(u.uMarks, mk[0] ?? -99, mk[1] ?? -99, mk[2] ?? -99);
+    gl.uniform1f(u.uMarkY, mk.length ? (r.markY ?? -1) : -1);
+    const mc = r.markCol ?? [0, 0, 0];
+    gl.uniform3f(u.uMarkCol, mc[0], mc[1], mc[2]);
   }
   const veil = look.veil ?? [1, 1, 1];
   gl.uniform2f(u.uSize, w, h);
@@ -626,12 +779,15 @@ export function lensFrame(s, a, b, w, h, dpr, look) {
   gl.uniform1f(u.uLine, look.line ?? 1);
   gl.uniform1f(u.uRim, look.rim ?? 0.8);
   gl.uniform1f(u.uShadow, look.shadow ?? 0.1);
+  const ss = look.shadowShape ?? [3, 9];
+  gl.uniform2f(u.uShadowShape, ss[0], ss[1]);
   gl.uniform1f(u.uDisp, look.disp ?? 0.02);
   gl.uniform1f(u.uLift, look.lift ?? 0.07);
   gl.uniform1f(u.uSlab, look.slab ? look.slab.side : 0);
   gl.uniform1f(u.uVert, look.slab?.vert ?? 1);
   gl.uniform1f(u.uSqueeze, look.squeeze ?? 0);
   gl.uniform1f(u.uSqueezeBand, look.squeezeBand ?? 1);
+  gl.uniform1f(u.uIso, look.iso ?? 0);
   if (look.slab) gl.uniform1fv(u['uProfile[0]'], slabProfile(look.slab.bend));
   const x0 = Math.max(0, Math.floor((look.x - 10) * dpr));
   const x1 = Math.min(W, Math.ceil((look.x + look.w + 10) * dpr));

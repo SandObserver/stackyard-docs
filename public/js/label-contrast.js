@@ -124,6 +124,26 @@ export function gridFromPixels(data, cols, rows, brightness = 1) {
   return out;
 }
 
+/** Per-cell sRGB colour of an image drawn at the grid's own size.
+
+    @param {ArrayLike<number>} data RGBA, `cols * rows` pixels
+    @param {number} cols @param {number} rows
+    @param {number} brightness the wallpaper brightness the page renders at
+    @returns {[number, number, number][]} */
+export function colorsFromPixels(data, cols, rows, brightness = 1) {
+  /** @type {[number, number, number][]} */
+  const out = [];
+  for (let i = 0; i < cols * rows; i++) {
+    const p = i * 4;
+    out.push([
+      applyBrightness(data[p], brightness),
+      applyBrightness(data[p + 1], brightness),
+      applyBrightness(data[p + 2], brightness),
+    ]);
+  }
+  return out;
+}
+
 /** The grid cells a viewport rectangle covers, clamped to the grid.
 
     @param {{left:number, top:number, right:number, bottom:number}} rect
@@ -150,6 +170,66 @@ export function cellsForRect(rect, vw, vh, cols, rows) {
     @returns {'light'|'dark'} */
 export function toneForRect(grid, cols, rows, vw, vh, rect) {
   return toneForLuminances(cellsForRect(rect, vw, vh, cols, rows).map(i => grid[i]));
+}
+
+/** What a stored sample was read for. Any change to one of these needs a new reading.
+
+    @param {string} url @param {number} vw @param {number} vh @param {number} brightness
+    @param {string} fit @param {string} base @returns {string} */
+export function sampleKey(url, vw, vh, brightness, fit, base) {
+  return JSON.stringify([url, vw, vh, brightness, fit === 'fit' ? 'fit' : 'fill', base]);
+}
+
+/** @param {unknown} n @returns {boolean} */
+const finite = n => typeof n === 'number' && Number.isFinite(n);
+
+/** The stored sample for `key`, or null. Tones index the grids by cell, so a
+    short or damaged entry is refused rather than read.
+
+    @param {string|null} stored @param {string} key @param {number} [cells]
+    @returns {{ grid: number[], colors: [number, number, number][] }|null} */
+export function readStoredSample(stored, key, cells = GRID_COLS * GRID_ROWS) {
+  if (typeof stored !== 'string' || !stored) return null;
+  let entry;
+  try {
+    entry = JSON.parse(stored);
+  } catch {
+    return null;
+  }
+  if (!entry || entry.key !== key) return null;
+  const { grid, colors } = entry;
+  if (!Array.isArray(grid) || grid.length !== cells || !grid.every(finite)) return null;
+  if (!Array.isArray(colors) || colors.length !== cells) return null;
+  if (!colors.every(c => Array.isArray(c) && c.length === 3 && c.every(finite))) return null;
+  return { grid, colors };
+}
+
+/** @param {string} key @param {{ grid: number[], colors: [number, number, number][] }} sample
+    @returns {string} */
+export function writeStoredSample(key, sample) {
+  return JSON.stringify({ key, grid: sample.grid, colors: sample.colors });
+}
+
+/** True when a new picture always gets a new address: an uploaded wallpaper on
+    this server, or an Unsplash photo. Anything else can change in place.
+
+    @param {string} url @param {string} origin this page's origin @returns {boolean} */
+export function addressNamesPicture(url, origin) {
+  let u;
+  try {
+    u = new URL(url, origin);
+  } catch {
+    return false;
+  }
+  if (u.origin === origin) return /^\/icons\/wallpaper\/wallpaper-[0-9a-z]+-[0-9a-f]{8}\.[a-z]+$/.test(u.pathname);
+  return u.origin === 'https://images.unsplash.com';
+}
+
+/** @param {{ grid: number[]|null, colors?: [number, number, number][]|null }} a
+    @param {{ grid: number[], colors: [number, number, number][] }} b @returns {boolean} */
+export function sameSample(a, b) {
+  if (!a.grid || !a.colors || a.grid.length !== b.grid.length || a.colors.length !== b.colors.length) return false;
+  return a.grid.every((v, i) => v === b.grid[i]) && a.colors.every((c, i) => c.every((v, j) => v === b.colors[i][j]));
 }
 
 /* ── The DOM half ─────────────────────────────────────────────────────────── */
@@ -201,19 +281,19 @@ const _parsed = new Map();
     @param {string} color any CSS colour the parser accepts
     @returns {'light'|'dark'|null} null when the colour cannot be parsed */
 export function toneForColor(color) {
-  const rgb = parseCssColor(color);
-  if (!rgb) return null;
-  return toneForLuminances([relativeLuminance(rgb[0], rgb[1], rgb[2])]);
+  const parsed = parseCssColor(color);
+  if (!parsed) return null;
+  return toneForLuminances([relativeLuminance(parsed[0], parsed[1], parsed[2])]);
 }
 
-/** An image as a luminance grid.
+/** An image as a luminance grid and a colour grid.
 
     @param {HTMLImageElement} img a loaded image
     @param {number} vw @param {number} vh the viewport it covers
     @param {number} brightness
     @param {string} [fit] `'fit'` for contain, anything else for cover
     @param {string} [baseColor] what shows where a fitted image does not reach
-    @returns {number[]|null} null when the image cannot be read */
+    @returns {{ grid: number[], colors: [number, number, number][] }|null} null when the image cannot be read */
 export function sampleImage(img, vw, vh, brightness, fit = 'fill', baseColor = '#0d1117') {
   try {
     const p = drawPlan(img.naturalWidth, img.naturalHeight, vw, vh, fit);
@@ -228,7 +308,11 @@ export function sampleImage(img, vw, vh, brightness, fit = 'fill', baseColor = '
     const kx = GRID_COLS / vw,
       ky = GRID_ROWS / vh;
     ctx.drawImage(img, p.sx, p.sy, p.sw, p.sh, p.dx * kx, p.dy * ky, p.dw * kx, p.dh * ky);
-    return gridFromPixels(ctx.getImageData(0, 0, GRID_COLS, GRID_ROWS).data, GRID_COLS, GRID_ROWS, brightness);
+    const data = ctx.getImageData(0, 0, GRID_COLS, GRID_ROWS).data;
+    return {
+      grid: gridFromPixels(data, GRID_COLS, GRID_ROWS, brightness),
+      colors: colorsFromPixels(data, GRID_COLS, GRID_ROWS, brightness),
+    };
   } catch {
     return null;
   }
@@ -285,17 +369,336 @@ function labelViewportRect(label, page) {
   return { left: r.left - p.left, top: r.top - p.top, right: r.right - p.left, bottom: r.bottom - p.top };
 }
 
+/** sRGB channel for a grey of relative luminance `lum`. @param {number} lum @returns {number} */
+function greyFor(lum) {
+  const s = lum <= 0.03928 / 12.92 ? lum * 12.92 : 1.055 * lum ** (1 / 2.4) - 0.055;
+  return s * 255;
+}
+
+/** The tone for a patch seen through a layer that maps each channel c to
+    c * gain + offset.
+
+    @param {ArrayLike<number>} lums background luminances
+    @param {number} gain @param {number} offset @returns {'light'|'dark'} */
+export function toneUnderLayer(lums, gain, offset) {
+  return toneForLuminances(
+    Array.from(lums, l => {
+      const c = Math.max(0, Math.min(255, greyFor(l) * gain + offset));
+      return relativeLuminance(c, c, c);
+    }),
+  );
+}
+
+/* Widget inks are measured on a translucent card over the worst wallpaper:
+   dark text on 85% white over black, light text on 85% #1C1C1E over white
+   (ui/test/glass-widget-ink.test.mjs). A Clear card is never worse than that. */
+const CARD_LIMIT = { light: relativeLuminance(62, 62, 64), dark: relativeLuminance(217, 217, 217) };
+const CARD_EXTRA = { light: [28, 28, 30], dark: [255, 255, 255] };
+
+/* A Clear tile's icon is white: 3:1, the WCAG minimum for graphics. */
+const TILE_LIMIT = 1.05 / 3 - 0.05;
+
+/** A colour through CSS `saturate(s)`, clamped as the filter clamps it.
+    @param {number[]} rgb 0-255 @param {number} s @returns {number[]} */
+export function saturated([r, g, b], s) {
+  return [
+    [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s],
+  ].map(([kr, kg, kb]) => Math.max(0, Math.min(255, kr * r + kg * g + kb * b)));
+}
+
+/** Wallpaper colours seen through a material's backdrop saturation and its fill.
+    @param {ArrayLike<number[]>} colors rgb 0-255 @param {number[]} base rgb 0-255 and alpha 0-1
+    @param {number} saturation */
+function colorsThrough(colors, base, saturation) {
+  const a = base[3];
+  return Array.from(colors, c => saturated(c, saturation).map((v, i) => v * (1 - a) + base[i] * a));
+}
+
+/** The least alpha, in 0.01 steps, of `extra` laid over every colour so that
+    each result's luminance passes `ok`. 1 when none does.
+    @param {number[][]} colors rgb 0-255 @param {number[]} extra rgb 0-255
+    @param {(lum: number) => boolean} ok @returns {number} */
+function leastVeil(colors, extra, ok) {
+  const fits = (/** @type {number} */ alpha) =>
+    colors.every(c => {
+      const [r, g, b] = c.map((v, i) => v * (1 - alpha) + extra[i] * alpha);
+      return ok(relativeLuminance(r, g, b));
+    });
+  let k = 0;
+  while (k < 1 && !fits(k)) k = Math.min(1, Math.round((k + 0.01) * 100) / 100);
+  return k;
+}
+
+/** A Clear mode card's veil for text of `tone`: its own material plus the least
+    extra veil that keeps every patch of wallpaper under it inside the range the
+    widget inks are measured for.
+
+    @param {ArrayLike<number[]>} colors wallpaper colours under the card, rgb 0-255
+    @param {number[]} base the material, rgb 0-255 and alpha 0-1
+    @param {'light'|'dark'} tone the text tone
+    @param {number} [saturation] the card's backdrop saturate()
+    @returns {string} */
+export function clearCardVeil(colors, base, tone, saturation = 1) {
+  const seen = colorsThrough(colors, base, saturation);
+  const alpha =
+    tone === 'dark'
+      ? leastVeil(seen, CARD_EXTRA.dark, l => l >= CARD_LIMIT.dark)
+      : leastVeil(seen, CARD_EXTRA.light, l => l <= CARD_LIMIT.light);
+  const ba = base[3];
+  const a = 1 - (1 - ba) * (1 - alpha);
+  const rgb = base.slice(0, 3).map((c, i) => Math.round((c * ba * (1 - alpha) + CARD_EXTRA[tone][i] * alpha) / a));
+  return `rgb(${rgb.join(' ')} / ${a.toFixed(3)})`;
+}
+
+/** The shade a Clear tile lays over its glass: the least dark veil that keeps
+    its white icon at 3:1 over every patch of wallpaper under it.
+
+    @param {ArrayLike<number[]>} colors wallpaper colours under the tile, rgb 0-255
+    @param {number[]} base the tile's glass, rgb 0-255 and alpha 0-1
+    @param {number} [saturation] the tile's backdrop saturate()
+    @returns {number} the shade's alpha, 0 when the glass alone is enough */
+export function clearTileShade(colors, base, saturation = 1) {
+  return leastVeil(colorsThrough(colors, base, saturation), CARD_EXTRA.light, l => l <= TILE_LIMIT);
+}
+
+/** One colour, as a uniform luminance grid. @param {string} color @returns {number[]|null} */
+export function solidGrid(color) {
+  const parsed = parseCssColor(color);
+  if (!parsed) return null;
+  return new Array(GRID_COLS * GRID_ROWS).fill(relativeLuminance(parsed[0], parsed[1], parsed[2]));
+}
+
+/** One colour, as a uniform colour grid. @param {string} color @returns {[number, number, number][]|null} */
+export function solidColors(color) {
+  const parsed = parseCssColor(color);
+  if (!parsed) return null;
+  return new Array(GRID_COLS * GRID_ROWS).fill(parsed);
+}
+
+/** @typedef {{grid: number[]|null, colors?: [number, number, number][]|null, tone: 'light'|'dark'|null}} Backdrop */
+
+/** @type {Backdrop} */
+let lastBg = { grid: null, tone: null };
+
+/** The amount of a computed backdrop-filter's saturate(), 1 when it has none.
+    @param {Element} el @returns {number} */
+function backdropSaturation(el) {
+  const m = /saturate\(([\d.]+)(%?)\)/.exec(getComputedStyle(el).backdropFilter || '');
+  return m ? Number(m[1]) / (m[2] ? 100 : 1) : 1;
+}
+
+/** @param {string} c a computed colour @returns {[number, number, number, number]|null} */
+function rgbaOfComputed(c) {
+  const n = (c.match(/[\d.]+/g) ?? []).map(Number);
+  if (n.length < 3) return null;
+  return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1];
+}
+
+/** gain and offset of a backdrop brightness under a colour layer. No colour is no layer.
+    @param {number} brightness @param {string} colour @returns {[number, number]} */
+function layerMap(brightness, colour) {
+  const [r, g, b, a] = rgbaOfComputed(colour) ?? [0, 0, 0, 0];
+  const grey = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [brightness * (1 - a), grey * a];
+}
+
+/** @type {Map<string, number|null>} */
+const imageLums = new Map();
+/** Average luminance of a decoded same-origin picture, or null.
+    @param {HTMLImageElement} img */
+function imageLum(img) {
+  const key = img.currentSrc || img.src;
+  if (imageLums.has(key)) return /** @type {number|null} */ (imageLums.get(key));
+  let lum = null;
+  try {
+    if (img.complete && img.naturalWidth) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 8;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, 8, 8);
+        const d = ctx.getImageData(0, 0, 8, 8).data;
+        let sum = 0,
+          w = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const a = d[i + 3] / 255;
+          sum += relativeLuminance(d[i], d[i + 1], d[i + 2]) * a;
+          w += a;
+        }
+        lum = w > 0 ? sum / w : null;
+      }
+    }
+  } catch {
+    lum = null;
+  }
+  imageLums.set(key, lum);
+  return lum;
+}
+
+/** Luminance of an opaque thing on the home screen, or null when unknown.
+    @param {Element} el */
+function elementLum(el) {
+  const plate = el.matches('.plate') ? el : el.querySelector('.plate');
+  const card = el.matches('.mob-widget-card') ? el : null;
+  const fill = rgbaOfComputed(getComputedStyle(card ?? plate ?? el).backgroundColor);
+  let lum = fill && fill[3] >= 0.5 ? relativeLuminance(fill[0], fill[1], fill[2]) : null;
+  const img = /** @type {HTMLImageElement|null} */ (card ? null : el.querySelector('img'));
+  const il = img ? imageLum(img) : null;
+  if (il !== null) {
+    const share = Math.min(
+      1,
+      (img?.offsetWidth ?? 0) ** 2 / Math.max(1, (plate ?? el).getBoundingClientRect().width ** 2),
+    );
+    lum = lum === null ? il : lum * (1 - share) + il * share;
+  }
+  return lum;
+}
+
+/** Background luminances behind a rect: the wallpaper grid, with the home
+    screen's cards and icons laid over it.
+    @param {{left:number, top:number, right:number, bottom:number}} rect
+    @param {number} reach how far a blur spreads each thing, CSS px */
+function backdropLums(rect, reach) {
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
+  const cells = cellsForRect(rect, vw, vh, GRID_COLS, GRID_ROWS);
+  const lums = cells.map(i => (lastBg.grid ? lastBg.grid[i] : lastBg.tone === 'dark' ? 1 : 0));
+  const cw = vw / GRID_COLS,
+    ch = vh / GRID_ROWS;
+  for (const el of document.querySelectorAll(
+    '.mob-widget-card:not([data-card="translucent"]), .dyn-mob-icon, .dyn-mob-btn',
+  )) {
+    if (el.closest(SCRIM)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right < 0 || r.left > vw || r.bottom < 0 || r.top > vh || !r.width) continue;
+    const lum = elementLum(el);
+    if (lum === null) continue;
+    cells.forEach(i => {
+      const cx = (i % GRID_COLS) * cw,
+        cy = Math.floor(i / GRID_COLS) * ch;
+      if (cx + cw > r.left - reach && cx < r.right + reach && cy + ch > r.top - reach && cy < r.bottom + reach)
+        lums.push(lum);
+    });
+  }
+  return lums;
+}
+
+/** Tones a phone folder's title and app names for its scrim and panel.
+    @param {Element} ov the open folder overlay */
+export function applyFolderTones(ov) {
+  const st = getComputedStyle(document.body);
+  const num = (/** @type {string} */ name, fallback = 1) => Number.parseFloat(st.getPropertyValue(name)) || fallback;
+  const [g1, o1] = layerMap(num('--folder-dim'), st.getPropertyValue('--folder-scrim-mobile'));
+  const [g2, o2] = layerMap(num('--folder-panel-lift'), st.getPropertyValue('--folder-panel-mobile'));
+  const reach = Number.parseFloat(st.getPropertyValue('--folder-blur')) || 0;
+  const toned = !reduceTransparency() && Boolean(lastBg.grid || lastBg.tone);
+  for (const el of ov.querySelectorAll('.folder-title-mobile, .dyn-fold-inner-label')) {
+    if (!toned) {
+      el.removeAttribute('data-tone');
+      continue;
+    }
+    const panel = el.classList.contains('dyn-fold-inner-label');
+    const gain = panel ? g2 * g1 : g1;
+    const offset = panel ? g2 * o1 + o2 : o1;
+    el.setAttribute('data-tone', toneUnderLayer(backdropLums(el.getBoundingClientRect(), reach), gain, offset));
+  }
+}
+
+const reduceTransparency = () => document.documentElement.dataset.transparency === 'reduce';
+
+/** The search pill's tone: the wallpaper seen through its veil.
+    @param {HTMLElement} pill @param {number[]} grid @param {number} vw @param {number} vh */
+function pillTone(pill, grid, vw, vh) {
+  const [gain, offset] = layerMap(1, getComputedStyle(pill).getPropertyValue('--glass-pill-veil'));
+  const cells = cellsForRect(labelViewportRect(pill, null), vw, vh, GRID_COLS, GRID_ROWS);
+  return toneUnderLayer(
+    cells.map(i => grid[i]),
+    gain,
+    offset,
+  );
+}
+
+/** The page colour as a colour grid, for a background with no sampled wallpaper. */
+function solidBackdrop() {
+  const st = getComputedStyle(document.documentElement);
+  return solidColors(st.getPropertyValue('--bg-base').trim());
+}
+
+const CLEAR_CARDS = 'html[data-clear] :is(.widget, .mob-widget-card)[data-clears]';
+
+/** Gives each Clear mode card its veil and the text tone of the page theme:
+    dark text in light, light text in dark. Tells its widget.
+    @param {[number, number, number][]|null} grid colours @param {ParentNode} root */
+function applyCardTones(grid, root) {
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
+  const fallback = solidBackdrop();
+  const tone = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  for (const node of root.querySelectorAll(CLEAR_CARDS)) {
+    const card = /** @type {HTMLElement} */ (node);
+    const colors = grid ?? fallback;
+    if (!colors) continue;
+    const cells = cellsForRect(labelViewportRect(card, card.closest('.page')), vw, vh, GRID_COLS, GRID_ROWS);
+    const base = rgbaOfComputed(getComputedStyle(card).getPropertyValue('--clear-glass')) ?? [0, 0, 0, 0];
+    const veil = clearCardVeil(
+      cells.map(i => colors[i]),
+      base,
+      tone,
+      backdropSaturation(card),
+    );
+    card.style.setProperty('--clear-veil', veil);
+    if (card.dataset.tone === tone) continue;
+    card.dataset.tone = tone;
+    try {
+      /** @type {any} */ (card.querySelector('iframe')?.contentWindow)?.__applyHostTheme?.();
+    } catch {
+      /* A cross-origin page keeps its own theme. */
+    }
+  }
+}
+
+const CLEAR_TILES = 'html[data-clear]:not([data-transparency="reduce"]) .plate-clear';
+
+/** Gives each Clear mode tile the shade its icon needs.
+    @param {[number, number, number][]|null} grid colours @param {ParentNode} root */
+function applyTileShades(grid, root) {
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
+  const colors = grid ?? solidBackdrop();
+  for (const node of root.querySelectorAll(CLEAR_TILES)) {
+    const tile = /** @type {HTMLElement} */ (node);
+    if (!colors || tile.closest(SCRIM)) {
+      tile.style.removeProperty('--tile-shade');
+      continue;
+    }
+    const cells = cellsForRect(labelViewportRect(tile, tile.closest('.page')), vw, vh, GRID_COLS, GRID_ROWS);
+    const base = rgbaOfComputed(getComputedStyle(tile).backgroundColor) ?? [0, 0, 0, 0];
+    const k = clearTileShade(
+      cells.map(i => colors[i]),
+      base,
+      backdropSaturation(tile),
+    );
+    if (k) tile.style.setProperty('--tile-shade', `rgb(${CARD_EXTRA.light.join(' ')} / ${k})`);
+    else tile.style.removeProperty('--tile-shade');
+  }
+}
+
 /** Tones every label against the current background.
 
-    @param {{grid: number[]|null, tone: 'light'|'dark'|null}} bg a sampled
-      wallpaper, or one tone for a solid colour
+    @param {Backdrop} bg a sampled wallpaper, or one tone for a solid colour
     @param {Document|HTMLElement} [root] @returns {void} */
 export function applyLabelTones(bg, root = document) {
+  lastBg = bg;
+  for (const ov of root.querySelectorAll('.folder-overlay-mobile[open]')) applyFolderTones(ov);
   const vw = window.innerWidth,
     vh = window.innerHeight;
   for (const label of root.querySelectorAll(LABEL_SELECTOR)) {
     if (label.closest(SCRIM)) {
       label.removeAttribute('data-tone');
+    } else if (bg.grid && label.id === 'mob-search-pill' && !reduceTransparency()) {
+      label.setAttribute('data-tone', pillTone(/** @type {HTMLElement} */ (label), bg.grid, vw, vh));
     } else if (bg.grid) {
       const page = label.closest('.page');
       label.setAttribute(
@@ -308,4 +711,6 @@ export function applyLabelTones(bg, root = document) {
       label.removeAttribute('data-tone');
     }
   }
+  applyCardTones(bg.colors ?? null, root);
+  applyTileShades(bg.colors ?? null, root);
 }

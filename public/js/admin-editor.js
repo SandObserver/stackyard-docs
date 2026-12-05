@@ -4,10 +4,10 @@ import {
   buildSettingsTileForm,
   captureActLabels,
   serializeKvRows,
-} from '/js/admin-app-form.js?v=fdb35a18';
-import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=2503f403';
+} from '/js/admin-app-form.js?v=22396363';
+import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=58048d1b';
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { scrollSettingsTop } from '/js/admin-nav.js?v=c43548e2';
+import { scrollSettingsTop } from '/js/admin-nav.js?v=7c8f47bb';
 import {
   applyEdit,
   buildAppItem,
@@ -17,7 +17,7 @@ import {
   POLL_MIN,
   removeItem,
   snapshotItems,
-} from '/js/admin-save-logic.js?v=1e1d8599';
+} from '/js/admin-save-logic.js?v=e00f09ea';
 import {
   busyPress,
   clearFieldErrors,
@@ -29,18 +29,18 @@ import {
   showFieldError,
   swapContent,
   toast,
-} from '/js/admin-shared.js?v=3f6bd8c1';
+} from '/js/admin-shared.js?v=298cea30';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { buildWidgetForm } from '/js/admin-widget-form.js?v=6200c958';
-import { BADGE_DEFAULT } from '/js/badge-logic.js?v=7a1f7e8e';
+import { buildWidgetForm } from '/js/admin-widget-form.js?v=e709177a';
+import { BADGE_DEFAULT } from '/js/badge-logic.js?v=89dda50d';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { animateIcon } from '/js/icon-motion.js?v=1b661278';
-import { iconSvg } from '/js/icon-set.js?v=da154c4a';
-import { clampName } from '/js/limits.js?v=bc10e843';
-import { confirmText, openModal as openDialog } from '/js/modal.js?v=93d3e755';
-import { clr, el, focusFirst, initial, inp, isolate, q, qa, setUserText } from '/js/utils.js?v=457d9918';
+import { animateIcon } from '/js/icon-motion.js?v=7ffc8d74';
+import { iconSvg } from '/js/icon-set.js?v=6f7482eb';
+import { clampName } from '/js/limits.js?v=ec76ba0c';
+import { confirmText, openModal as openDialog } from '/js/modal.js?v=21abd5a3';
+import { el, focusFirst, initial, inp, isolate, paintSolidTile, q, qa, setUserText } from '/js/utils.js?v=c0f05de0';
 
 /** @typedef {{ saveOrRevert: (before: any[], done?: string|false) => Promise<boolean> }} EditorPage */
 
@@ -49,11 +49,94 @@ let _page = { saveOrRevert: async () => false };
 
 let _keyboardPress = false;
 
+/** @type {string|null} */
+let _baseline = null;
+
+/** Everything the open form would save. Reads only; never marks a field. */
+function formSnapshot() {
+  const body = el('ev-body');
+  const auto = state.ctype === 'widget' ? state._autoForm : null;
+  const controls = qa('input,select,textarea', body)
+    .filter(n => !auto?.root.contains(n))
+    .map(n => {
+      const c = /** @type {HTMLInputElement} */ (n);
+      return c.type === 'checkbox' || c.type === 'radio' ? c.checked : c.value;
+    });
+  return JSON.stringify([
+    controls,
+    state.ctype,
+    state.siurl,
+    state.scol,
+    state.spaths,
+    state.slabels,
+    state._wtype,
+    state._wsize,
+    state._wlabel,
+    state._iframeOpts,
+    state._customUrl,
+    auto ? auto.getValues() : null,
+    state.ctype === 'folder' ? (state._folderApps?.getValue() ?? null) : null,
+    state.ctype === 'app' ? (state._pveGuest?.getValue() ?? null) : null,
+  ]);
+}
+
+export function editorDirty() {
+  return _baseline != null && !el('dash-edit-view').classList.contains('d-none') && formSnapshot() !== _baseline;
+}
+
+const EDITOR_STEP = 'sy-editor';
+const editorStep = () => history.state?.[EDITOR_STEP] === true;
+let _asking = false;
+let _droppingStep = false;
+
+/** @returns {Promise<boolean>} true once the editor may close */
+async function mayLeave() {
+  if (!editorDirty()) return true;
+  _asking = true;
+  try {
+    return await confirmText({
+      title: t('confirm.discardTitle'),
+      confirmLabel: t('confirm.discard'),
+      cancelLabel: t('confirm.keepEditing'),
+      destructive: true,
+      irreversible: true,
+    });
+  } finally {
+    _asking = false;
+  }
+}
+
+async function leaveEditor() {
+  if (_asking || !(await mayLeave())) return;
+  closeEditor();
+}
+
+function onHistoryBack() {
+  if (_droppingStep) {
+    _droppingStep = false;
+    return;
+  }
+  if (el('dash-edit-view').classList.contains('d-none')) return;
+  history.pushState({ [EDITOR_STEP]: true }, '');
+  if (_asking) return;
+  mayLeave().then(leave => {
+    if (leave) closeEditor();
+  });
+}
+
+function dropEditorStep() {
+  if (!editorStep()) return;
+  _droppingStep = true;
+  history.back();
+}
+
 /** Track whether the last click came from a keyboard. The listener runs in
     the capture phase, before the click handler that opens the editor.
     @param {EditorPage} page */
 export function initEditor(page) {
   _page = page;
+  if (editorStep()) history.replaceState(null, '');
+  addEventListener('popstate', onHistoryBack);
   document.addEventListener(
     'click',
     e => {
@@ -61,6 +144,16 @@ export function initEditor(page) {
     },
     true,
   );
+}
+
+/** On a phone the title sits below the edit view's header, which stays pinned
+    while the title scrolls away. @param {boolean} mobile */
+export function placeEditTitle(mobile) {
+  const hdr = q('#dash-edit-view > .sec-hdr');
+  const title = el('ev-title');
+  if (!hdr || !title) return;
+  if (mobile) hdr.after(title);
+  else hdr.querySelector('.sec-hdr-actions')?.before(title);
 }
 
 /** Wire the list header's Add and Reorder buttons. */
@@ -152,6 +245,7 @@ function renderEditBody(focusKind) {
     const tile = focusKind ? q(`.tile-opt[data-ctype="${focusKind}"] input`, body) : null;
     focusFirst(tile, ...qa('input,select,textarea,button', body));
   }, 50);
+  _baseline = formSnapshot();
 }
 
 /** Open the editor for an item, or for a new one when `id` is null.
@@ -226,7 +320,7 @@ export function openEditor(id) {
     saveBtn.onclick = busyPress(saveBtn, () => saveItem(item));
   }
   const backBtn = el('ev-back');
-  if (backBtn) backBtn.onclick = () => closeEditor();
+  if (backBtn) backBtn.onclick = () => leaveEditor();
 
   state._evItem = item;
   state._evIsEdit = isEdit;
@@ -234,6 +328,7 @@ export function openEditor(id) {
   renderEditBody();
 
   showEditView();
+  if (!editorStep()) history.pushState({ [EDITOR_STEP]: true }, '');
 }
 
 /** @param {any} item the item the editor was opened on */
@@ -246,6 +341,7 @@ async function deleteItem(item) {
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel'),
     destructive: true,
+    irreversible: true,
   });
   if (!ok) return;
   const before = snapshotItems(state.items);
@@ -255,11 +351,16 @@ async function deleteItem(item) {
     return;
   }
   const session = state._evSession;
-  if ((await _page.saveOrRevert(before, t('toast.deleted'))) && session === state._evSession) showListView();
+  if ((await _page.saveOrRevert(before, t('toast.deleted'))) && session === state._evSession) {
+    dropEditorStep();
+    showListView();
+  }
 }
 
 /** @param {string|null} [focusId] the item whose row takes focus */
 function closeEditor(focusId = state.eid) {
+  _baseline = null;
+  dropEditorStep();
   showListView(focusId);
   state.eid = null;
   state._wtype = 'custom';
@@ -307,7 +408,7 @@ export function openFolderPicker(folderId) {
     });
     const ri = document.createElement('span');
     ri.className = 'fp-ic';
-    ri.style.background = clr(app.color);
+    paintSolidTile(ri, app.color);
     paintIcon(ri, app.iconUrl, initial(app.label));
     const nm = document.createElement('span');
     nm.className = 'fp-nm';

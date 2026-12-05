@@ -6,7 +6,7 @@ import {
   restoresSettings,
   revertingSaves,
   snapshotItems,
-} from '/js/admin-save-logic.js?v=1e1d8599';
+} from '/js/admin-save-logic.js?v=e00f09ea';
 import {
   apiGet,
   apiPost,
@@ -14,13 +14,14 @@ import {
   errorAction,
   errorText,
   failedSave,
+  missingText,
   ShownError,
   toast,
   withheldText,
-} from '/js/admin-shared.js?v=3f6bd8c1';
+} from '/js/admin-shared.js?v=298cea30';
 import { state } from '/js/admin-state.js?v=064b9b85';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { isolate } from '/js/utils.js?v=457d9918';
+import { isolate } from '/js/utils.js?v=c0f05de0';
 
 /** @param {unknown} url @returns {Promise<boolean>} whether `url` names an uploaded wallpaper the server answers 404 for */
 async function wallpaperMissing(url) {
@@ -152,7 +153,11 @@ export function createListWrites({ render, saveButton }) {
       serverItems = JSON.stringify(r.items);
       savedItems = serverItems;
       saveOrRestore.landed(JSON.parse(savedItems));
-      const notice = [withheldText(r), restoresSettings(file, live) ? t('toast.reloadToFinishRestore') : '']
+      const notice = [
+        withheldText(r),
+        missingText(r),
+        restoresSettings(file, live) ? t('toast.reloadToFinishRestore') : '',
+      ]
         .filter(Boolean)
         .join(' ');
       if (notice) toast(notice, 'warn');

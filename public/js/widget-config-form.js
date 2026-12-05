@@ -13,9 +13,9 @@ import {
   REQ_MARKS_CHANGED,
   reveal,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=3f6bd8c1';
-import { createListbox } from '/js/listbox.js?v=bd1d196c';
-import { renderColorControl } from '/js/admin-color-control.js?v=983f3bc2';
+} from '/js/admin-shared.js?v=298cea30';
+import { createListbox } from '/js/listbox.js?v=6d9d8249';
+import { renderColorControl } from '/js/admin-color-control.js?v=600f37b1';
 import {
   seedCarried,
   applyOptionSet,
@@ -25,11 +25,11 @@ import {
   isPlainField,
 } from '/js/admin-logic.js?v=81fd47cf';
 import { optionsErrorAdvice, TONE } from '/js/admin-error.js?v=98a82d49';
-import { qi } from '/js/utils.js?v=457d9918';
+import { qi } from '/js/utils.js?v=c0f05de0';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { SAVED_ROW } from '/js/saved-row.js?v=44039df6';
-import { visibleFieldFlags } from '/js/widget-types.js?v=66b4b73d';
-import { slideBlock } from '/js/modal.js?v=93d3e755';
+import { visibleFieldFlags } from '/js/widget-types.js?v=6bbfef06';
+import { slideBlock } from '/js/modal.js?v=21abd5a3';
 
 /* A counter, not randomness. Six base-36 characters collide plausibly over a
    long session, and an id that changes per run cannot be asserted on. */
@@ -64,6 +64,7 @@ function _ieRow(field, value, inputType) {
     html`<span class="rl">${field.label}${_tag(field)}</span><span class="rv${has ? '' : ' is-ph'}">${has ? value : ph}</span><input class="row-inp d-none" type="${inputType}" autocomplete="off"${_ariaRequired(!field.optional)} value="${has ? value : field.default != null ? field.default : ''}"><button class="pe" type="button" aria-label="${t('common.editNamed', { name: field.label })}">${raw(PE_SVG)}</button>`,
   );
   const inp = qi('.row-inp', row);
+  if (inputType === 'number') inp.setAttribute('inputmode', 'decimal');
   wireInlineEdit(row, inp, {
     type: inputType,
     placeholder: ph,
@@ -98,7 +99,7 @@ function _secret(field, isSet, typed) {
   const carried = typeof typed === 'string' && typed.trim() !== '';
   setHtml(
     row,
-    html`<span class="rl">${field.label}${_tag(field)}</span><span class="rv is-ph">${carried ? t('widgetCfg.newValueSet') : display}</span><input class="row-inp d-none" type="password" autocomplete="new-password"${_ariaRequired(!field.optional && !isSet)}><button class="pe" type="button" aria-label="${t('common.editNamed', { name: field.label })}">${raw(PE_SVG)}</button>`,
+    html`<span class="rl">${field.label}${_tag(field)}</span><span class="rv is-ph">${carried ? t('widgetCfg.newValueSet') : display}</span><input class="row-inp d-none" type="password" data-1p-ignore data-lpignore="true" autocomplete="new-password"${_ariaRequired(!field.optional && !isSet)}><button class="pe" type="button" aria-label="${t('common.editNamed', { name: field.label })}">${raw(PE_SVG)}</button>`,
   );
   const inp = qi('.row-inp', row);
   if (carried) inp.value = typed;
@@ -354,9 +355,16 @@ function _pills(field, value) {
   /* A segmented control cannot shrink: its labels do not wrap, so it can be
      wider than the screen. When it does not fit it becomes the picker. */
   const label = row.querySelector('.rl');
+  const fullWidth = el => {
+    const flex = el.style.flex;
+    el.style.flex = '0 0 max-content';
+    const w = el.getBoundingClientRect().width;
+    el.style.flex = flex;
+    return w;
+  };
   const fits = () => {
-    const room = row.clientWidth - label.getBoundingClientRect().width - 24;
-    return room <= 0 || group.scrollWidth <= room;
+    if (!row.clientWidth) return true;
+    return group.scrollWidth <= row.clientWidth - fullWidth(label) - 24;
   };
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {

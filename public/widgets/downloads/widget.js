@@ -1,7 +1,7 @@
 import {
   poll, getConfig, loadStrings, wt, wtCount, formatNumber, formatList, localiseDigits, formatByteRate, formatDuration, linkTo, errorState, readingTime, fitText, placeholder, readerHourCycle,
-} from '/js/widget-toolbox.js?v=0e14d130';
-import { ensureSprite } from '/js/icon-set.js?v=da154c4a';
+} from '/js/widget-toolbox.js?v=dce9144f';
+import { ensureSprite } from '/js/icon-set.js?v=6f7482eb';
 import { variations, finishedToday, hoursMinutes, leftover, lidOpen, finishParts } from './belt-logic.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -73,7 +73,7 @@ function duration(seconds, unitDisplay) {
   return formatDuration(h * 60 + m, unitDisplay, iso);
 }
 const speed = bps => iso(formatByteRate(bps, { min: 'kilobyte' }));
-const percent = p => iso(formatNumber(p, { style: 'percent', maximumFractionDigits: 0 }));
+const percent = p => iso(formatNumber(p, { style: 'percent', maximumFractionDigits: 0, roundingMode: 'trunc' }));
 const LANG = new URLSearchParams(location.search).get('lang') || 'en';
 const HOUR_CYCLE = readerHourCycle(navigator.language);
 function clockParts(ms) {

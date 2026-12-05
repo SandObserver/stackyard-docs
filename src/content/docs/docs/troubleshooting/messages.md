@@ -79,11 +79,11 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Guest stopped` | Docker and Proxmox | The Proxmox virtual machine or container is not running. |
 | `No data from Proxmox` | Docker and Proxmox | Proxmox lists the guest but has no current status for it. Its node is usually offline or has just started. |
 | `Proxmox refused the token. Check the token ID and secret.` | Docker and Proxmox | The token ID or secret is wrong. |
-| `Enter the Proxmox address, token ID and secret under Health Checks in General.` | Docker and Proxmox | An app has a Proxmox check, but no Proxmox connection is set. |
+| `Enter the Proxmox address, token ID and secret under Connections in General.` | Docker and Proxmox | An app has a Proxmox check, but no Proxmox connection is set. |
 | `The socket proxy refused the request.` | Docker and Proxmox | The socket proxy answered with 401 or 403, with and without an API version in the path. For **Import from Docker Labels**, the proxy needs read access to containers. |
 | `Something answered there, but it is not a Docker socket proxy.` | Docker and Proxmox | The address answered, but not with a Docker API version or a container list. |
 | `The socket proxy answered with an error (HTTP <status>).` | Docker and Proxmox | The socket proxy answered the container list with an HTTP error other than 401 or 403. |
-| `Turn on Health Checks in General and enter the Docker Socket URL.` | Docker and Proxmox | **Import from Docker Labels** has no socket proxy address to read from. |
+| `Enter the Docker Socket URL under Connections in General.` | Docker and Proxmox | **Import from Docker Labels** has no socket proxy address to read from. |
 | `Docker lists too many containers to import at once.` | Docker and Proxmox | The container list is larger than 16 MB, or holds more than 5,000 entries. |
 | `Some items in the folder <id> are not in the file.` | Import and export | A folder in the imported config lists apps that are not in the same file. Usually a hand-edited or partly merged export. |
 | `Stackyard cannot read the list of items in the folder <id>.` | Import and export | A folder in the imported config lists its contents as something other than a list of item ids. Nothing was saved. |

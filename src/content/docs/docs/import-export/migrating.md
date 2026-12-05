@@ -34,7 +34,7 @@ A file with more than 5,000 entries, or with YAML merge keys (`<<`) that expand 
 
 ## From Docker labels
 
-**Import from Docker Labels** reads every container, stopped ones included. It needs **Health Checks** on and a **Docker Socket URL** with read access to containers, such as `CONTAINERS=1` on docker-socket-proxy.
+**Import from Docker Labels** reads every container, stopped ones included. It needs a **Docker Socket URL** with read access to containers, such as `CONTAINERS=1` on docker-socket-proxy.
 
 - A container needs `homepage.name` and `homepage.group`. The group becomes a folder.
 - Apps sort by `homepage.weight`, then name. Folders sort by name.

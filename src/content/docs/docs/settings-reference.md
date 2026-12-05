@@ -17,24 +17,22 @@ At the top, before any group:
 
 | Setting | What it does |
 | --- | --- |
-| Host IP | Your server's own IP address. The editor can then test badges, ping health checks and widgets on that IP, which the SSRF guard would otherwise block. See [Security](/docs/security/). |
-
-### Language
-
-| Setting | What it does |
-| --- | --- |
 | Language | The interface language. English, Persian, Simplified Chinese, Spanish, German or French. Persian flips the whole layout to right to left. See [Wallpaper and themes](/docs/customization/#language). |
 
 ### Monitoring
 
 | Setting | What it does |
 | --- | --- |
-| Logging Level | How much detail goes to the container log. Errors shows warnings and errors. Security events are always logged. See [Support](/docs/support/#reading-the-logs). |
-| Health Checks | Turns on the health badge for every app with a check. On by default. Off hides the settings below. See [Health check](/docs/badges/#health-check). |
-| Hide Healthy Badge | Shows the health dot only when something is wrong. |
-| Docker Socket URL | Where your Docker socket proxy is. Needed for Container checks only. Never the Docker socket itself. |
-| Proxmox Address, Token ID, Secret | The Proxmox VE server for Proxmox checks, for example `https://pve.local:8006`. The token needs the PVEAuditor role. The secret stays on the server. |
-| Allow Self-Signed Certificate | Proxmox only. Turn on for the certificate Proxmox installs by default. |
+| Health Checks | Turns on the health badge for every app with a check. On by default. Off hides **Show Healthy Badge**. See [Health check](/docs/badges/#health-check). |
+| Show Healthy Badge | Shows a green dot on apps that are up. Off by default, so the health badge shows only when something is wrong. |
+
+### Connections
+
+| Setting | What it does |
+| --- | --- |
+| Host IP | Your server's own IP address. The editor can then test badges, ping health checks and widgets on that IP, which the SSRF guard would otherwise block. See [Security](/docs/security/). |
+| Docker Socket | Opens its own screen. **Docker Socket URL** is where your Docker socket proxy is, never the Docker socket itself. Container checks and **Import from Docker Labels** use it. **Test** checks the address before you save. |
+| Proxmox | Opens its own screen. **Proxmox Address**, **Token ID** and **Secret** connect the Proxmox VE server for Proxmox checks, for example `https://pve.local:8006`. The token needs the PVEAuditor role. The secret stays on the server. **Allow Self-Signed Certificate** accepts the certificate Proxmox installs by default. **Test** reports how many guests the token can see. |
 
 If every app suddenly shows as unhealthy, the socket proxy address is the usual cause. See [Troubleshooting](/docs/troubleshooting/docker/#every-app-with-a-container-shows-as-unhealthy-at-once).
 
@@ -55,6 +53,12 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 | Import / Export | Downloads your whole config as one file, or restores it. See [Backup and restore](/docs/import-export/backup-and-restore/). |
 | Import from Another Dashboard | Reads gethomepage and Dashy files. Apps and folders are added. See [Import](/docs/import-export/migrating/). |
 | Import from Docker Labels | Reads gethomepage labels on your containers through the **Docker Socket URL**. Apps and folders are added. See [From Docker labels](/docs/import-export/migrating/#from-docker-labels). |
+
+### Diagnostics
+
+| Setting | What it does |
+| --- | --- |
+| Logging Level | How much detail goes to the container log. Errors shows warnings and errors. Security events are always logged. See [Support](/docs/support/#reading-the-logs). |
 
 ## Appearance
 

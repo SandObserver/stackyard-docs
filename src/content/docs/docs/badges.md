@@ -17,7 +17,7 @@ Shows whether the service is up.
 
 - **Ping** reads the HTTP status of a URL. A link-local address (`169.254.0.0/16`, `fe80::/10`) is never pinged, by address or by a name that resolves to one. That range holds the cloud metadata service.
 - **Container** reads the container state from Docker. It needs a socket proxy such as [docker-socket-proxy](https://github.com/tecnativa/docker-socket-proxy) and its address in **Docker Socket URL** in **General**, or in `SOCKET_PROXY_URL`. A proxy that allows only versioned API paths, such as `/v1.47/containers/json`, works too. Never mount the Docker socket into Stackyard.
-- **Proxmox** reads whether a Proxmox VE virtual machine or container is running. Pick it from the Guest list. It needs the Proxmox connection in **General**.
+- **Proxmox** reads whether a Proxmox VE virtual machine or container is running. Pick it from the Guest list. It needs the **Proxmox** connection under **Connections** in **General**.
 
 Every check type needs **Health Checks** on in **General**.
 
@@ -26,11 +26,11 @@ Every check type needs **Health Checks** on in **General**.
 1. In Proxmox, open **Datacenter**, **Permissions**, **API Tokens**, and add a token.
 2. Give the role **PVEAuditor** on path `/`. The role is read only.
 3. If **Privilege Separation** is on, give the role to the token itself, not only to its user. Otherwise the token sees no guests.
-4. In Stackyard, enter the address, the token ID (`user@realm!name`) and the secret, then press <span class="sy-btn sy-btn--ghost">Test</span>. It reports how many guests the token can see.
+4. In Stackyard, open **General**, then **Proxmox** under **Connections**. Enter the address, the token ID (`user@realm!name`) and the secret, then press <span class="sy-btn sy-btn--ghost">Test</span>. It reports how many guests the token can see.
 
 One request to Proxmox serves every Proxmox tile.
 
-A problem shows a red `!`. Hover, tap or focus it for the reason. **Hide Healthy Badge** in **General** is on by default, so a healthy service shows no badge. Turn it off to show the green state.
+A problem shows a red `!`. Hover, tap or focus it for the reason. **Show Healthy Badge** in **General** is off by default, so a healthy service shows no badge. Turn it on to show the green state.
 
 ## Fixed label
 
@@ -77,7 +77,7 @@ A tile draws one badge. If an app has a health check, a fixed label and live act
 | 1 | Health problem | The service is down. It hides everything else, so a fault is never masked by a number. |
 | 2 | Live activity | A value has reached its **Show From**. |
 | 3 | Fixed label | Nothing above applies. |
-| 4 | Healthy dot | The service is up and nothing else shows. Hidden by **Hide Healthy Badge**. |
+| 4 | Healthy dot | The service is up and nothing else shows. Shown only with **Show Healthy Badge** on. |
 
 The others stay available in the list that opens on hover or tap.
 

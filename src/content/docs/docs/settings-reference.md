@@ -58,7 +58,7 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 
 | Setting | What it does |
 | --- | --- |
-| Logging Level | How much detail goes to the container log. Errors shows warnings and errors. Security events are always logged. See [Support](/docs/support/#reading-the-logs). |
+| Logging Level | How much detail goes to the container log. Debug, Info, Warnings or Errors. Warnings logs warnings and errors. Errors logs errors only. Security events are always logged. See [Support](/docs/support/#reading-the-logs). |
 
 ## Appearance
 

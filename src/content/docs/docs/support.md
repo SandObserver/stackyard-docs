@@ -64,7 +64,7 @@ A few things that are easy to misread:
 - Warnings appear at both the `warn` and `error` levels. Choosing **Errors** in settings still shows them.
 - The startup banner is not a record. It has no timestamp and no level, and it always prints.
 - Secrets are never logged. A value that could carry one, such as the address of a service that failed a connection test, is reduced to its host.
-- Lines from supervisord and nginx have their own shapes. They are not Stackyard records.
+- Lines from nginx, and the process starter's lines that begin `stackyard:`, have their own shapes. They are not Stackyard records.
 - A value in the environment that Stackyard cannot use is named in a `WRN` line at start, for example `LOG_LEVEL is not debug, info, warn or error`.
 
 The format is logfmt. Anything shipping to Loki or Grafana parses it with `| logfmt` and no custom rules.

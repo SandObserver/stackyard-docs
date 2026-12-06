@@ -27,9 +27,9 @@ Pick the tile color under **Style**.
 | White | A white tile in both display modes. |
 | Auto | Dark in dark mode, white in light mode. |
 | Clear | Clear glass, so the wallpaper reads through, like a folder tile. |
-| Color | One of thirteen system colors, each drawn for the display mode it is shown in, or a color you set. |
+| Color | Red, Green, Blue or Purple, each drawn for the display mode it is shown in, or a color you set. |
 
-**Color** shows the system colors, sliders for hue, saturation and brightness, and a color code. A color set by code or slider is used exactly as given in both modes.
+**Color** shows the four colors and **Custom color**. **Custom color** opens sliders for hue, saturation and brightness, and a color code. A color set by code or slider is used exactly as given in both modes.
 
 An icon that is a white shape can disappear on White, Auto in light mode, or Clear. Pick Dark or Color for those.
 

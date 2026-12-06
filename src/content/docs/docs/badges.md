@@ -36,7 +36,7 @@ A problem shows a red `!`. Hover, tap or focus it for the reason. **Show Healthy
 
 Up to 10 characters of text, in a color you pick.
 
-Badge colors are Accent, Success, Warning, Danger and Info. Each is drawn for the display mode it is shown in. The color wheel opens the system colors and a color code for anything else.
+Badge colors are Danger, Yellow, Info and Gray. Each is drawn for the display mode it is shown in. **Custom color** opens sliders and a color code for anything else.
 
 ## Live activity
 

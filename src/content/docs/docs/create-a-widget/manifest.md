@@ -126,7 +126,7 @@ A `clear` inside a `views` entry overrides the widget-level one for that view. T
 | `number` | An inline-edit row that stores a number. |
 | `secret` | An inline-edit row for a masked value. Shows `Configured` once set. The value stays on the server. Leaving it blank keeps the stored value, unless a field that is not `cosmetic` changed. |
 | `toggle` | An on and off switch, stored as a boolean. |
-| `color` | The swatch and color control used elsewhere in the admin. Saves `#rrggbb`. |
+| `color` | Up to four preset colors and **Custom color**, which opens sliders and a color code. Saves `#rrggbb`. |
 | `select` | A dropdown. `"variant": "pills"` renders a radio group. With `optionsFrom` it adds a Fetch button. |
 | `multiselect` | A checklist dropdown. The value is an array. |
 | `group` | A repeatable set of sub-fields in a nested `fields` array, each entry its own card with Add and Remove. Groups cannot nest. |
@@ -151,6 +151,7 @@ A `clear` inside a `views` entry overrides the widget-level one for that view. T
 | `options` | For a `select`, `multiselect` or `picklist`: an array of `{ "value", "label" }` objects. An option may add a `hint`. A `"pills"` control shows the picked option's `hint` in place of the field `hint`. Any other entry is rejected. |
 | `optionsFrom` | For a `select`: the data endpoint that returns the options at config time. |
 | `variant` | For a `select`: `"pills"` renders a radio group. |
+| `presets` | For a `color`: the preset colors, 1 to 4 different names from `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown` and `gray`. Without it, the presets are red, yellow, green and blue. |
 | `min`, `max` | For a `group`: the fewest and most entries. |
 | `maxBySize` | For a `group`: a cap per size, such as `{ "small": 2, "medium": 5 }`. Extra entries are trimmed on a smaller size. |
 | `countBySize` | For a `group`: a fixed row count per size, such as `{ "small": 1, "medium": 3 }`, with no Add or Remove. |

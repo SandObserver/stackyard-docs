@@ -23,7 +23,7 @@ Increased contrast and reduced motion are honored.
 
 **Glass** sets the glass from **Clear** to **Tinted**. Clear shows more of the wallpaper. Tinted is more solid and adds contrast to text and controls. In Clear, it also sets the glass of app tiles, folders and widget cards. It is stored in this browser and is off while Reduce Transparency is on.
 
-**Reduce Transparency** replaces the glass with solid surfaces and keeps the motion. The system setting of the same name turns it on where the browser reports it. Safari does not report it, so use the switch under **Appearance** on that device.
+**Reduce Transparency** replaces the glass with solid surfaces and keeps the motion. The system setting of the same name turns it on where the browser reports it. Safari does not report it, so use the switch under **Appearance** on that device. The system setting Increase Contrast also makes the surfaces solid.
 
 :::caution
 Browsers only allow **Keep Screen Awake** over HTTPS. On a plain HTTP address the toggle has no effect. See [Troubleshooting](/docs/troubleshooting/).

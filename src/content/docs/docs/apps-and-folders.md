@@ -31,7 +31,7 @@ Pick the tile color under **Style**.
 
 **Color** shows the system colors, sliders for hue, saturation and brightness, and a color code. A color set by code or slider is used exactly as given in both modes.
 
-An icon that is a white shape can disappear on White, Auto in light mode, or Clear. Pick Dark or Color for those.
+An icon that is a white shape can disappear on White, Auto in light mode, or Clear. A black shape can disappear on Dark, or Auto in dark mode. Pick a Style or Color that stands out from the icon. With **Auto**, the editor shows a note under the icon when it is hard to see in either mode.
 
 Drag rows in the Dashboard list to reorder the grid, or use the up and down arrow keys on a focused row. **Reorder** shows Move Up and Move Down buttons on each row. Press **Done** when finished.
 

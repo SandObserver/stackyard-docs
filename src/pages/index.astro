@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { iconSprite } from '../lib/icon-set';
 import { readAppVersion } from '../lib/repo';
 import { SPECULATION_RULES } from '../lib/speculation.mjs';
+import { iconUrl } from '../lib/site-icons';
 
 const version = readAppVersion();
 
@@ -166,7 +167,6 @@ const schema = {
                 src="/widgets/clock/analog.html?id=demo-clock-analog&size=small&lang=en"
                 title="Clock widget"
                 aria-label="Clock widget"
-                loading="lazy"
                 scrolling="no"
                 tabindex="-1"
               ></iframe>
@@ -178,69 +178,68 @@ const schema = {
                 src="/widgets/nowplaying/index.html?id=np-plex&size=small&lang=en"
                 title="Now Playing widget"
                 aria-label="Now Playing widget"
-                loading="lazy"
                 scrolling="no"
                 tabindex="-1"
               ></iframe>
             </div>
 
             <div class="cell">
-              <div class="itile" style="--tc:#3d1854"><img src="/icons/homebridge.svg" alt=""></div>
+              <div class="itile" style="--tc:#3d1854"><img src={iconUrl('homebridge.svg')} alt=""></div>
               <span class="ilabel">Homebridge</span>
             </div>
             <div class="cell">
-              <div class="itile" style="--tc:#123054"><img src="/icons/authelia.svg" alt=""></div>
+              <div class="itile" style="--tc:#123054"><img src={iconUrl('authelia.svg')} alt=""></div>
               <span class="ilabel">Authelia</span>
             </div>
             <div class="cell">
-              <div class="itile" style="--tc:#1c1c1e"><img src="/icons/filebrowser-quantum.svg" alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('filebrowser-quantum.svg')} alt=""></div>
               <span class="ilabel">Filebrowser</span>
             </div>
             <div class="cell">
-              <div class="itile" style="--tc:#1c1c1e"><img src="/icons/w-plex.svg" alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('w-plex.svg')} alt=""></div>
               <span class="ilabel">Plex</span>
             </div>
 
             <div class="cell">
-              <div class="itile" style="--tc:#4e38f5"><img src="/icons/seerr-light.svg" alt="">
+              <div class="itile" style="--tc:#4e38f5"><img src={iconUrl('seerr-light.svg')} alt="">
                 <span class="badge" style="background:#ffcc00;color:#1c1c1e">7</span>
               </div>
               <span class="ilabel">Seerr</span>
             </div>
             <div class="cell">
-              <div class="itile" style="--tc:#cc3737"><img src="/icons/npm.svg" alt=""></div>
+              <div class="itile" style="--tc:#cc3737"><img src={iconUrl('npm.svg')} alt=""></div>
               <span class="ilabel">NPM</span>
             </div>
             <div class="cell">
-              <div class="itile" style="--tc:#348a7a"><img src="/icons/ntfy.svg" alt=""></div>
+              <div class="itile" style="--tc:#348a7a"><img src={iconUrl('ntfy.svg')} alt=""></div>
               <span class="ilabel">Ntfy</span>
             </div>
             <div class="cell">
               <div class="folder">
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/sonarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/radarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/sabnzbd.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/prowlarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/tdarr.webp" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/bazarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/agregarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/profilarr.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/tautulli.svg" alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('sonarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('radarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('sabnzbd.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('prowlarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('tdarr.webp')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('bazarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('agregarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('profilarr.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('tautulli.svg')} alt=""></div>
               </div>
               <span class="ilabel">Media Hub</span>
             </div>
             <div class="cell desk-only">
               <div class="folder">
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/ntfy.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/beszel-light.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/scrutiny-light.svg" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/speedtest-tracker.webp" alt=""></div>
-                <div class="fmini"><img loading="lazy" decoding="async" src="/icons/dozzle.svg" alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('ntfy.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('beszel-light.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('scrutiny-light.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('speedtest-tracker.webp')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('dozzle.svg')} alt=""></div>
               </div>
               <span class="ilabel">Monitoring</span>
             </div>
             <div class="cell desk-only">
-              <div class="itile" style="--tc:#1c1c1e"><img class="itile-sys" src="/icons/settings-toggles.svg" alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img class="itile-sys" src={iconUrl('settings-toggles.svg')} alt=""></div>
               <span class="ilabel">Settings</span>
             </div>
             <div class="wcell wmed phone-only">
@@ -259,10 +258,10 @@ const schema = {
           <div class="pbar phone-only" aria-hidden="true">
             <span class="psearch"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Search</span>
             <div class="pdock">
-              <div class="itile" style="--tc:#96060C"><img src="/icons/pi-hole-light.svg" alt=""></div>
-              <div class="itile" style="--tc:#1c1c1e"><img src="/icons/uptime-kuma.svg" alt=""></div>
-              <div class="itile" style="--tc:#1c1c1e"><img src="/icons/dozzle.svg" alt=""></div>
-              <div class="itile" style="--tc:#1c1c1e"><img class="itile-sys" src="/icons/settings-toggles.svg" alt=""></div>
+              <div class="itile" style="--tc:#96060C"><img src={iconUrl('pi-hole-light.svg')} alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('uptime-kuma.svg')} alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('dozzle.svg')} alt=""></div>
+              <div class="itile" style="--tc:#1c1c1e"><img class="itile-sys" src={iconUrl('settings-toggles.svg')} alt=""></div>
             </div>
           </div>
         </div>
@@ -282,28 +281,28 @@ const schema = {
       <div class="fvis">
         <div class="bdemo">
           <div class="bdemo-item">
-            <div class="banchor" style="--tc:#96060C"><img src="/icons/pi-hole-light.svg" alt=""><span class="badge" style="background:#30D158"></span></div>
+            <div class="banchor" style="--tc:#96060C"><img src={iconUrl('pi-hole-light.svg')} alt=""><span class="badge" style="background:#30D158"></span></div>
             <div class="bmeta">
               <span class="bcap">Health check</span>
               <span class="bsrc">Container health or a ping</span>
             </div>
           </div>
           <div class="bdemo-item">
-            <div class="banchor" style="--tc:#2a2a2e"><img src="/icons/radarr-light.svg" alt=""><span class="badge" style="background:#0091FF">4K</span></div>
+            <div class="banchor" style="--tc:#2a2a2e"><img src={iconUrl('radarr-light.svg')} alt=""><span class="badge" style="background:#0091FF">4K</span></div>
             <div class="bmeta">
               <span class="bcap">Fixed label</span>
               <span class="bsrc">Text you set</span>
             </div>
           </div>
           <div class="bdemo-item">
-            <div class="banchor" style="--tc:#4e38f5"><img src="/icons/seerr-light.svg" alt=""><span class="badge" style="background:#ffcc00;color:#1c1c1e">7</span></div>
+            <div class="banchor" style="--tc:#4e38f5"><img src={iconUrl('seerr-light.svg')} alt=""><span class="badge" style="background:#ffcc00;color:#1c1c1e">7</span></div>
             <div class="bmeta">
               <span class="bcap">Live activity</span>
               <span class="bsrc">A number from the service API</span>
             </div>
           </div>
           <div class="bdemo-item">
-            <div class="banchor" style="--tc:#1c1c1e"><img src="/icons/uptime-kuma.svg" alt=""><span class="badge badge-peek" style="background:#30D158"></span><span class="badge" style="background:#FF4245">2</span></div>
+            <div class="banchor" style="--tc:#1c1c1e"><img src={iconUrl('uptime-kuma.svg')} alt=""><span class="badge badge-peek" style="background:#30D158"></span><span class="badge" style="background:#FF4245">2</span></div>
             <div class="bmeta">
               <span class="bcap">Several values</span>
               <span class="bsrc">One poll, each label named in a list</span>
@@ -344,7 +343,7 @@ const schema = {
           <div class="arows">
             <div class="arow">
               <svg class="ahandle" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="6" r="2" fill="currentColor"/><circle cx="9" cy="12" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/><circle cx="15" cy="18" r="2" fill="currentColor"/></g><g></g></svg>
-              <span class="aicon" style="background:#1c1c1e"><img src="/icons/w-github.svg" alt=""></span>
+              <span class="aicon" style="background:#1c1c1e"><img src={iconUrl('w-github.svg')} alt=""></span>
               <span class="aname">GitHub</span>
               <span class="apills">
                 <span class="apill" style="background:rgba(109,124,255,.20);color:#B7B9FF">Dock</span>
@@ -362,7 +361,7 @@ const schema = {
             </div>
             <div class="arow">
               <svg class="ahandle" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="6" r="2" fill="currentColor"/><circle cx="9" cy="12" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/><circle cx="15" cy="18" r="2" fill="currentColor"/></g><g></g></svg>
-              <span class="aicon" style="background:#2a2a2e"><img src="/icons/radarr.svg" alt=""></span>
+              <span class="aicon" style="background:#2a2a2e"><img src={iconUrl('radarr.svg')} alt=""></span>
               <span class="aname">Radarr</span>
               <span class="apills">
                 <span class="apill" style="background:rgba(0,145,255,.20);color:#79C5FF">Badge</span>
@@ -370,7 +369,7 @@ const schema = {
             </div>
             <div class="arow">
               <svg class="ahandle" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="6" r="2" fill="currentColor"/><circle cx="9" cy="12" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/><circle cx="15" cy="18" r="2" fill="currentColor"/></g><g></g></svg>
-              <span class="aicon" style="background:#4e38f5"><img src="/icons/seerr-light.svg" alt=""></span>
+              <span class="aicon" style="background:#4e38f5"><img src={iconUrl('seerr-light.svg')} alt=""></span>
               <span class="aname">Seerr</span>
               <span class="apills">
                 <span class="apill" style="background:rgba(0,145,255,.20);color:#79C5FF">Badge</span>

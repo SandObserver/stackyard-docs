@@ -39,7 +39,10 @@ Sizes: Small, Medium.
       ['Username', 'Optional.'],
       ['Password', 'Optional. Stored as a secret.'],
     ],
-    notes: ['Glances in Docker reports its own filesystems, not the host ones. Mount the host paths into the Glances container for a disk slot to read them.'],
+    notes: [
+      'Glances in Docker reports its own filesystems, not the host ones. Mount the host paths into the Glances container for a disk slot to read them.',
+      'Glances 5 installed outside Docker listens only on its own machine. To reach it from Stackyard, set `bind_address=0.0.0.0` under `[outputs]` in `glances.conf`, or start it with `-B 0.0.0.0`.',
+    ],
     links: [{ label: 'nicolargo/glances', href: 'https://github.com/nicolargo/glances' }],
   },
   {

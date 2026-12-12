@@ -205,6 +205,8 @@
     "iconVariantDark": "Dark",
     "showInDock": "Show in Dock",
     "dockFull": "Dock full ({max}/{max}). Remove an app first.",
+    "iconFaintLight": "This icon is hard to see on the Auto tile in Light mode.",
+    "iconFaintDark": "This icon is hard to see on the Auto tile in Dark mode.",
     "badge": "Badge",
     "healthCheck": "Health Check",
     "hcTargetRequired": "Fill this in, or turn off Health Check.",
@@ -402,6 +404,7 @@
     "stepExport": "Or replace <code>{file}</code> with a file you saved with Export. An export holds no password. Set one again in Settings straight away.",
     "stepPermissions": "Give the container’s user read and write access to <code>{file}</code> in the data folder.",
     "stepNewer": "Run the newer Stackyard image again. It uses the file as it is.",
+    "stepNewerCopy": "Or, to keep this version, replace <code>{file}</code> with the copy <code>{backup}</code> saved before the update. Changes made after the update are lost.",
     "stepStartOver": "To start again with no settings, delete <code>{file}</code>. First-time setup then runs.",
     "stepCheck": "Choose Check again.",
     "checkAgain": "Check again",
@@ -683,7 +686,6 @@
     "light": "White",
     "auto": "Auto",
     "clear": "Clear",
-    "system": "System",
     "accent": "Accent",
     "success": "Success",
     "warning": "Warning",
@@ -701,6 +703,8 @@
     "purple": "Purple",
     "pink": "Pink",
     "brown": "Brown",
-    "gray": "Gray"
+    "gray": "Gray",
+    "black": "Black",
+    "lightGray": "Light gray"
   }
 }

@@ -1,9 +1,9 @@
 // @ts-check
-import { MAX_SCALE } from '/js/glass-gpu.js?v=f1f894cd';
+import { MAX_SCALE } from '/js/glass-gpu.js?v=b76eb9ed';
 
-/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassLook} GlassLook */
-/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassItem} GlassItem */
-/** @typedef {import('/js/glass-gpu.js?v=f1f894cd').GlassRenderer|null} Renderer */
+/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassLook} GlassLook */
+/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassItem} GlassItem */
+/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassRenderer|null} Renderer */
 
 /** Frames with nothing moving before the layer stops measuring. */
 const STILL_FRAMES = 8;
@@ -41,9 +41,9 @@ export function unitColour(text) {
       doc: Document,
       win: Window & typeof globalThis,
       createRenderer: (canvas: HTMLCanvasElement, options?: { blur?: boolean }) => Renderer,
-      onFrame: typeof import('/js/frame-motion.js?v=82a8ea89').onFrame,
-      requestFrame: typeof import('/js/frame-motion.js?v=82a8ea89').requestFrame,
-      setScripted: typeof import('/js/frame-motion.js?v=82a8ea89').setScripted,
+      onFrame: typeof import('/js/frame-motion.js?v=0f77b7c2').onFrame,
+      requestFrame: typeof import('/js/frame-motion.js?v=0f77b7c2').requestFrame,
+      setScripted: typeof import('/js/frame-motion.js?v=0f77b7c2').setScripted,
       corsCopy: (url: string) => Promise<HTMLImageElement|null>,
       log: (...args: unknown[]) => void,
       site: GlassSite,

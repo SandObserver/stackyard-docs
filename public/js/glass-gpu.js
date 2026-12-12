@@ -2,6 +2,8 @@
 
 /** Samples in a bend profile. */
 const LUT = 64;
+/** Most tabs the lens can magnify. */
+const CELLS = 8;
 
 const VS = `#version 300 es
 in vec2 aPos;
@@ -19,12 +21,12 @@ uniform sampler2D uTex;
 uniform vec4 uRect;
 uniform vec2 uView;
 uniform float uRadius;
-uniform float uBendR;
-#define LUT ${LUT}
 uniform float uBevel;
-uniform float uSide;
+uniform float uPull;
 uniform float uCap;
-uniform float uProfile[LUT];
+uniform vec3 uCorner;
+uniform float uRim;
+uniform float uScale;
 uniform float uAlpha;
 uniform vec4 uImg;
 uniform float uBright;
@@ -48,16 +50,30 @@ void main() {
   float edge = sdf(l, h, r);
   float cover = clamp(0.5 - edge, 0.0, 1.0);
   if (cover <= 0.0) discard;
-  float rb = clamp(uBendR, 0.0, min(h.x, h.y));
-  float d = -sdf(l, h, rb);
+  float m = min(h.x, h.y);
+  float ext = min(uCorner.x, m);
+  vec2 q = abs(l) - h + ext;
+  float d = ext - max(q.x, q.y);
+  if (min(q.x, q.y) > 0.0) {
+    float big = max(q.x, q.y);
+    vec2 u = q / big;
+    float len = pow(pow(u.x, uCorner.y) + pow(u.y, uCorner.y), 1.0 / uCorner.y);
+    d = (ext - big * len) / length(pow(u / len, vec2(uCorner.y - 1.0)));
+  }
   vec3 col = wall(p);
-  if (d < uBevel && uSide > 0.0) {
-    float x = clamp(max(d, 0.0) / uBevel, 0.0, 1.0) * float(LUT - 1);
-    int i = int(x);
-    float pull = min(mix(uProfile[i], uProfile[min(i + 1, LUT - 1)], fract(x)) * uSide, uCap);
-    vec2 q = abs(l) - h + rb;
-    vec2 n = max(q.x, q.y) > 0.0 && min(q.x, q.y) > 0.0 ? normalize(q) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
-    col = wall(p - n * sign(l) * pull);
+  if (d < uBevel && uPull > 0.0) {
+    float t = clamp(d / uBevel, 0.0, 1.0);
+    float pull = min(uPull * (1.0 - sqrt((2.0 - t) * t)), uCap);
+    vec2 s = max(abs(l) - h + min(uCorner.z, m), 0.0);
+    if (s.x + s.y > 0.0) col = wall(p - normalize(s) * sign(l) * pull);
+  }
+  if (uRim > 0.0) {
+    vec2 s = max(abs(l) - h + r, 0.0);
+    vec2 n = s / max(length(s), 0.001);
+    float e = max(-edge, 0.0) / uScale;
+    col *= 1.0 - 0.65 * n.x * n.x * max(1.0 - e / 0.8, 0.0);
+    float fade = max(1.0 - e / 8.0, 0.0);
+    col += uRim * n.y * n.y * (0.353 * max(1.0 - e / 1.2, 0.0) + 0.086 * fade * fade);
   }
   col = mix(col, uFrost.rgb, uFrost.a);
   float k = cover * uAlpha;
@@ -92,51 +108,61 @@ void main() {
   o = sum / total;
 }`;
 
-/** A glass bend. `round` is the bend's corner radius as a share of the shorter
-    side, or the item's own radius when absent. `maxSide` caps the side the bend
-    is sized by, MAX_SIDE when absent.
-    @typedef {{ bezel: number, base: number, rise: number, round?: number, maxSide?: number }} GlassShape */
+/** A glass edge, in shares of the surface's shorter side. A point at the edge
+    shows the wallpaper `pull` further in, down to none at `width`.
+    `corner` is the outline the pull follows (extent and superellipse power) and
+    the radius its direction follows, or the surface's own radius when absent.
+    `maxSide` caps the side, MAX_SIDE when absent. `rim` is the light on the top
+    and bottom edges.
+    @typedef {{ pull: number, width: number, corner?: [number, number, number], maxSide?: number, rim?: number }} GlassShape */
 
-/** @type {GlassShape} */
+/** Measured on an iPhone.
+    @satisfies {Record<string, GlassShape>} */
+export const SHAPES = {
+  slab: { pull: 0.574, width: 0.186 },
+  dock: { pull: 0.574, width: 0.186, corner: [0.424, 2.29, 0.5] },
+  tile: { pull: 0.64, width: 0.268, corner: [0.328, 2.58, 0.395], rim: 1.2 },
+  plate: { pull: 0.556, width: 0.127, corner: [0.328, 2.58, 0.395] },
+  pill: { pull: 0.462, width: 0.21, corner: [0.5, 2, 0.5] },
+  card: { pull: 0.345, width: 0.1165, corner: [0.239, 2, 0.239], maxSide: 170 },
+};
+/** The control lens's bend. */
 const SLAB = { bezel: 0.2535, base: 0.2488, rise: 0.3226 };
-/** A folder tile's glass. @type {GlassShape} */
-export const TILE = { bezel: 0.329, base: 0.181, rise: 0.542, round: 0.421 };
-/** The search pill's glass. @type {GlassShape} */
-export const PILL = { bezel: 0.26, base: 0, rise: 0.441, round: 0.5 };
-/** A clear widget card's glass, fitted on cards 170 pt on the shorter side. @type {GlassShape} */
-export const CARD = { bezel: 0.162, base: 0.099, rise: 0.239, round: 0.239, maxSide: 170 };
-const SHAPES = { tile: TILE, pill: PILL, card: CARD };
 const IOR = 1.5;
 const MAX_SIDE = 108;
 export const MAX_SCALE = 2;
 const squircle = (/** @type {number} */ x) => (1 - (1 - x) ** 4) ** 0.25;
-/** @type {Map<string, Float32Array>} */
+/** @type {Map<number, Float32Array>} */
 const profiles = new Map();
-/** @param {number} bend @param {GlassShape} [shape] */
-export function slabProfile(bend, shape = SLAB) {
-  const key = `${bend}|${shape.bezel}|${shape.base}|${shape.rise}`;
-  let out = profiles.get(key);
+/** @param {number} bend */
+export function slabProfile(bend) {
+  let out = profiles.get(bend);
   if (out) return out;
   out = new Float32Array(LUT);
   const thick = bend / 0.9;
   const e = 1e-4;
   for (let i = 0; i < LUT - 1; i++) {
     const x = Math.max(i, 0.5) / (LUT - 1);
-    const slope = (shape.rise * thick * (squircle(Math.min(x + e, 1)) - squircle(x))) / (e * shape.bezel);
+    const slope = (SLAB.rise * thick * (squircle(Math.min(x + e, 1)) - squircle(x))) / (e * SLAB.bezel);
     const a = Math.atan(slope);
-    out[i] = (shape.base + shape.rise * squircle(x)) * thick * Math.tan(a - Math.asin(Math.sin(a) / IOR));
+    out[i] = (SLAB.base + SLAB.rise * squircle(x)) * thick * Math.tan(a - Math.asin(Math.sin(a) / IOR));
   }
-  profiles.set(key, out);
+  profiles.set(bend, out);
   return out;
 }
 
-/** The corner radius the bend follows, CSS px.
-    @param {GlassShape} shape @param {number} short the item's shorter side @param {number} radius the item's radius */
-const bendRadius = (shape, short, radius) =>
-  shape.round === undefined ? radius : shape.round * Math.min(short, shape.maxSide ?? short);
+/** The bend strength the shapes were measured at. */
+const BEND = 0.9;
+/** How far inside the edge a surface shows the wallpaper at depth `d`, both in
+    the unit of `side`. The shader repeats it.
+    @param {GlassShape} shape @param {number} side @param {number} d */
+export function surfacePull(shape, side, d) {
+  const t = Math.min(Math.max(d / (shape.width * side), 0), 1);
+  return shape.pull * side * (1 - Math.sqrt((2 - t) * t));
+}
 
 /** @typedef {{ bend: number, dispersion: number, brightness: number, tint: number[], frost: number[] }} GlassLook */
-/** @typedef {{ rect: { left: number, top: number, width: number, height: number }, radius: number, alpha: number, kind?: 'tile'|'pill'|'card' }} GlassItem */
+/** @typedef {{ rect: { left: number, top: number, width: number, height: number }, radius: number, alpha: number, kind?: Exclude<keyof typeof SHAPES, 'slab'> }} GlassItem */
 
 /** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
 function startCompile(gl, vs, fs) {
@@ -414,23 +440,22 @@ export function createGlassContext() {
           gl.uniform1f(u.uBright, look.brightness);
           gl.uniform4f(u.uTint, look.tint[0], look.tint[1], look.tint[2], look.tint[3]);
           gl.uniform4f(u.uFrost, look.frost[0], look.frost[1], look.frost[2], look.frost[3]);
-          /** @type {Float32Array|null} */
-          let profileNow = null;
+          gl.uniform1f(u.uScale, k);
           for (const it of items) {
             const { left, top, width, height } = it.rect;
             const short = Math.min(width, height);
-            const shape = it.kind ? SHAPES[it.kind] : SLAB;
+            /** @type {GlassShape} */
+            const shape = SHAPES[it.kind ?? 'slab'];
             const side = Math.min(short, shape.maxSide ?? MAX_SIDE) * k;
-            const profile = slabProfile(look.bend, shape);
-            if (profile !== profileNow) {
-              gl.uniform1fv(u['uProfile[0]'], profile);
-              profileNow = profile;
-            }
+            const round = Math.min(short, shape.maxSide ?? short) * k;
+            const own = it.radius * k;
+            const [ext, power, turn] = shape.corner ?? [own / round, 2, own / round];
             gl.uniform4f(u.uRect, (left - ox) * k, (top - oy) * k, width * k, height * k);
             gl.uniform1f(u.uRadius, it.radius * k);
-            gl.uniform1f(u.uBendR, bendRadius(shape, short, it.radius) * k);
-            gl.uniform1f(u.uBevel, Math.max(1, shape.bezel * side));
-            gl.uniform1f(u.uSide, look.bend > 0 ? side : 0);
+            gl.uniform3f(u.uCorner, ext * round, power, turn * round);
+            gl.uniform1f(u.uRim, shape.rim ?? 0);
+            gl.uniform1f(u.uBevel, Math.max(1, shape.width * side));
+            gl.uniform1f(u.uPull, (shape.pull * side * look.bend) / BEND);
             gl.uniform1f(u.uCap, 0.5 * short * k);
             gl.uniform1f(u.uAlpha, it.alpha);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -493,6 +518,9 @@ uniform float uVert;
 uniform float uSqueeze;
 uniform float uSqueezeBand;
 uniform float uIso;
+uniform vec4 uMag;
+uniform vec3 uCell[${CELLS}];
+uniform int uCells;
 uniform float uProfile[${LUT}];
 float sdf(vec2 p, vec2 h, float r) {
   vec2 q = abs(p) - h + r;
@@ -515,9 +543,19 @@ vec3 scene(vec2 p) {
   vec2 uv = p / uSize;
   return mix(texture(uScene, uv).rgb, texture(uScene2, uv).rgb, uMix);
 }
-vec4 inkAt(vec2 uv) {
-  vec4 i = texture(uScene, uv);
-  return i + texture(uScene2, uv) * uMix * (1.0 - i.a);
+vec2 unmagnify(vec2 q) {
+  int n = 0;
+  while (n < uCells - 1 && q.x >= uCell[n].y) n++;
+  vec3 c = uCell[n];
+  vec2 mid = vec2(c.x, uMag.y);
+  if (q.y < uMag.y + (uMag.z - uMag.y) * uMag.x) return mid + (q - mid) / uMag.x;
+  float base = uMag.y + (uMag.w - uMag.y) * uMag.x;
+  return vec2(c.x + (q.x - c.x) / c.z, max(uMag.z, uMag.w + (q.y - base) / c.z));
+}
+vec4 inkAt(vec2 p, vec2 q) {
+  if (uCells > 0) q = unmagnify(q);
+  vec4 i = texture(uScene, q / uSize);
+  return i + texture(uScene2, p / uSize) * uMix * (1.0 - i.a);
 }
 vec3 sceneBlur(vec2 p) {
   if (uBlur < 0.05) return scene(p);
@@ -552,14 +590,16 @@ void main() {
       int i = int(x);
       pr = min(mix(uProfile[i], uProfile[min(i + 1, ${LUT - 1})], fract(x)) * uSlab, r) * mix(uVert, 1.0, g.x * g.x);
     }
+    float inkPull = pr;
     if (uSqueeze > 0.0) {
       float sx = clamp(d / uSqueezeBand, 0.0, 1.0);
       pr -= uSqueeze * 4.0 * sx * (1.0 - sx) * (g.y * g.y);
     }
-    vec4 k = inkAt((p - g * pr) / uSize);
+    if (uCells == 0) inkPull = pr;
+    vec4 k = inkAt(p - g * pr, p - g * inkPull);
     if (uDisp > 0.0) {
-      vec4 kr = inkAt((p - g * pr * (1.0 + uDisp)) / uSize);
-      vec4 kb = inkAt((p - g * pr * (1.0 - uDisp)) / uSize);
+      vec4 kr = inkAt(p - g * pr * (1.0 + uDisp), p - g * inkPull * (1.0 + uDisp));
+      vec4 kb = inkAt(p - g * pr * (1.0 - uDisp), p - g * inkPull * (1.0 - uDisp));
       k = vec4(kr.r, k.g, kb.b, max(k.a, max(kr.a, kb.a)));
     }
     o = k * cover;
@@ -584,7 +624,8 @@ void main() {
 
 /** @typedef {{ x: number, y: number, w: number, h: number, mix?: number, bevel?: number, depth?: number, frost?: number,
                veil?: number[], blur?: number, line?: number, rim?: number, shadow?: number, shadowShape?: number[], disp?: number,
-               lift?: number, iso?: number, ink?: boolean, slab?: { side: number, bend: number, vert?: number }, squeeze?: number, squeezeBand?: number,
+               lift?: number, iso?: number, ink?: boolean, slab?: { side: number, bend: number, vert?: number },
+               mag?: { by: number, mid: number, split: number, base: number, cells: number[][] }, squeeze?: number, squeezeBand?: number,
                rail?: { card: number[], x: number, y: number, w: number, h: number, rail: number[], fill: number[], fillW: number, grad: boolean,
                        marks?: number[], markY?: number, markCol?: number[] } }} LensLook */
 
@@ -788,6 +829,13 @@ export function lensFrame(s, a, b, w, h, dpr, look) {
   gl.uniform1f(u.uSqueeze, look.squeeze ?? 0);
   gl.uniform1f(u.uSqueezeBand, look.squeezeBand ?? 1);
   gl.uniform1f(u.uIso, look.iso ?? 0);
+  const mg = look.mag;
+  const cells = mg && mg.cells.length <= CELLS ? mg.cells : [];
+  gl.uniform1i(u.uCells, cells.length);
+  if (mg && cells.length) {
+    gl.uniform4f(u.uMag, mg.by, mg.mid, mg.split, mg.base);
+    gl.uniform3fv(u['uCell[0]'], cells.flat());
+  }
   if (look.slab) gl.uniform1fv(u['uProfile[0]'], slabProfile(look.slab.bend));
   const x0 = Math.max(0, Math.floor((look.x - 10) * dpr));
   const x1 = Math.min(W, Math.ceil((look.x + look.w + 10) * dpr));

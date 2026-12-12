@@ -1,4 +1,4 @@
-import { renderColorControl } from '/js/admin-color-control.js?v=600f37b1';
+import { COLOR_PRESETS, renderColorControl } from '/js/admin-color-control.js?v=bedb2792';
 import { passwordRefusalKey, socketProbeAdvice } from '/js/admin-error.js?v=98a82d49';
 import {
   BLOCK,
@@ -18,7 +18,7 @@ import {
   labelsFromMode,
   labelsMode,
   planFieldSave,
-} from '/js/admin-save-logic.js?v=e00f09ea';
+} from '/js/admin-save-logic.js?v=5ad04214';
 import {
   announce,
   apiGet,
@@ -37,10 +37,10 @@ import {
   swapContent,
   toast,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=298cea30';
-import { syncConnectionRows } from '/js/admin-general-views.js?v=a751bae3';
+} from '/js/admin-shared.js?v=d7bbe063';
+import { syncConnectionRows } from '/js/admin-general-views.js?v=f323ba45';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { BACKDROP } from '/js/background.js?v=bf84ba7c';
+import { BACKDROP } from '/js/background.js?v=13f6cd81';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import {
   ALLOWED_HOSTS_MAX,
@@ -50,10 +50,10 @@ import {
   parseHostList,
 } from '/js/host-names.js?v=98bf44d7';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { confirmText, promptModal } from '/js/modal.js?v=21abd5a3';
+import { confirmText, promptModal } from '/js/modal.js?v=4acdb52a';
 import { contextWords, passwordMeter, passwordMismatch } from '/js/password-policy.js?v=e16ebd1a';
-import { setRevealed } from '/js/password-reveal.js?v=6aed023a';
-import { el, inp, qa, setUserLine, setUserText } from '/js/utils.js?v=c0f05de0';
+import { setRevealed } from '/js/password-reveal.js?v=52a1f9a3';
+import { el, inp, qa, setUserLine, setUserText } from '/js/utils.js?v=d577b1b9';
 
 /* Mirrors the server's rule: auth cannot be switched on with no password. */
 let _passwordSet = false;
@@ -244,7 +244,12 @@ function renderBgColor(value) {
   const slot = el('bg-color-slot');
   if (!slot) return;
   slot.textContent = '';
-  renderColorControl(slot, { value, idPrefix: 'bg-color', label: t('appearance.color') });
+  renderColorControl(slot, {
+    value,
+    idPrefix: 'bg-color',
+    presets: COLOR_PRESETS.wallpaper,
+    label: t('appearance.color'),
+  });
 }
 
 /** @param {any} c the config as loaded @param {typeof _page} page what the page owns */

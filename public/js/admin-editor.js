@@ -4,10 +4,10 @@ import {
   buildSettingsTileForm,
   captureActLabels,
   serializeKvRows,
-} from '/js/admin-app-form.js?v=22396363';
-import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=58048d1b';
+} from '/js/admin-app-form.js?v=3779a899';
+import { focusRow, isReordering, setReordering } from '/js/admin-list.js?v=2581911b';
 import { folderChildren } from '/js/admin-logic.js?v=81fd47cf';
-import { scrollSettingsTop } from '/js/admin-nav.js?v=7c8f47bb';
+import { scrollSettingsTop } from '/js/admin-nav.js?v=b0ea62e2';
 import {
   applyEdit,
   buildAppItem,
@@ -17,7 +17,7 @@ import {
   POLL_MIN,
   removeItem,
   snapshotItems,
-} from '/js/admin-save-logic.js?v=e00f09ea';
+} from '/js/admin-save-logic.js?v=5ad04214';
 import {
   busyPress,
   clearFieldErrors,
@@ -26,21 +26,23 @@ import {
   failedSave,
   fadeIn,
   paintIcon,
+  pushViews,
+  settlePush,
   showFieldError,
   swapContent,
   toast,
-} from '/js/admin-shared.js?v=298cea30';
+} from '/js/admin-shared.js?v=d7bbe063';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { buildWidgetForm } from '/js/admin-widget-form.js?v=e709177a';
+import { buildWidgetForm } from '/js/admin-widget-form.js?v=e691bcf8';
 import { BADGE_DEFAULT } from '/js/badge-logic.js?v=89dda50d';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { animateIcon } from '/js/icon-motion.js?v=7ffc8d74';
-import { iconSvg } from '/js/icon-set.js?v=6f7482eb';
+import { animateIcon } from '/js/icon-motion.js?v=e06f74ba';
+import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
 import { clampName } from '/js/limits.js?v=ec76ba0c';
-import { confirmText, openModal as openDialog } from '/js/modal.js?v=21abd5a3';
-import { el, focusFirst, initial, inp, isolate, paintSolidTile, q, qa, setUserText } from '/js/utils.js?v=c0f05de0';
+import { confirmText, openModal as openDialog } from '/js/modal.js?v=4acdb52a';
+import { el, focusFirst, initial, inp, isolate, paintSolidTile, q, qa, setUserText } from '/js/utils.js?v=d577b1b9';
 
 /** @typedef {{ saveOrRevert: (before: any[], done?: string|false) => Promise<boolean> }} EditorPage */
 
@@ -111,7 +113,8 @@ async function leaveEditor() {
   closeEditor();
 }
 
-function onHistoryBack() {
+/** @param {PopStateEvent & { hasUAVisualTransition?: boolean }} e */
+function onHistoryBack(e) {
   if (_droppingStep) {
     _droppingStep = false;
     return;
@@ -119,8 +122,9 @@ function onHistoryBack() {
   if (el('dash-edit-view').classList.contains('d-none')) return;
   history.pushState({ [EDITOR_STEP]: true }, '');
   if (_asking) return;
+  const still = e.hasUAVisualTransition === true && !editorDirty();
   mayLeave().then(leave => {
-    if (leave) closeEditor();
+    if (leave) closeEditor(state.eid, still);
   });
 }
 
@@ -162,20 +166,32 @@ export function wireListButtons() {
   el('btn-reorder').onclick = () => setReordering(!isReordering());
 }
 
+const slides = () => document.documentElement.classList.contains('is-mobile');
+
 /** @param {string|null} [focusId] the item whose row takes focus */
-function showListView(focusId = null) {
-  el('dash-list-view').classList.remove('d-none');
-  el('dash-edit-view').classList.add('d-none');
-  if (!_keyboardPress) fadeIn(el('dash-list-view'));
+function showListView(focusId = null, still = _keyboardPress) {
+  const slide = !still && slides();
+  if (slide) pushViews(el('dash-edit-view'), el('dash-list-view'), { back: true });
+  else {
+    settlePush();
+    el('dash-list-view').classList.remove('d-none');
+    el('dash-edit-view').classList.add('d-none');
+    if (!still) fadeIn(el('dash-list-view'));
+  }
   if (!focusRow(focusId)) focusFirst(el('btn-add'));
 }
 
 function showEditView() {
   setReordering(false);
-  el('dash-list-view').classList.add('d-none');
-  el('dash-edit-view').classList.remove('d-none');
-  scrollSettingsTop();
-  if (!_keyboardPress) fadeIn(el('dash-edit-view'));
+  const slide = !_keyboardPress && slides();
+  if (slide) pushViews(el('dash-list-view'), el('dash-edit-view'), { top: true });
+  else {
+    settlePush();
+    el('dash-list-view').classList.add('d-none');
+    el('dash-edit-view').classList.remove('d-none');
+    scrollSettingsTop();
+    if (!_keyboardPress) fadeIn(el('dash-edit-view'));
+  }
 }
 
 /* Read at draw time. The catalog is not loaded when this module evaluates. */
@@ -260,7 +276,7 @@ export function openEditor(id) {
   const item = editing ? structuredClone(editing) : null;
   state.ctype = item?.system === 'settings' ? 'settings' : item?.type || 'app';
   state.siurl = item?.iconUrl || '';
-  state.scol = item ? item.color || 'dark' : 'auto';
+  state.scol = item?.color || 'auto';
   state._customUrl = item?.url || '';
   state._iframeOpts = item?.iframe ? { ...item.iframe } : {};
   state.fnums = [];
@@ -357,11 +373,11 @@ async function deleteItem(item) {
   }
 }
 
-/** @param {string|null} [focusId] the item whose row takes focus */
-function closeEditor(focusId = state.eid) {
+/** @param {string|null} [focusId] the item whose row takes focus @param {boolean} [still] */
+function closeEditor(focusId = state.eid, still = _keyboardPress) {
   _baseline = null;
   dropEditorStep();
-  showListView(focusId);
+  showListView(focusId, still);
   state.eid = null;
   state._wtype = 'custom';
   state._wsize = 'medium';

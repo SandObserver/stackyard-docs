@@ -1,4 +1,4 @@
-import { magnet } from '/js/frame-motion.js?v=82a8ea89';
+import { magnet } from '/js/frame-motion.js?v=0f77b7c2';
 
 /* Never write the choice to the config: it is per device. admin-theme.js
    repeats this decision before first paint. */
@@ -156,12 +156,15 @@ export function readReduceTransparency(store) {
   }
 }
 
+/** Increase Contrast asks for the same solid surfaces. */
+const SOLID_QUERY = '(prefers-reduced-transparency: reduce), (prefers-contrast: more)';
+
 /** admin-theme.js repeats this before first paint. Keep the two in step.
     @param {Document} [doc] @param {Storage} [store] */
 export function applyTransparency(doc = document, store) {
   let system = false;
   try {
-    system = window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
+    system = window.matchMedia(SOLID_QUERY).matches;
   } catch {}
   if (system || readReduceTransparency(store)) doc.documentElement.setAttribute('data-transparency', 'reduce');
   else doc.documentElement.removeAttribute('data-transparency');
@@ -179,7 +182,7 @@ export function writeReduceTransparency(on, store) {
 export function watchTransparency() {
   applyTransparency();
   try {
-    window.matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change', () => applyTransparency());
+    window.matchMedia(SOLID_QUERY).addEventListener('change', () => applyTransparency());
   } catch {}
   addEventListener('storage', e => {
     if (e.key === TRANSPARENCY_KEY) applyTransparency();
@@ -198,35 +201,17 @@ const GLASS_SATURATE = 1.5;
 /** @typedef {{ rgb: Themed<number[]>, alpha: Themed<number> }} GlassLayer */
 /** A glass surface. `clear` is its stylesheet look; `middle` and `tinted` are
     the layers laid over it at the middle mark and at Tinted. `tinted.blur` is
-    the blur added at Tinted.
-    @typedef {{ veil: string, blur: string, clear: GlassLayer & { blur: number }, middle: GlassLayer,
-                tinted: GlassLayer & { blur: number }, blurAsLength?: boolean, blurFromMiddle?: boolean,
-                saturate?: Themed<number> }} GlassSurface */
+    the blur added at Tinted. A surface with `blurs` keeps its stylesheet veil
+    and takes only the blur at Clear, the middle and Tinted.
+    @typedef {{ veil: string, blur: string, clear?: GlassLayer & { blur: number }, middle?: GlassLayer,
+                tinted?: GlassLayer & { blur: number }, blurs?: [number, number, number], blurAsLength?: boolean, tone?: Themed<string>, saturate?: Themed<number> }} GlassSurface */
 
 /** The Clear rows repeat tokens.css and dashboard.css; a test keeps them equal.
     @type {Record<string, GlassSurface>} */
 const GLASS_SURFACES = {
-  dock: {
-    veil: '--glass-veil-drawn',
-    blur: '--glass-blur-drawn',
-    clear: { rgb: [160, 160, 160], alpha: 0.3, blur: 0 },
-    middle: { rgb: [190, 190, 190], alpha: 0.05 },
-    tinted: { rgb: { light: [223, 223, 230], dark: [193, 193, 199] }, alpha: 0.97, blur: 7 },
-  },
-  tile: {
-    veil: '--glass-tile-veil',
-    blur: '--glass-tile-blur',
-    clear: { rgb: [201, 200, 209], alpha: 0.28, blur: 0.75 },
-    middle: { rgb: [190, 190, 199], alpha: 0.1 },
-    tinted: { rgb: [211, 211, 218], alpha: 0.94, blur: 5 },
-  },
-  pill: {
-    veil: '--glass-pill-veil',
-    blur: '--glass-pill-blur',
-    clear: { rgb: [138, 137, 140], alpha: 0.23, blur: 0.62 },
-    middle: { rgb: { light: [225, 225, 235], dark: [191, 192, 197] }, alpha: 0.06 },
-    tinted: { rgb: { light: [224, 224, 231], dark: [193, 193, 200] }, alpha: 0.9, blur: 9 },
-  },
+  dock: { veil: '--glass-veil-drawn', blur: '--glass-blur-drawn', blurs: [0.33, 1, 14], saturate: 1.15 },
+  tile: { veil: '--glass-tile-veil', blur: '--glass-tile-blur', blurs: [0.3, 0.3, 0.3], saturate: 1.15 },
+  pill: { veil: '--glass-pill-veil', blur: '--glass-pill-blur', blurs: [0.33, 1, 14], saturate: 1.15 },
   bar: {
     veil: '--glass-bar-veil',
     blur: '--glass-bar-blur',
@@ -234,31 +219,15 @@ const GLASS_SURFACES = {
     middle: { rgb: { light: [231, 233, 235], dark: [157, 159, 158] }, alpha: { light: 0.35, dark: 0.15 } },
     tinted: { rgb: { light: [240, 241, 243], dark: [69, 69, 70] }, alpha: { light: 0.75, dark: 0.97 }, blur: 13 },
   },
-  folder: {
-    veil: '--folder-panel-mobile',
-    blur: '--folder-panel-blur',
-    blurAsLength: true,
-    blurFromMiddle: true,
-    clear: { rgb: [245, 245, 245], alpha: 0.115, blur: 0 },
-    middle: { rgb: [147, 147, 151], alpha: 0 },
-    tinted: { rgb: { light: [193, 193, 198], dark: [199, 199, 204] }, alpha: 0.9, blur: 2 },
-  },
+  folder: { veil: '--folder-panel-mobile', blur: '--folder-panel-blur', blurAsLength: true, blurs: [4, 4, 8] },
   clearTile: {
     veil: '--clear-glass',
     blur: '--clear-glass-blur',
-    saturate: { light: 1.46, dark: 3.44 },
-    clear: { rgb: { light: [96, 96, 96], dark: [16, 16, 16] }, alpha: { light: 0.314, dark: 0.742 }, blur: 0.75 },
-    middle: { rgb: [128, 128, 128], alpha: 0 },
-    tinted: { rgb: [128, 128, 128], alpha: 0, blur: 13.25 },
+    blurs: [0.75, 1.75, 14],
+    tone: { light: 'brightness(.891) contrast(.76)', dark: 'brightness(.277) contrast(.901)' },
+    saturate: { light: 1.76, dark: 3.16 },
   },
-  clearFolder: {
-    veil: '--clear-folder',
-    blur: '--clear-folder-blur',
-    saturate: 1.44,
-    clear: { rgb: [201, 201, 201], alpha: 0.152, blur: 0.75 },
-    middle: { rgb: [234, 239, 250], alpha: 0.1 },
-    tinted: { rgb: [234, 239, 250], alpha: 0.2, blur: 13.25 },
-  },
+  clearFolder: { veil: '--clear-folder', blur: '--clear-folder-blur', blurs: [0.3, 0.3, 0.3], saturate: 1.15 },
 };
 
 /** The level set while storage refuses writes, or null. */
@@ -293,6 +262,15 @@ export function glassVars(level, theme) {
   /** @type {Record<string, string>} */
   const out = {};
   for (const s of Object.values(GLASS_SURFACES)) {
+    const saturate = themed(s.saturate ?? GLASS_SATURATE);
+    if (s.blurs) {
+      const [from, to] = toMiddle ? [s.blurs[0], s.blurs[1]] : [s.blurs[1], s.blurs[2]];
+      const px = `${(from + (to - from) * t).toFixed(2)}px`;
+      const tone = s.tone ? `${themed(s.tone)} ` : '';
+      out[s.blur] = s.blurAsLength ? px : `blur(${px}) ${tone}saturate(${saturate})`;
+      continue;
+    }
+    if (!s.clear || !s.middle || !s.tinted) continue;
     const midAlpha = themed(s.middle.alpha);
     const midRgb = themed(s.middle.rgb);
     const tintAlpha = themed(s.tinted.alpha);
@@ -309,9 +287,9 @@ export function glassVars(level, theme) {
     const alpha = 1 - (1 - layerAlpha) * (1 - clearAlpha);
     const rgb = layerRgb.map((c, i) => (c * layerAlpha + (1 - layerAlpha) * clearAlpha * clearRgb[i]) / alpha);
     out[s.veil] = `rgb(${rgb.map(c => Math.round(c)).join(' ')} / ${alpha.toFixed(3)})`;
-    const added = toMiddle ? (s.blurFromMiddle ? 0 : MIDDLE_BLUR * t) : MIDDLE_BLUR + (s.tinted.blur - MIDDLE_BLUR) * t;
+    const added = toMiddle ? MIDDLE_BLUR * t : MIDDLE_BLUR + (s.tinted.blur - MIDDLE_BLUR) * t;
     const px = `${(s.clear.blur + added).toFixed(2)}px`;
-    out[s.blur] = s.blurAsLength ? px : `blur(${px}) saturate(${themed(s.saturate ?? GLASS_SATURATE)})`;
+    out[s.blur] = s.blurAsLength ? px : `blur(${px}) saturate(${saturate})`;
   }
   return out;
 }

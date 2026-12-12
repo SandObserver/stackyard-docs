@@ -131,12 +131,17 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
       live('bg-url-hint').classList.toggle('d-none', type !== 'url');
     });
   pick('bg-type-slot', 'Source', [{ value: 'unsplash', label: 'Unsplash' }, { value: 'url', label: 'Image' }, { value: 'color', label: 'Solid color' }], 'url', showBg);
-  cc.renderColorControl($('bg-color-slot'), { value: '#1c1c1e', idPrefix: 'e1a-bg-color', label: 'Color' });
+  cc.renderColorControl($('bg-color-slot'), {
+    value: '#1c1c1e',
+    idPrefix: 'e1a-bg-color',
+    presets: cc.COLOR_PRESETS.wallpaper,
+    label: 'Color',
+  });
   pick('bg-fit-slot', 'Fit', [{ value: 'fill', label: 'Fill' }, { value: 'fit', label: 'Fit' }], 'fill');
   $('bg-unsplash-fields').classList.add('d-none');
   $('bg-url-fields').classList.remove('d-none');
   $('bgcol-hint').classList.add('d-none');
-  for (const [id, v] of [['bg-file-v', 'demo-wallpaper.jpg'], ['ie-bgurl-v', '/demo-wallpaper.jpg']]) {
+  for (const [id, v] of [['bg-file-v', 'demo-wallpaper.avif'], ['ie-bgurl-v', '/demo-wallpaper.avif']]) {
     $(id).textContent = v;
     $(id).classList.remove('is-ph');
     $(id).removeAttribute('data-i18n');

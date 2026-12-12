@@ -95,7 +95,7 @@ Stored on the server. A text field is saved when you press Return or leave it. A
 | Collection ID | Unsplash only. Leave blank for a random photo. See [Finding a Collection ID](/docs/customization/#finding-a-collection-id). |
 | Image | Upload a file, or link one by URL. Both are stored on your own server. |
 | Fit | Fill crops to cover the screen. Fit shows the whole image. |
-| Color | A solid background color. Pick a swatch, or tune hue, saturation and brightness. **Color Code** takes `#rrggbb` or a CSS color name. |
+| Color | A solid background color. Pick Black, Gray or Light gray, or open **Custom color** for hue, saturation and brightness. **Color Code** takes `#rrggbb` or a CSS color name. |
 | Brightness | Dims the wallpaper so tiles and labels stay readable. |
 
 Choosing Image or Solid color means Unsplash is never contacted.
@@ -104,7 +104,7 @@ Choosing Image or Solid color means Unsplash is never contacted.
 
 | Setting | What it does |
 | --- | --- |
-| Reduce Transparency | Replaces the glass with solid surfaces. Stored in this browser, so each device has its own. The system setting of the same name also turns it on, where the browser reports it. |
+| Reduce Transparency | Replaces the glass with solid surfaces. Stored in this browser, so each device has its own. The system setting of the same name also makes the surfaces solid, where the browser reports it. So does Increase Contrast. |
 
 ## Dashboard
 

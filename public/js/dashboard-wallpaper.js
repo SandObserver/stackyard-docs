@@ -5,8 +5,8 @@ import {
   parseWallpaperUrl,
   rememberBackground,
   resolveBackground,
-} from '/js/background.js?v=bf84ba7c';
-import { glassWallpaper } from '/js/dashboard-glass.js?v=f966f50e';
+} from '/js/background.js?v=13f6cd81';
+import { glassWallpaper } from '/js/dashboard-glass.js?v=9579f113';
 import {
   addressNamesPicture,
   applyLabelTones,
@@ -20,10 +20,10 @@ import {
   solidGrid,
   toneForColor,
   writeStoredSample,
-} from '/js/label-contrast.js?v=a7bd26ee';
+} from '/js/label-contrast.js?v=4c71668c';
 import { pageTheme } from '/js/palette.js?v=8406ec36';
 import { creditPlacement, showPhotoCredit } from '/js/photo-credit.js?v=e6e79571';
-import { el, storeGet, storeSet, titleWhenTruncated } from '/js/utils.js?v=c0f05de0';
+import { el, storeGet, storeSet, titleWhenTruncated } from '/js/utils.js?v=d577b1b9';
 import { saveBootHint } from '/js/wallpaper-cache.js?v=a5e4abc0';
 
 const CREDIT_EDGE = 20;

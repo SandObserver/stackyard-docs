@@ -26,7 +26,7 @@ function docIcons(m: IconModule): Record<string, Icon> {
   return {
     start: {
       inkMask: false,
-      shapes: [m.line('M12 2v9M8 7l4 4 4-4', 'accent'), m.rect(2, 14, 20, 8, 4), m.bar(5, 17, 6)],
+      shapes: [m.line('M12 2v8M8 6l4 4 4-4', 'accent'), m.rect(2, 13, 20, 6, 3), m.bar(5, 15, 6)],
     },
     run: {
       gap: 0,

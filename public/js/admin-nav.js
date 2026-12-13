@@ -1,9 +1,9 @@
 import { resolveAdminSection } from '/js/admin-logic.js?v=81fd47cf';
-import { fadeOpacity } from '/js/admin-shared.js?v=298cea30';
+import { fadeOpacity } from '/js/admin-shared.js?v=d7bbe063';
 import { initGlideSelect, syncGlideSelect } from '/js/glide-select.js?v=0c57b286';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { animateIcon, pickIcon } from '/js/icon-motion.js?v=7ffc8d74';
-import { el, qa, storeGet, storeSet } from '/js/utils.js?v=c0f05de0';
+import { animateIcon, pickIcon } from '/js/icon-motion.js?v=e06f74ba';
+import { el, qa, storeGet, storeSet } from '/js/utils.js?v=d577b1b9';
 
 const STORE = 'admin_sec';
 
@@ -65,7 +65,24 @@ export function initNav() {
     if (titled) titleSettingsPage();
     if (picked) scrollSettingsTop();
   }
-  links.forEach(l => l.addEventListener('click', e => show(l.dataset.sec, true, e, l)));
+  /* Never write the hash on a Back step entry. Dropping the step then crosses a
+     fragment change, and the hashchange shows the section below the step. */
+  let unwritten = false;
+  function writeHash() {
+    if (history.state !== null) return;
+    unwritten = false;
+    if (shown && location.hash !== `#${shown}`) history.replaceState(null, '', `#${shown}`);
+  }
+  links.forEach(l =>
+    l.addEventListener('click', e => {
+      show(l.dataset.sec, true, e, l);
+      unwritten = true;
+      writeHash();
+    }),
+  );
+  addEventListener('popstate', () => {
+    if (unwritten) writeHash();
+  });
   addEventListener('hashchange', () => show(location.hash.slice(1), true));
   show(location.hash.slice(1) || storeGet(STORE));
   initGlideSelect();

@@ -189,6 +189,7 @@ export function restoreBody(file, live, keepBackground = false) {
   return {
     _rev: live?._rev,
     _schemaVersion: file?._schemaVersion,
+    _schemaMinor: file?._schemaMinor,
     items: withoutBadFolderChildren(file?.items),
     settings: settings || live?.settings,
   };
@@ -423,7 +424,7 @@ export function buildAppItem(v, orig, takenIds = []) {
       label: v.label,
       href: v.href,
       iconUrl: v.iconUrl,
-      color: v.scol || 'dark',
+      color: v.scol || 'auto',
       dock: v.dock || false,
       skipTlsVerify: v.skipTlsVerify || undefined,
       monitoring: {

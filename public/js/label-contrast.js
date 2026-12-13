@@ -21,6 +21,44 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** APCA 0.1.9 screen luminance of an sRGB triple.
+    @param {number} r @param {number} g @param {number} b 0-255 */
+export function apcaLuminance(r, g, b) {
+  return 0.2126729 * (r / 255) ** 2.4 + 0.7151522 * (g / 255) ** 2.4 + 0.072175 * (b / 255) ** 2.4;
+}
+
+/** APCA 0.1.9 lightness contrast, without its sign.
+    @param {number} fgY @param {number} bgY two APCA luminances
+    @returns {number} Lc, 0-108 */
+export function apcaContrast(fgY, bgY) {
+  // biome-ignore lint/suspicious/noApproximativeNumericConstant: APCA 0.1.9 constant, not the square root of 2.
+  const clamp = (/** @type {number} */ y) => (y > 0.022 ? y : y + (0.022 - y) ** 1.414);
+  const fg = clamp(fgY);
+  const bg = clamp(bgY);
+  if (Math.abs(bg - fg) < 0.0005) return 0;
+  const s = bg > fg ? (bg ** 0.56 - fg ** 0.57) * 1.14 : (fg ** 0.62 - bg ** 0.65) * 1.14;
+  return s < 0.1 ? 0 : (s - 0.027) * 100;
+}
+
+const DISCERNIBLE_LC = 15;
+const DISCERNIBLE_SHARE = 0.2;
+
+/** @param {Uint8ClampedArray} data RGBA pixels of the icon
+    @param {[number, number, number]} fill sRGB 0-255 */
+export function iconFadesOn(data, fill) {
+  const bgY = apcaLuminance(...fill);
+  let opaque = 0;
+  let seen = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] / 255;
+    if (a < 0.5) continue;
+    opaque++;
+    const [r, g, b] = [0, 1, 2].map(j => data[i + j] * a + fill[j] * (1 - a));
+    if (apcaContrast(apcaLuminance(r, g, b), bgY) >= DISCERNIBLE_LC) seen++;
+  }
+  return opaque > 0 && seen / opaque < DISCERNIBLE_SHARE;
+}
+
 /** The two tones a label can take. */
 const TONE_LUM = {
   light: relativeLuminance(255, 255, 255),
@@ -431,36 +469,39 @@ function leastVeil(colors, extra, ok) {
   return k;
 }
 
-/** A Clear mode card's veil for text of `tone`: its own material plus the least
-    extra veil that keeps every patch of wallpaper under it inside the range the
-    widget inks are measured for.
+/** A colour through the colour functions of a CSS filter, in their order.
+    @param {number[]} rgb 0-255 @param {string} filter @returns {number[]} */
+export function filtered(rgb, filter) {
+  let c = rgb;
+  for (const [, name, n, pct] of filter.matchAll(/(brightness|contrast|saturate)\(([\d.]+)(%?)\)/g)) {
+    const k = Number(n) / (pct ? 100 : 1);
+    if (name === 'saturate') c = saturated(c, k);
+    else c = c.map(v => Math.max(0, Math.min(255, name === 'contrast' ? (v - 127.5) * k + 127.5 : v * k)));
+  }
+  return c;
+}
 
-    @param {ArrayLike<number[]>} colors wallpaper colours under the card, rgb 0-255
-    @param {number[]} base the material, rgb 0-255 and alpha 0-1
+/** The least veil that keeps every patch of a Clear mode card inside the range
+    the widget inks are measured for.
+
+    @param {number[][]} seen wallpaper colours through the card's backdrop filter, rgb 0-255
     @param {'light'|'dark'} tone the text tone
-    @param {number} [saturation] the card's backdrop saturate()
     @returns {string} */
-export function clearCardVeil(colors, base, tone, saturation = 1) {
-  const seen = colorsThrough(colors, base, saturation);
+export function clearCardVeil(seen, tone) {
   const alpha =
     tone === 'dark'
       ? leastVeil(seen, CARD_EXTRA.dark, l => l >= CARD_LIMIT.dark)
       : leastVeil(seen, CARD_EXTRA.light, l => l <= CARD_LIMIT.light);
-  const ba = base[3];
-  const a = 1 - (1 - ba) * (1 - alpha);
-  const rgb = base.slice(0, 3).map((c, i) => Math.round((c * ba * (1 - alpha) + CARD_EXTRA[tone][i] * alpha) / a));
-  return `rgb(${rgb.join(' ')} / ${a.toFixed(3)})`;
+  return `rgb(${CARD_EXTRA[tone].join(' ')} / ${alpha})`;
 }
 
 /** The shade a Clear tile lays over its glass: the least dark veil that keeps
     its white icon at 3:1 over every patch of wallpaper under it.
 
-    @param {ArrayLike<number[]>} colors wallpaper colours under the tile, rgb 0-255
-    @param {number[]} base the tile's glass, rgb 0-255 and alpha 0-1
-    @param {number} [saturation] the tile's backdrop saturate()
+    @param {number[][]} seen wallpaper colours through the tile's backdrop filter and fill, rgb 0-255
     @returns {number} the shade's alpha, 0 when the glass alone is enough */
-export function clearTileShade(colors, base, saturation = 1) {
-  return leastVeil(colorsThrough(colors, base, saturation), CARD_EXTRA.light, l => l <= TILE_LIMIT);
+export function clearTileShade(seen) {
+  return leastVeil(seen, CARD_EXTRA.light, l => l <= TILE_LIMIT);
 }
 
 /** One colour, as a uniform luminance grid. @param {string} color @returns {number[]|null} */
@@ -477,15 +518,36 @@ export function solidColors(color) {
   return new Array(GRID_COLS * GRID_ROWS).fill(parsed);
 }
 
+/* Keep in step with --pill-ink and --pill-ink-light in dashboard.css. */
+const PILL_INK = { light: relativeLuminance(255, 255, 255), dark: relativeLuminance(60, 60, 67) };
+const TEXT_MIN = 4.5;
+
+/** The search pill's text tone, and the least shade its glass needs for that
+    text to reach 4.5:1 over every patch of wallpaper under it. The tone that
+    needs less shade wins.
+
+    @param {ArrayLike<number[]>} colors wallpaper colours under the pill, rgb 0-255
+    @param {number[]} base the pill's veil, rgb 0-255 and alpha 0-1
+    @param {number} [brightness] @param {number} [saturation] the pill's backdrop filter
+    @returns {{tone: 'light'|'dark', shade: string|null}} */
+export function pillInk(colors, base, brightness = 1, saturation = 1) {
+  const lit = Array.from(colors, c => c.map(v => Math.min(255, v * brightness)));
+  const seen = colorsThrough(lit, base, saturation);
+  const light = leastVeil(seen, CARD_EXTRA.light, l => contrastRatio(PILL_INK.light, l) >= TEXT_MIN);
+  const dark = leastVeil(seen, CARD_EXTRA.dark, l => l > PILL_INK.dark && contrastRatio(PILL_INK.dark, l) >= TEXT_MIN);
+  const tone = dark < light ? 'dark' : 'light';
+  const alpha = Math.min(light, dark);
+  return { tone, shade: alpha ? `rgb(${CARD_EXTRA[tone].join(' ')} / ${alpha})` : null };
+}
+
 /** @typedef {{grid: number[]|null, colors?: [number, number, number][]|null, tone: 'light'|'dark'|null}} Backdrop */
 
 /** @type {Backdrop} */
 let lastBg = { grid: null, tone: null };
 
-/** The amount of a computed backdrop-filter's saturate(), 1 when it has none.
-    @param {Element} el @returns {number} */
-function backdropSaturation(el) {
-  const m = /saturate\(([\d.]+)(%?)\)/.exec(getComputedStyle(el).backdropFilter || '');
+/** @param {Element} el @param {'brightness'|'saturate'} fn @returns {number} */
+function backdropAmount(el, fn) {
+  const m = new RegExp(`${fn}\\(([\\d.]+)(%?)\\)`).exec(getComputedStyle(el).backdropFilter || '');
   return m ? Number(m[1]) / (m[2] ? 100 : 1) : 1;
 }
 
@@ -542,7 +604,10 @@ function imageLum(img) {
 function elementLum(el) {
   const plate = el.matches('.plate') ? el : el.querySelector('.plate');
   const card = el.matches('.mob-widget-card') ? el : null;
-  const fill = rgbaOfComputed(getComputedStyle(card ?? plate ?? el).backgroundColor);
+  const st = getComputedStyle(card ?? plate ?? el);
+  let fill = rgbaOfComputed(st.backgroundColor);
+  if (!(fill && fill[3] >= 0.5) && /contrast\(/.test(st.backdropFilter || ''))
+    fill = rgbaOfComputed(st.getPropertyValue('--clear-glass'));
   let lum = fill && fill[3] >= 0.5 ? relativeLuminance(fill[0], fill[1], fill[2]) : null;
   const img = /** @type {HTMLImageElement|null} */ (card ? null : el.querySelector('img'));
   const il = img ? imageLum(img) : null;
@@ -608,16 +673,19 @@ export function applyFolderTones(ov) {
 
 const reduceTransparency = () => document.documentElement.dataset.transparency === 'reduce';
 
-/** The search pill's tone: the wallpaper seen through its veil.
-    @param {HTMLElement} pill @param {number[]} grid @param {number} vw @param {number} vh */
-function pillTone(pill, grid, vw, vh) {
-  const [gain, offset] = layerMap(1, getComputedStyle(pill).getPropertyValue('--glass-pill-veil'));
+/** Gives the search pill its text tone and shade.
+    @param {HTMLElement} pill @param {[number, number, number][]} colors @param {number} vw @param {number} vh */
+function applyPillInk(pill, colors, vw, vh) {
+  const st = getComputedStyle(pill);
   const cells = cellsForRect(labelViewportRect(pill, null), vw, vh, GRID_COLS, GRID_ROWS);
-  return toneUnderLayer(
-    cells.map(i => grid[i]),
-    gain,
-    offset,
+  const { tone, shade } = pillInk(
+    cells.map(i => colors[i]),
+    rgbaOfComputed(st.getPropertyValue('--glass-pill-veil')) ?? [0, 0, 0, 0],
+    backdropAmount(pill, 'brightness'),
+    backdropAmount(pill, 'saturate'),
   );
+  pill.setAttribute('data-tone', tone);
+  if (shade) pill.style.setProperty('--pill-shade', shade);
 }
 
 /** The page colour as a colour grid, for a background with no sampled wallpaper. */
@@ -641,12 +709,10 @@ function applyCardTones(grid, root) {
     const colors = grid ?? fallback;
     if (!colors) continue;
     const cells = cellsForRect(labelViewportRect(card, card.closest('.page')), vw, vh, GRID_COLS, GRID_ROWS);
-    const base = rgbaOfComputed(getComputedStyle(card).getPropertyValue('--clear-glass')) ?? [0, 0, 0, 0];
+    const filter = getComputedStyle(card).backdropFilter || '';
     const veil = clearCardVeil(
-      cells.map(i => colors[i]),
-      base,
+      cells.map(i => filtered(colors[i], filter)),
       tone,
-      backdropSaturation(card),
     );
     card.style.setProperty('--clear-veil', veil);
     if (card.dataset.tone === tone) continue;
@@ -674,11 +740,14 @@ function applyTileShades(grid, root) {
       continue;
     }
     const cells = cellsForRect(labelViewportRect(tile, tile.closest('.page')), vw, vh, GRID_COLS, GRID_ROWS);
-    const base = rgbaOfComputed(getComputedStyle(tile).backgroundColor) ?? [0, 0, 0, 0];
+    const st = getComputedStyle(tile);
+    const filter = st.backdropFilter || '';
     const k = clearTileShade(
-      cells.map(i => colors[i]),
-      base,
-      backdropSaturation(tile),
+      colorsThrough(
+        cells.map(i => filtered(colors[i], filter)),
+        rgbaOfComputed(st.backgroundColor) ?? [0, 0, 0, 0],
+        1,
+      ),
     );
     if (k) tile.style.setProperty('--tile-shade', `rgb(${CARD_EXTRA.light.join(' ')} / ${k})`);
     else tile.style.removeProperty('--tile-shade');
@@ -695,10 +764,11 @@ export function applyLabelTones(bg, root = document) {
   const vw = window.innerWidth,
     vh = window.innerHeight;
   for (const label of root.querySelectorAll(LABEL_SELECTOR)) {
+    if (label.id === 'mob-search-pill') /** @type {HTMLElement} */ (label).style.removeProperty('--pill-shade');
     if (label.closest(SCRIM)) {
       label.removeAttribute('data-tone');
-    } else if (bg.grid && label.id === 'mob-search-pill' && !reduceTransparency()) {
-      label.setAttribute('data-tone', pillTone(/** @type {HTMLElement} */ (label), bg.grid, vw, vh));
+    } else if (bg.colors && label.id === 'mob-search-pill' && !reduceTransparency()) {
+      applyPillInk(/** @type {HTMLElement} */ (label), bg.colors, vw, vh);
     } else if (bg.grid) {
       const page = label.closest('.page');
       label.setAttribute(

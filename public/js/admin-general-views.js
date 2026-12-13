@@ -1,7 +1,7 @@
-import { fadeIn, setRowRevealer } from '/js/admin-shared.js?v=298cea30';
-import { scrollSettingsTop } from '/js/admin-nav.js?v=7c8f47bb';
+import { scrollSettingsTop } from '/js/admin-nav.js?v=b0ea62e2';
+import { fadeIn, pushViews, setRowRevealer, settlePush } from '/js/admin-shared.js?v=d7bbe063';
 import { t } from '/js/i18n.js?v=82ba9da2';
-import { el, inp, qa } from '/js/utils.js?v=c0f05de0';
+import { el, inp, qa } from '/js/utils.js?v=d577b1b9';
 
 const STEP = 'sy-general';
 /** @returns {string} */
@@ -35,8 +35,11 @@ export function syncConnectionRows() {
 function showView(name, { push = false, focus = null, still = keyboardPress } = {}) {
   const next = view(name);
   if (!next) return;
+  const slide = !still && document.documentElement.classList.contains('is-mobile');
+  if (!slide) settlePush();
   const from = shown;
   shown = name;
+  if (slide && from !== name) pushViews(view(from), next, { back: name === 'main', top: true });
   for (const v of qa('[data-gen-view]')) v.classList.toggle('d-none', v !== next);
   const save = el('srv-save');
   const slot = next.querySelector('.sec-hdr-actions');
@@ -44,8 +47,10 @@ function showView(name, { push = false, focus = null, still = keyboardPress } = 
   if (name === 'main') syncConnectionRows();
   if (push && !step()) history.pushState({ [STEP]: name }, '');
   if (from === name) return;
-  scrollSettingsTop();
-  if (!still) fadeIn(next);
+  if (!slide) {
+    scrollSettingsTop();
+    if (!still) fadeIn(next);
+  }
   const target =
     focus ?? (name === 'main' ? document.querySelector(`[data-gen-open="${from}"]`) : next.querySelector('.sec-title'));
   /** @type {HTMLElement|null} */ (target)?.focus({ preventScroll: true });
@@ -73,6 +78,7 @@ export function revealGeneralRow(row) {
 
 function resetView() {
   if (shown === 'main') return;
+  settlePush();
   if (step()) {
     droppingStep = true;
     history.back();

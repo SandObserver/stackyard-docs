@@ -2,8 +2,8 @@
 /* Structure only; callers fill the body. */
 
 import { trackKeyboard } from '/js/keyboard-inset.js?v=04c6fe98';
-import { EASE_IOS } from '/js/motion-curve.js?v=7fea8800';
-import { plainInput, setLiveText } from '/js/utils.js?v=c0f05de0';
+import { EASE_IOS } from '/js/motion-curve.js?v=d3ff7fc5';
+import { plainInput, setLiveText } from '/js/utils.js?v=d577b1b9';
 
 /* A counter, not randomness. Six base-36 characters collide plausibly over a
    long session, and an id that changes per run cannot be asserted on. */

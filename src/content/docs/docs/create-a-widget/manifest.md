@@ -94,6 +94,14 @@ A `card` inside a `views` entry overrides the widget-level one for that view.
 
 Keep the default card when the widget paints its own interior. The [Weather](/docs/widgets/weather/) widget does this, white by day and dark by night.
 
+A widget that paints a picture to the card's edge drops the card's outline and top highlight:
+
+```json
+{ "edge": false }
+```
+
+Increase Contrast keeps the outline. An `edge` inside a `views` entry overrides the widget-level one for that view. The value must be `true` or `false`. The Captain style of the [Clock](/docs/widgets/clock/) widget uses it.
+
 ## Widgets drawn only in dark
 
 A widget with no light design declares it, and keeps its dark card and dark interior on a light dashboard:

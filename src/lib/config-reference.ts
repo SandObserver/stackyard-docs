@@ -67,6 +67,8 @@ const SETTING_VALUES: Record<string, string | ((c: SettingContext) => string)> =
   showLabels:
     'Object: `desktop` and `ios`, both boolean. Labels show on a desktop unless `desktop` is `false`. Labels show on a phone only when `ios` is `true`.',
   keepAwake: 'Boolean. On only when `true`. Any other value is stored as `false`.',
+  wallpaperPick:
+    'String of 1 to 32 lowercase hex digits, or absent. Names the current Unsplash photo. `POST /api/wallpaper/next` sets a new one, and open dashboards then load that photo. Any other value is dropped.',
   typeToSearch: 'Boolean. Off only when `false`. Any other value is stored as `true`.',
   stats:
     'Object. `networkInterface` names the interface `GET /api/network-stats` reads, `eth0` when unset. `diskMount` is the mount System Summary reads when it names no disk, `/` when unset.',

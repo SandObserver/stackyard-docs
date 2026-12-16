@@ -96,7 +96,7 @@ Saved addresses are trusted. Anyone who can save the config can make Stackyard f
 | --- | --- |
 | `cdn.jsdelivr.net` | Icon files, and three of the four icon catalog indexes. |
 | `raw.githubusercontent.com` | The dashboard-icons index and its files, when jsdelivr does not answer. |
-| Unsplash | Wallpaper, only when the wallpaper source is Unsplash. The server keeps one photo for a day, and reports each new photo to Unsplash as used. |
+| Unsplash | Wallpaper, only when the wallpaper source is Unsplash. The server keeps one photo for a day, or until **Shuffle** asks for another, and reports each new photo to Unsplash as used. |
 | `api.github.com` | The update check, when Settings is opened, at most once an hour. Also two icon catalog listings, while you type in the icon picker. |
 
 Each widget also reaches the service it reads: the address you set, or the public API of Open-Meteo, OpenWeather, NextDNS or GitHub. Nothing else leaves your network, and no usage data is collected.

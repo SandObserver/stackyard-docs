@@ -93,6 +93,7 @@ Stored on the server. A text field is saved when you press Return or leave it. A
 | Source | Unsplash, an image, or a solid color. |
 | API Key | Unsplash only. See [Getting an Unsplash key](/docs/customization/#getting-an-unsplash-key). |
 | Collection ID | Unsplash only. Leave blank for a random photo. See [Finding a Collection ID](/docs/customization/#finding-a-collection-id). |
+| Today's Photo | Unsplash only. **Shuffle** shows another photo now, on every screen. |
 | Image | Upload a file, or link one by URL. Both are stored on your own server. |
 | Fit | Fill crops to cover the screen. Fit shows the whole image. |
 | Color | A solid background color. Pick Black, Gray or Light gray, or open **Custom color** for hue, saturation and brightness. **Color Code** takes `#rrggbb` or a CSS color name. |

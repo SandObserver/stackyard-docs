@@ -128,6 +128,7 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
       for (const k of ['unsplash', 'url', 'color']) live(`bg-${k}-fields`).classList.toggle('d-none', k !== type);
       live('bg-brightness-row').classList.toggle('d-none', type === 'color');
       live('bgcol-hint').classList.toggle('d-none', type !== 'unsplash');
+      document.getElementById('e1a-bg-shuffle-hint')?.classList.toggle('d-none', type !== 'unsplash');
       live('bg-url-hint').classList.toggle('d-none', type !== 'url');
     });
   pick('bg-type-slot', 'Source', [{ value: 'unsplash', label: 'Unsplash' }, { value: 'url', label: 'Image' }, { value: 'color', label: 'Solid color' }], 'url', showBg);
@@ -141,6 +142,7 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
   $('bg-unsplash-fields').classList.add('d-none');
   $('bg-url-fields').classList.remove('d-none');
   $('bgcol-hint').classList.add('d-none');
+  host.querySelector('#bg-shuffle-hint')?.classList.add('d-none');
   for (const [id, v] of [['bg-file-v', 'demo-wallpaper.avif'], ['ie-bgurl-v', '/demo-wallpaper.avif']]) {
     $(id).textContent = v;
     $(id).classList.remove('is-ph');

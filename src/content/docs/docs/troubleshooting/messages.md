@@ -100,6 +100,8 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `That image is too large for the server to accept.` | Images and icons | Over the 2 MB upload limit. |
 | `Enter a color as #rrggbb or as a CSS color name, such as teal.` | Images and icons | The wallpaper color field rejects anything else. |
 | `The wallpaper could not be loaded.` | Images and icons | Settings could not get the Unsplash photo. Check the API key and the **Collection ID**. |
+| `Could not load another photo. <reason>` | Images and icons | **Shuffle** could not get a new Unsplash photo. The current photo stays. |
+| `This Unsplash key has used up its hourly limit. Try again in an hour.` | Images and icons | Unsplash refused the request. A demo application gets 50 requests per hour. |
 | `Could not save the wallpaper. <reason>` | Images and icons | The image was not stored. The link was unreachable, the file is not a JPEG, PNG, WebP, AVIF or GIF, or it is over 16 MB. |
 | `That file type is not supported.` | Images and icons | Icons must be SVG, PNG or ICO. Wallpapers must be JPEG, PNG, WebP, AVIF or GIF. |
 | `Icon catalogues could not be reached` | Images and icons | No catalog answered while searching. The field still takes a full URL or an upload. |

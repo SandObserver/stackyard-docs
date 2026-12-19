@@ -92,9 +92,11 @@
   --sy-on-accent: #000000;
   --sy-glass: rgba(30, 30, 32, 0.72);
   --sy-glass-rim: rgba(255, 255, 255, 0.12);
+  color-scheme: dark only;
 }
 
 :root[data-theme='light'] {
+  color-scheme: light only;
   --sl-color-white: #000000;
   --sl-color-gray-1: var(--sy-gray6);
   --sl-color-gray-2: var(--sy-gray4);

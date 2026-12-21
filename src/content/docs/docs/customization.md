@@ -43,9 +43,11 @@ Browsers only allow **Keep Screen Awake** over HTTPS. On a plain HTTP address th
 | --- | --- |
 | Image | Upload a file, or paste a link that is downloaded once. |
 | Solid color | A single color behind the grid. |
-| Unsplash | A random image, or one from a collection. Needs an Unsplash API key. The dashboard credits the photographer and Unsplash in a corner. |
+| Unsplash | A new photo each day, at random or from a collection. Needs an Unsplash API key. The dashboard credits the photographer and Unsplash in a corner. |
 
 **Brightness** dims the wallpaper so tiles and labels stay readable. **Fit** chooses **Fill** or **Fit**.
+
+With Unsplash, **Shuffle** in **Today's Photo** shows another photo at once. Every open dashboard switches to it.
 
 Uploaded and linked images are stored on your own server and served from it. Choosing Image or Solid color means Unsplash is never contacted. See [Security](/docs/security/).
 
@@ -60,7 +62,7 @@ Unsplash needs a free developer account. The key is a plain string you paste int
 
 Paste the Access Key, not the Secret Key. Stackyard only reads public photos and never needs the secret.
 
-A demo application is rate limited to 50 requests per hour. Stackyard asks for one image at a time, so that is ample.
+A demo application is rate limited to 50 requests per hour. Stackyard asks for one photo a day, and one more for each press of **Shuffle**.
 
 ### Finding a Collection ID
 

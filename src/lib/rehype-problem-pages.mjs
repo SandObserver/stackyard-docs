@@ -29,6 +29,19 @@ const filterControl = placeholder =>
   ]);
 const filterEmpty = () => el('p', { className: ['sy-filter__none'], dataSyFilterNone: '', hidden: true }, [text('Nothing matches that text.')]);
 
+function disclosure(h3) {
+  h3.properties.className = ['sy-disc__name'];
+  const body = el('div', { className: ['sy-disc__body', 'sy-disc__body--prose'] });
+  const details = el('details', { className: ['sy-disc'] }, [
+    el('summary', { className: ['sy-disc__row'] }, [
+      el('span', { className: ['sy-disc__main'] }, [h3]),
+      el('span', { className: ['sy-disc__chev'], ariaHidden: 'true' }),
+    ]),
+    body,
+  ]);
+  return { details, body };
+}
+
 function buildProblems(tree) {
   const out = [];
   let box;
@@ -50,17 +63,10 @@ function buildProblems(tree) {
       body = undefined;
       out.push(el('section', { className: ['sy-list', 'sy-problem-group'], dataSyFilterGroup: '' }, [node, box]));
     } else if (h3 && box) {
-      h3.properties.className = ['sy-disc__name'];
-      body = el('div', { className: ['sy-disc__body', 'sy-disc__body--prose'] });
-      box.children.push(
-        el('details', { className: ['sy-disc'], dataSyFilterItem: '' }, [
-          el('summary', { className: ['sy-disc__row'] }, [
-            el('span', { className: ['sy-disc__main'] }, [h3]),
-            el('span', { className: ['sy-disc__chev'], ariaHidden: 'true' }),
-          ]),
-          body,
-        ]),
-      );
+      const row = disclosure(h3);
+      body = row.body;
+      row.details.properties.dataSyFilterItem = '';
+      box.children.push(row.details);
     } else if (body) {
       if (node.type !== 'text' || node.value.trim()) body.children.push(node);
     } else {
@@ -68,6 +74,31 @@ function buildProblems(tree) {
     }
   }
   out.push(filterEmpty());
+  tree.children = out;
+}
+
+function buildServiceSteps(tree) {
+  const out = [];
+  let inSteps = false;
+  let box;
+  let body;
+  for (const node of tree.children) {
+    const h2 = heading(node, 2);
+    const h3 = heading(node, 3);
+    if (h2) {
+      inSteps = h2.properties?.id === 'steps-for-each-service';
+      body = undefined;
+    }
+    if (inSteps && h3) {
+      if (!box) {
+        box = el('div', { className: ['sy-list__box'] });
+        out.push(el('div', { className: ['sy-list'] }, [box]));
+      }
+      const row = disclosure(h3);
+      body = row.body;
+      box.children.push(row.details);
+    } else (body ? body.children : out).push(node);
+  }
   tree.children = out;
 }
 
@@ -95,6 +126,7 @@ export default function rehypeProblemPages() {
   return (tree, file) => {
     const path = file.path ?? file.history?.[0] ?? '';
     if (path.endsWith('/docs/troubleshooting.md')) buildProblems(tree);
+    if (path.endsWith('/docs/login-service.md')) buildServiceSteps(tree);
     if (path.endsWith('/docs/troubleshooting/messages.md')) buildMessages(tree);
   };
 }

@@ -2,12 +2,13 @@ import { iconChain } from '/js/icons.js?v=76c29d43';
 import {
   widgetSrc,
   cardClears,
+  cardEdge,
   cardPreset,
   fixedAppearance,
   overlayHref,
   uniqueTitle,
   WIDGET_DESIGN,
-} from '/js/widget-types.js?v=6bbfef06';
+} from '/js/widget-types.js?v=8f176790';
 import {
   mk,
   inertAllBut,
@@ -24,36 +25,48 @@ import {
   qa,
   setCentredText,
   setUserText,
-} from '/js/utils.js?v=d577b1b9';
-import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=9e6cf3cb';
-import { t, currentLang } from '/js/i18n.js?v=82ba9da2';
-import { applyFolderTones } from '/js/label-contrast.js?v=4c71668c';
-import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=ec76ba0c';
+} from '/js/utils.js?v=2e77b757';
+import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=04822760';
+import { t, currentLang } from '/js/i18n.js?v=b85e8a06';
+import { applyFolderTones } from '/js/label-contrast.js?v=c9de6ce5';
+import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=5f233b2c';
 import {
   BASE_VW,
   mobileMetrics,
+  COLUMN_GAP,
   gridColumnWidth,
   gridCellCount,
   dockFit,
   WIDEST_PHONE,
-} from '/js/mobile-metrics.js?v=ae661544';
-import { animate, easing, glide, isScripted, requestFrame, stopGlide } from '/js/frame-motion.js?v=0f77b7c2';
-import { openFolderGlass } from '/js/dashboard-glass.js?v=9579f113';
+} from '/js/mobile-metrics.js?v=d66b8af1';
+import {
+  animate,
+  easing,
+  everyFrame,
+  glide,
+  isScripted,
+  requestFrame,
+  stopGlide,
+} from '/js/frame-motion.js?v=53045133';
+import { openFolderGlass } from '/js/dashboard-glass.js?v=1dc84538';
 import {
   dotStep,
+  fitDots,
+  MAX_DOTS,
   fingerSpeed,
   rubberBand,
   settleMs,
   swipeSettle,
   SWIPE_LOCK_PX,
-} from '/js/dashboard-logic.js?v=1098482c';
+} from '/js/dashboard-logic.js?v=50623f7d';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
 import { EASE_IOS, EASE_OUT, EASE_SPRING } from '/js/motion-curve.js?v=d3ff7fc5';
+import { prefersReducedMotion } from '/js/glass-prefs.js?v=b53a71ac';
 
+const PILL_DOTS_MS = 3000;
 /* Matches the --pill-inset transition in dashboard.css. */
 const PILL_MS = 250;
 const pillEase = easing(EASE_IOS);
-const FADE_EASE = 'cubic-bezier(.23,1,.32,1)';
 
 let _state = null;
 export function initUI(state) {
@@ -163,6 +176,85 @@ export function mkFolderGlyph(folder, size) {
   return wrap;
 }
 
+const PRESS_EASE = easing('ease-out');
+const RELEASE_EASE = easing(EASE_OUT);
+
+/** Steps a GPU-glass tile's hover and press in the glass frame.
+    @param {HTMLElement} trigger @param {HTMLElement} target */
+export function glassPress(trigger, target) {
+  let scale = 1;
+  let dim = 1;
+  let hover = false;
+  let down = false;
+  /** @type {AbortController|null} */
+  let held = null;
+  const write = () => {
+    const st = target.style;
+    if (scale === 1) st.removeProperty('--press-transform');
+    else st.setProperty('--press-transform', `scale(${scale})`);
+    if (dim === 1) st.removeProperty('--press-filter');
+    else st.setProperty('--press-filter', `brightness(${dim})`);
+  };
+  let stop = () => {};
+  const go = () => {
+    stop();
+    if (!isScripted()) {
+      scale = 1;
+      dim = 1;
+      write();
+      return;
+    }
+    const [s0, d0] = [scale, dim];
+    const s1 = down ? 0.92 : hover ? 1.03 : 1;
+    const d1 = down ? 0.88 : 1;
+    if (s0 === s1 && d0 === d1) return;
+    const scaleEase = down ? PRESS_EASE : RELEASE_EASE;
+    const ms = down ? 100 : 200;
+    let elapsed = 0;
+    stop = everyFrame(dt => {
+      elapsed += dt * 1000;
+      const p = Math.min(1, elapsed / ms);
+      scale = p === 1 ? s1 : s0 + (s1 - s0) * scaleEase(p);
+      dim = p === 1 ? d1 : d0 + (d1 - d0) * PRESS_EASE(p);
+      write();
+      return p < 1;
+    });
+  };
+  const release = () => {
+    held?.abort();
+    held = null;
+    if (!down) return;
+    down = false;
+    go();
+  };
+  const press = () => {
+    if (down) return;
+    down = true;
+    held = new AbortController();
+    for (const type of ['pointerup', 'pointercancel', 'blur'])
+      window.addEventListener(type, release, { signal: held.signal });
+    go();
+  };
+  trigger.addEventListener('pointerenter', e => {
+    hover = e.pointerType === 'mouse';
+    go();
+  });
+  trigger.addEventListener('pointerleave', () => {
+    hover = false;
+    go();
+  });
+  trigger.addEventListener('pointerdown', e => {
+    if (e.button === 0) press();
+  });
+  trigger.addEventListener('keydown', e => {
+    if (e.key === ' ' && !e.repeat) press();
+  });
+  trigger.addEventListener('keyup', e => {
+    if (e.key === ' ') release();
+  });
+  trigger.addEventListener('blur', release);
+}
+
 export function mkFolder(item) {
   const showLabel = S().showLabels?.desktop !== false;
   const iw = showLabel ? 72 : 78;
@@ -192,6 +284,7 @@ export function mkFolder(item) {
       wrap.appendChild(cell);
     });
   box.appendChild(wrap);
+  glassPress(a, box);
   const fb_ = mk('div');
   fb_.className = 'badge';
   box.appendChild(fb_);
@@ -211,7 +304,8 @@ const SWIPE_CLICK_MS = 600;
 
 /** Runs `fn` on a tap or a click. A touch that moved the pager's lock
     distance is a swipe and runs nothing.
-    @param {HTMLElement} node @param {() => void} fn */
+    @param {HTMLElement} node @param {(x: number) => void} fn called with the
+      tap's horizontal position in the viewport */
 export function onTap(node, fn) {
   let x0 = 0,
     y0 = 0,
@@ -245,7 +339,7 @@ export function onTap(node, fn) {
       }
       e.preventDefault();
       e.stopPropagation();
-      fn();
+      fn(e.changedTouches[0]?.clientX ?? x0);
     },
     { passive: false },
   );
@@ -255,7 +349,7 @@ export function onTap(node, fn) {
       const fromSwipe = e.detail !== 0 && performance.now() - swipedAt < SWIPE_CLICK_MS;
       moved = false;
       swipedAt = Number.NEGATIVE_INFINITY;
-      if (!fromSwipe) fn();
+      if (!fromSwipe) fn(e.clientX);
     },
   );
 }
@@ -394,14 +488,44 @@ export function swipePager(target, strip, o) {
   return feed;
 }
 
-/** @typedef {{ el: HTMLElement, prop: 'opacity'|'transform', from: number[], to: number[],
-      duration: number, delay: number, easing: string }} FolderTrack */
+/** @typedef {{ el: HTMLElement, prop: 'opacity'|'transform'|'scrim', from: number[], to: number[],
+      duration: number, delay: number, easing: string,
+      css?: (v: number[]) => Record<string, string>, now?: () => number[] }} FolderTrack */
 
 /** Opacity as [value], a transform as [x, y, scale]. @param {string} prop @param {number[]} v */
 const folderCss = (prop, v) => (prop === 'opacity' ? String(v[0]) : `translate(${v[0]}px, ${v[1]}px) scale(${v[2]})`);
 
+/** @param {FolderTrack} tr @param {number[]} v @returns {Record<string, string>} */
+const folderStyle = (tr, v) => tr.css?.(v) ?? { [tr.prop]: folderCss(tr.prop, v) };
+
+/** @param {FolderTrack} tr @param {number[]|null} v null clears it */
+function setFolderStyle(tr, v) {
+  const style = folderStyle(tr, v ?? tr.to);
+  for (const key of Object.keys(style)) Reflect.set(tr.el.style, key, v ? style[key] : '');
+}
+
+/** The desktop scrim, its blur and dim from none at [0] to the overlay's own at [1].
+    @param {HTMLElement} ov @returns {Pick<FolderTrack, 'css'|'now'>} */
+function scrimOf(ov) {
+  const cs = getComputedStyle(ov);
+  const blur = Number.parseFloat(/blur\(([\d.]+)px\)/.exec(cs.backdropFilter ?? '')?.[1] ?? '0');
+  const dim = Number.parseFloat(/brightness\(([\d.]+)\)/.exec(cs.backdropFilter ?? '')?.[1] ?? '1');
+  const [r = 0, g = 0, b = 0, a = 1] = ((cs.backgroundColor ?? '').match(/[\d.]+/g) ?? []).map(Number);
+  return {
+    css: ([k]) => ({
+      backdropFilter: `blur(${blur * k}px) brightness(${1 + (dim - 1) * k})`,
+      backgroundColor: `rgba(${r}, ${g}, ${b}, ${a * k})`,
+    }),
+    now: () => {
+      const m = (getComputedStyle(ov).backgroundColor ?? '').match(/[\d.]+/g)?.map(Number) ?? [];
+      return [a ? (m[3] ?? 1) / a : 1];
+    },
+  };
+}
+
 /** Where a track's element is now. @param {FolderTrack} tr */
 function folderNow(tr) {
+  if (tr.now) return tr.now();
   const cs = getComputedStyle(tr.el);
   if (tr.prop === 'opacity') return [Number(cs.opacity)];
   const m = cs.transform === 'none' ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(cs.transform);
@@ -446,13 +570,15 @@ function holdScrim(ov) {
 /** @param {FolderTrack[]} tracks @param {boolean} hold keep the end state
     @param {() => void} [done] @param {HTMLElement} [scrim] the phone overlay: its
     scrim and the tracks start together, after the first frame
+    @param {boolean} [composited] run on the compositor even while the glass is scripted,
+    from the first frame on screen
     @returns {() => void} stops them */
-function playFolder(tracks, hold, done, scrim) {
-  if (!scrim) return runFolder(tracks, hold, done);
+function playFolder(tracks, hold, done, scrim, composited = false) {
+  if (!scrim) return runFolder(tracks, hold, done, undefined, composited);
   const held = holdScrim(scrim);
-  for (const tr of tracks) tr.el.style.setProperty(tr.prop, folderCss(tr.prop, tr.from));
+  for (const tr of tracks) setFolderStyle(tr, tr.from);
   let stop = afterPaint(() => {
-    if (!isScripted()) for (const tr of tracks) tr.el.style.removeProperty(tr.prop);
+    if (!isScripted()) for (const tr of tracks) setFolderStyle(tr, null);
     stop = runFolder(tracks, hold, done, held);
   });
   return () => {
@@ -462,21 +588,35 @@ function playFolder(tracks, hold, done, scrim) {
 }
 
 /** @param {FolderTrack[]} tracks @param {boolean} hold @param {() => void} [done]
-    @param {Scrim} [scrim] @returns {() => void} */
-function runFolder(tracks, hold, done, scrim) {
-  if (!isScripted()) {
+    @param {Scrim} [scrim] @param {boolean} [composited] @returns {() => void} */
+function runFolder(tracks, hold, done, scrim, composited = false) {
+  if (composited || !isScripted()) {
     const runs = tracks.map(tr =>
-      tr.el.animate(
-        { [tr.prop]: [folderCss(tr.prop, tr.from), folderCss(tr.prop, tr.to)] },
-        { duration: tr.duration, delay: tr.delay, easing: tr.easing, fill: hold ? 'both' : 'backwards' },
-      ),
+      tr.el.animate([folderStyle(tr, tr.from), folderStyle(tr, tr.to)], {
+        duration: tr.duration,
+        delay: tr.delay,
+        easing: tr.easing,
+        fill: hold ? 'both' : 'backwards',
+      }),
     );
+    let wait = () => {};
+    if (composited) {
+      for (const a of runs) a.pause();
+      wait = afterPaint(() => {
+        for (const a of runs) a.play();
+      });
+    }
     scrim?.play();
-    Promise.all(runs.map(a => a.finished)).then(
-      () => done?.(),
-      () => {},
-    );
-    return () => runs.forEach(a => a.cancel());
+    let stopped = false;
+    /* A folder opened during this close cancels the shared glass canvas's track. Finish anyway. */
+    Promise.allSettled(runs.map(a => a.finished)).then(() => {
+      if (!stopped) done?.();
+    });
+    return () => {
+      stopped = true;
+      wait();
+      for (const a of runs) a.cancel();
+    };
   }
   const eases = tracks.map(tr => easing(tr.easing));
   const total = Math.max(...tracks.map(tr => tr.delay + tr.duration));
@@ -485,12 +625,9 @@ function runFolder(tracks, hold, done, scrim) {
     tracks.forEach((tr, i) => {
       const local = tr.duration ? Math.min(1, Math.max(0, (ms - tr.delay) / tr.duration)) : 1;
       const k = eases[i](local);
-      tr.el.style.setProperty(
-        tr.prop,
-        folderCss(
-          tr.prop,
-          tr.from.map((a, j) => a + (tr.to[j] - a) * k),
-        ),
+      setFolderStyle(
+        tr,
+        tr.from.map((a, j) => a + (tr.to[j] - a) * k),
       );
     });
   apply(0);
@@ -502,7 +639,7 @@ function runFolder(tracks, hold, done, scrim) {
       apply(p * total);
     },
     () => {
-      if (!hold) for (const tr of tracks) tr.el.style.removeProperty(tr.prop);
+      if (!hold) for (const tr of tracks) setFolderStyle(tr, null);
       done?.();
     },
   );
@@ -514,7 +651,7 @@ function runFolder(tracks, hold, done, scrim) {
     @param {boolean} [phone] the scrim fades in CSS
     @returns {() => void} */
 function folderMotion(ov, parts, tile, panel, phone = false) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = prefersReducedMotion();
   /** @param {HTMLElement} p */
   const intoTile = p => {
     const from = !still && tile?.isConnected ? tile.getBoundingClientRect() : null;
@@ -532,6 +669,10 @@ function folderMotion(ov, parts, tile, panel, phone = false) {
   /** The phone title fades in place. @param {HTMLElement} p */
   const inPlace = p => phone && p !== panel;
   const shut = parts.map(p => (inPlace(p) ? [0, 0, 1] : intoTile(p)));
+  const glass = phone ? null : openFolderGlass(ov, panel, panel.getBoundingClientRect());
+  const grows = shut.some(s => s[2] < 0.999);
+  /* Keep. The reused canvas otherwise stays at the last close's opacity 0. */
+  for (const a of glass?.getAnimations() ?? []) a.cancel();
   /** @param {string} prop @param {boolean} open @param {HTMLElement} node */
   const timing = (prop, open, node) =>
     still
@@ -542,23 +683,20 @@ function folderMotion(ov, parts, tile, panel, phone = false) {
           : { duration: 155, delay: 0, easing: 'cubic-bezier(.744,.949,.313,.528)' }
         : prop === 'opacity'
           ? open
-            ? { duration: 120, delay: 0, easing: FADE_EASE }
-            : { duration: 160, delay: phone ? 140 : 90, easing: FADE_EASE }
+            ? { duration: 120, delay: 0, easing: EASE_OUT }
+            : { duration: 160, delay: phone ? 140 : 90, easing: EASE_OUT }
           : phone
             ? { duration: open ? 400 : 345, delay: open ? 20 : 0, easing: EASE_SPRING }
             : { duration: open ? 300 : 250, delay: 0, easing: EASE_IOS };
-  /* Keep the phone overlay at opacity 1. Safari draws no backdrop blur below
-     opacity 1. */
-  const faded = phone ? parts : [ov];
+  /* Never fade an overlay. Safari draws no backdrop blur below opacity 1. */
+  const faded = parts;
+  const release = phone ? () => {} : holdTile(tile);
+  const scrim = phone ? null : scrimOf(ov);
+  /** @param {HTMLElement} node @returns {FolderTrack} */
+  const fade = node => ({ el: node, prop: 'opacity', from: [0], to: [1], ...timing('opacity', true, node) });
   /** @type {FolderTrack[]} */
   const opening = [
-    ...faded.map(node => ({
-      el: node,
-      prop: /** @type {const} */ ('opacity'),
-      from: [0],
-      to: [1],
-      ...timing('opacity', true, node),
-    })),
+    ...faded.map(fade),
     ...parts.map((part, i) => ({
       el: part,
       prop: /** @type {const} */ ('transform'),
@@ -566,41 +704,79 @@ function folderMotion(ov, parts, tile, panel, phone = false) {
       to: [0, 0, 1],
       ...timing('transform', true, part),
     })),
+    ...(glass && grows ? [{ ...fade(glass), ...timing('transform', true, glass) }] : []),
+    ...(scrim
+      ? [
+          {
+            el: ov,
+            prop: /** @type {const} */ ('scrim'),
+            from: [0],
+            to: [1],
+            ...timing('transform', true, ov),
+            ...scrim,
+          },
+        ]
+      : []),
   ];
-  const scrim = phone && !still ? ov : undefined;
-  let stop = playFolder(opening, false, undefined, scrim);
-  openFolderGlass(ov, panel);
+  /** @param {FolderTrack} tr */
+  const glides = tr => tr.prop !== 'opacity' || tr.el === glass;
+  const phoneScrim = phone && !still ? ov : undefined;
+  let stop = playFolder(opening, false, undefined, phoneScrim, !phone);
   return () => {
-    if (!ov.isConnected) return;
+    if (!ov.isConnected) {
+      release();
+      return;
+    }
     if (ov.contains(document.activeElement)) /** @type {HTMLElement} */ (document.activeElement).blur();
+    /* Set before reading the scrim. close() has dropped [open], so the scrim reads as none. */
+    if (!phone) ov.dataset.closing = '';
     const now = opening.map(folderNow);
     stop();
-    if (scrim && now[parts.indexOf(panel)][0] === 0) {
+    if (phoneScrim && now[parts.indexOf(panel)][0] === 0) {
       ov.remove();
       return;
     }
-    ov.style.opacity = '1';
+    if (phone) ov.style.opacity = '1';
     stop = playFolder(
-      parts.flatMap((part, i) => [
-        {
-          el: part,
-          prop: /** @type {const} */ ('transform'),
-          from: now[faded.length + i],
-          to: shut[i],
-          ...timing('transform', false, part),
-        },
-        {
-          el: part,
-          prop: /** @type {const} */ ('opacity'),
-          from: now[phone ? i : 0],
-          to: [0],
-          ...timing('opacity', false, part),
-        },
-      ]),
+      opening.map((tr, i) => ({
+        ...tr,
+        from: now[i],
+        to: tr.prop === 'transform' ? shut[parts.indexOf(tr.el)] : [0],
+        ...timing(glides(tr) ? 'transform' : 'opacity', false, tr.el),
+      })),
       true,
-      () => ov.remove(),
-      scrim,
+      () => {
+        ov.remove();
+        release();
+      },
+      phoneScrim,
+      !phone,
     );
+  };
+}
+
+/** @type {WeakMap<HTMLElement, number>} */
+const tileHolds = new WeakMap();
+
+/** @param {Element|undefined} tile @returns {() => void} */
+function holdTile(tile) {
+  if (!tile || !('style' in tile)) return () => {};
+  const node = /** @type {HTMLElement} */ (tile);
+  const holds = tileHolds.get(node) ?? 0;
+  if (!holds) {
+    const { transform, filter } = getComputedStyle(node);
+    node.style.transition = 'none';
+    node.style.transform = transform;
+    node.style.filter = filter;
+  }
+  tileHolds.set(node, holds + 1);
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    const left = (tileHolds.get(node) ?? 1) - 1;
+    tileHolds.set(node, left);
+    if (!left) for (const p of ['transition', 'transform', 'filter']) node.style.removeProperty(p);
   };
 }
 
@@ -676,10 +852,8 @@ export function openFolderDesktop(folder, tile) {
     shrink();
     if (folderOverlay === ov) folderOverlay = null;
   });
-  /* The overlay is the scrim, so a click reported against it is a click
-     outside the folder. */
   ov.onclick = e => {
-    if (e.target === ov) closeDesk();
+    if (!box.contains(/** @type {Node} */ (e.target))) closeDesk();
   };
   outer.append(title, box);
   ov.appendChild(outer);
@@ -692,7 +866,7 @@ export function openFolderDesktop(folder, tile) {
   shrink = folderMotion(ov, [outer], tile?.querySelector('.dyn-folder-box') ?? tile, box);
 }
 
-function mFolder(item, cw, rh, isz, sc) {
+function mFolder(item, labelW, rh, isz, sc) {
   const showLabel = S().showLabels?.ios === true;
   const eff = showLabel ? Math.round(isz * 0.85) : isz;
   const a = document.createElement('button');
@@ -726,7 +900,7 @@ function mFolder(item, cw, rh, isz, sc) {
   if (showLabel) {
     const l = mk('div');
     l.className = 'dyn-fold-label';
-    css(l, { '--lfs': Math.max(11, Math.round(12 * sc)) + 'px', '--lw': cw - 4 + 'px' });
+    css(l, { '--lfs': Math.max(11, Math.round(12 * sc)) + 'px', '--lw': labelW + 'px' });
     setCentredText(l, item.label || t('type.folder'));
     a.appendChild(l);
   }
@@ -821,7 +995,7 @@ export function openFolderMobile(folder, tile) {
   let pager = null;
   function gotoPage(n) {
     curPage = Math.max(0, Math.min(pages.length - 1, n));
-    strip.style.transform = strip.style.webkitTransform = `translateX(${-pageDir() * curPage * pageW}px)`;
+    strip.style.transform = `translateX(${-pageDir() * curPage * pageW}px)`;
     dotEls.forEach((d, j) => d.classList.toggle('on', j === curPage));
     if (pager) {
       pager.value = String(curPage + 1);
@@ -969,10 +1143,6 @@ export function buildMobile() {
     '--gap': gap + 'px',
     '--pgh': vh + 'px',
   });
-  /* ── Mobile layout: single-pass grid bin-packing ──
-     Footprints in cells: icon/folder 1×1, small 2×2, medium 4×2, large 4×4,
-     xlarge 4×6. A footprint is a physical size, so it does not change with the
-     column count: a wider box gets more columns, not larger widgets. */
   const strip = el('pages');
   strip.replaceChildren();
 
@@ -985,13 +1155,8 @@ export function buildMobile() {
     return { page: p, grid: g };
   }
 
-  /* Every size below comes from this box, so the safe-area insets reach the
-     layout as the space the stylesheet already reserved. Reading the insets
-     instead would take a value the platform has not reported yet.
-
-     Clear the width first. The grid is sized by --mgw, so a rebuild would
-     otherwise measure the width it was given last time rather than the space
-     it now has, and a reserve that grew would never be taken. */
+  /* Take every size from this box, never from the safe-area insets. Clear the
+     width first: the grid is sized by --mgw, so a rebuild would measure its old width. */
   css(document.body, { '--mgw': '' });
   const firstPage = mkPage();
   strip.appendChild(firstPage.page);
@@ -1012,10 +1177,6 @@ export function buildMobile() {
   css(document.body, { '--mcols': String(COLS), '--mrows': String(ROWS) });
   const rh = gridBox.height / ROWS;
   const rh2 = (gridBox.height - gap * (ROWS - 1)) / ROWS; /* exact row height incl. gaps */
-  /* One column width for the whole grid, narrow enough that every widget shape
-     present fits its rows. Fitting each card to its own cell instead would make
-     a card's width stop matching its column span, and two small widgets would
-     no longer measure the same as one medium. */
   const cw2 = gridColumnWidth({
     gridW: gridBox.width,
     rowH: rh2,
@@ -1032,16 +1193,16 @@ export function buildMobile() {
       span: MOB_FOOTPRINT[sz] || MOB_FOOTPRINT.medium,
     })),
   });
-  const gridW = cw2 * COLS + gap * (COLS - 1);
-  const cw = gridW / COLS;
-  css(document.body, { '--mgw': Math.round(gridW) + 'px' });
+  const colGap = cw2 * COLUMN_GAP;
+  const gridW = cw2 * COLS + colGap * (COLS - 1);
+  const labelW = cw2 + colGap - gap;
+  css(document.body, { '--mgw': Math.round(gridW) + 'px', '--col-gap': colGap + 'px' });
   const maxIsz = Math.round(74 * sc);
-  const isz = Math.round(Math.min(cw * 0.9, rh * 0.8, maxIsz));
+  const isz = Math.round(Math.min(cw2, rh * 0.8, maxIsz));
   phoneGrid = true;
   const showLabel = S().showLabels?.ios === true;
-  /* The reference draws a 66 icon and a 28 widget corner, so a widget's corner
-     is 0.424 of the icon it sits beside. */
-  const wBR = Math.round(isz * 0.424);
+  /* An iPhone widget's corner as a share of the icon beside it. */
+  const wBR = Math.round(isz * 0.392);
 
   const fp = it => (it.type !== 'widget' ? [1, 1] : MOB_FOOTPRINT[it.widgetSize] || MOB_FOOTPRINT[DEFAULT_WIDGET_SIZE]);
 
@@ -1114,7 +1275,7 @@ export function buildMobile() {
     if (showLabel) {
       const l = mk('div');
       l.className = 'dyn-mob-label';
-      css(l, { '--lfs': Math.max(11, Math.round(12 * sc)) + 'px', '--lw': '100%' });
+      css(l, { '--lfs': Math.max(11, Math.round(12 * sc)) + 'px', '--lw': labelW + 'px' });
       setCentredText(l, item.label || item.id);
       a.appendChild(l);
     }
@@ -1125,12 +1286,11 @@ export function buildMobile() {
     const card = mk('div');
     const sz = item.widgetSize || DEFAULT_WIDGET_SIZE;
     const design = WIDGET_DESIGN[sz] || WIDGET_DESIGN.medium;
-    const wtype = item.widgetType || '';
     card.className = 'mob-widget-card';
-    if (wtype) card.dataset.wtype = wtype;
     const preset = cardPreset(item, _state.widgetReg);
     if (preset) card.dataset.card = preset;
     if (cardClears(item, _state.widgetReg)) card.dataset.clears = '';
+    if (!cardEdge(item, _state.widgetReg)) card.dataset.edgeless = '';
     if (fixedAppearance(item, _state.widgetReg)) card.dataset.appearance = 'dark';
     /* Same aspect as desktop, so the widget renders identically. */
     card.style.cssText =
@@ -1151,7 +1311,7 @@ export function buildMobile() {
   }
 
   function makeIconEl(item) {
-    return item.type === 'folder' ? mFolder(item, cw, rh2, isz, sc) : mIcon(item);
+    return item.type === 'folder' ? mFolder(item, labelW, rh2, isz, sc) : mIcon(item);
   }
 
   pages.forEach((placements, i) => {
@@ -1210,7 +1370,7 @@ export function buildMobile() {
   const _pdotSz = Math.round(8 * sc),
     _pdotGap = Math.round(5 * sc),
     _pdotPad = Math.round(14 * sc);
-  const pillDotsW = pages.length * (_pdotSz + _pdotGap) - _pdotGap + _pdotPad * 2;
+  const pillDotsW = Math.min(pages.length, MAX_DOTS) * (_pdotSz + _pdotGap) - _pdotGap + _pdotPad * 2;
   const pill = el('mob-search-pill');
   pill.style.cssText = `position:fixed;left:50%;bottom:${dockGap + dockH + pillGap}px;transform:translateX(-50%);width:${pillSearchW}px;height:${pillH}px;display:${bare ? 'none' : 'flex'};z-index:500;`;
 
@@ -1223,8 +1383,20 @@ export function buildMobile() {
     pillNewDots.appendChild(d);
     return d;
   });
+  fitDots(pillDotEls, 0);
   pill.parentNode.replaceChild(pillNew, pill);
-  onTap(pillNew, () => {
+  onTap(pillNew, x => {
+    if (pillNew.classList.contains('paging') && pillDotEls.length > 1 && CB().goPage && CB().page) {
+      const centres = pillDotEls.map(d => {
+        const r = d.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+      const cur = CB().page();
+      const next = dotStep(x, centres, cur, pillDotEls[cur].getBoundingClientRect().width / 2);
+      if (next !== cur) CB().goPage(next);
+      else pillBump(cur);
+      return;
+    }
     if (CB().spotOpen) CB().spotOpen('');
   });
 
@@ -1274,12 +1446,14 @@ export function buildMobile() {
     if (pillNewDots.children.length < 2) return;
     pillPaging(true);
     pillDotEls.forEach((d, i) => d.classList.toggle('on', i === newPg));
+    fitDots(pillDotEls, newPg);
     clearTimeout(_pillIdleTimer);
-    _pillIdleTimer = setTimeout(() => pillPaging(false), 1500);
+    _pillIdleTimer = setTimeout(() => pillPaging(false), PILL_DOTS_MS);
   }
   CB().mobPillBump = pillBump;
   CB().mobPillSync = newPg => {
-    Array.from(pillNewDots.children).forEach((d, i) => d.classList.toggle('on', i === newPg));
+    pillDotEls.forEach((d, i) => d.classList.toggle('on', i === newPg));
+    fitDots(pillDotEls, newPg);
   };
 
   document.removeEventListener('touchend', clearOnTouch);

@@ -1,28 +1,30 @@
-import { checkAuth, requireLogin } from '/js/admin-auth.js?v=5a440932';
+import { checkAuth, requireLogin } from '/js/admin-auth.js?v=e823a424';
 import {
   editorDirty,
   initEditor,
   openEditor,
   openFolderPicker,
-  placeEditTitle,
+  placeSectionTitles,
   wireListButtons,
-} from '/js/admin-editor.js?v=25bde00f';
-import { initList, render, wireFilter } from '/js/admin-list.js?v=2581911b';
-import { initGeneralViews } from '/js/admin-general-views.js?v=f323ba45';
-import { createListWrites } from '/js/admin-list-writes.js?v=6a4b729d';
-import { animateNavIcons, initNav } from '/js/admin-nav.js?v=b0ea62e2';
-import { createPageLoad } from '/js/admin-page-load.js?v=4755f92f';
-import { settingsDirty } from '/js/admin-settings.js?v=75fa5db8';
-import { initSettingsControls } from '/js/admin-settings-controls.js?v=3c7788fc';
-import { setReauthHandler } from '/js/admin-shared.js?v=d7bbe063';
-import { wireTransfer } from '/js/admin-transfer.js?v=8c4ad64a';
-import { recoveryShown } from '/js/config-recovery.js?v=9b0fd0c7';
-import { initFluidHover } from '/js/fluid-hover.js?v=eb6cc81c';
-import { syncGlideSelect } from '/js/glide-select.js?v=0c57b286';
+} from '/js/admin-editor.js?v=760d6282';
+import { signInResult } from '/js/admin-error.js?v=85192c78';
+import { initList, render, wireFilter } from '/js/admin-list.js?v=75d1244a';
+import { initGeneralViews } from '/js/admin-general-views.js?v=4b15bc1a';
+import { createListWrites } from '/js/admin-list-writes.js?v=db4e3123';
+import { showConnectResult } from '/js/admin-login-service.js?v=f0456a97';
+import { animateNavIcons, initNav } from '/js/admin-nav.js?v=e9986da3';
+import { createPageLoad } from '/js/admin-page-load.js?v=28d25321';
+import { settingsDirty } from '/js/admin-settings.js?v=cf8247d9';
+import { initSettingsControls } from '/js/admin-settings-controls.js?v=9be3d0aa';
+import { setReauthHandler } from '/js/admin-shared.js?v=779af5b8';
+import { wireTransfer } from '/js/admin-transfer.js?v=f909e5ca';
+import { recoveryShown } from '/js/config-recovery.js?v=2e93890d';
+import { initFluidHover } from '/js/fluid-hover.js?v=69494d88';
+import { syncGlideSelect } from '/js/glide-select.js?v=fcf546f8';
 import { ensureSprite } from '/js/icon-set.js?v=2ca5a7da';
-import { isMobileLayout, onLayoutChange } from '/js/layout.js?v=df2efedd';
-import { el } from '/js/utils.js?v=d577b1b9';
-import { initGlassControls } from '/js/glass-controls.js?v=d4d54755';
+import { isMobileLayout, onLayoutChange } from '/js/layout.js?v=7d6c5dd2';
+import { returnPath } from '/js/utils.js?v=2e77b757';
+import { initGlassControls } from '/js/glass-controls.js?v=df90bbc4';
 
 /** @type {any} */ (window).__bootStarted = true;
 
@@ -34,7 +36,7 @@ animateNavIcons();
    dashboard, so the two screens cannot disagree about what mobile means. */
 function _syncMobile(mobile) {
   document.documentElement.classList.toggle('is-mobile', mobile);
-  placeEditTitle(mobile);
+  placeSectionTitles(mobile);
   syncGlideSelect();
 }
 initFluidHover();
@@ -44,15 +46,13 @@ const _mobileAtLoad = isMobileLayout();
 _syncMobile(_mobileAtLoad);
 onLayoutChange(_syncMobile, _mobileAtLoad);
 
-const dashSaveEl = /** @type {HTMLButtonElement|null} */ (el('dash-save'));
-const writes = createListWrites({ render, saveButton: dashSaveEl });
+const writes = createListWrites({ render });
 const page = createPageLoad({ writes });
 
 initEditor({ saveOrRevert: writes.saveOrRevert });
 wireFilter();
 wireListButtons();
 
-if (dashSaveEl) dashSaveEl.onclick = () => writes.save();
 addEventListener('beforeunload', e => {
   if (recoveryShown()) return;
   if (!settingsDirty() && !writes.unsaved() && !editorDirty()) return;
@@ -71,8 +71,26 @@ setReauthHandler(requireLogin);
 
 screen.orientation?.addEventListener('change', page.applyBg);
 
-checkAuth(page.loadOrShowFailure).then(ok => {
-  if (ok) return page.loadOrShowFailure();
+const returnTo = returnPath(location.search, location.origin);
+
+/** @param {string} key */
+function dropFromAddress(key) {
+  const url = new URL(location.href);
+  if (!url.searchParams.has(key)) return;
+  url.searchParams.delete(key);
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+}
+
+const result = signInResult(location.search);
+dropFromAddress('signin');
+
+checkAuth(returnTo ? () => location.replace(returnTo) : page.loadOrShowFailure, result).then(async ok => {
+  if (ok && returnTo) dropFromAddress('next');
+  if (ok) {
+    await page.loadOrShowFailure();
+    if (result && !document.body.classList.contains('load-failed')) showConnectResult(result);
+    return;
+  }
   document.documentElement.classList.remove('lang-pending');
   document.body.classList.add('load-stopped');
 });

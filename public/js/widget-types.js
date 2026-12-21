@@ -1,5 +1,5 @@
 // @ts-check
-import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=ec76ba0c';
+import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=5f233b2c';
 
 /* Layout geometry, keyed by widget family size, never by widget. */
 export const WIDGET_HEIGHTS = { small: 150, medium: 150, large: 330, xlarge: 510 };
@@ -43,6 +43,13 @@ export function cardClears(item, reg) {
   const found = entryAndView(item, reg);
   if (!found) return false;
   return (found.view?.clear ?? found.entry.clear) === true;
+}
+
+/** False when the item's view paints to the card's edge and the card draws no edge of its own. */
+export function cardEdge(item, reg) {
+  const found = entryAndView(item, reg);
+  if (!found) return true;
+  return (found.view?.edge ?? found.entry.edge) !== false;
 }
 
 export function showIfMatches(cond, current) {

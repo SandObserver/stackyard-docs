@@ -1,9 +1,9 @@
 // @ts-check
-import { MAX_SCALE } from '/js/glass-gpu.js?v=b76eb9ed';
+import { MAX_SCALE } from '/js/glass-gpu.js?v=62e002b5';
 
-/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassLook} GlassLook */
-/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassItem} GlassItem */
-/** @typedef {import('/js/glass-gpu.js?v=b76eb9ed').GlassRenderer|null} Renderer */
+/** @typedef {import('/js/glass-gpu.js?v=62e002b5').GlassLook} GlassLook */
+/** @typedef {import('/js/glass-gpu.js?v=62e002b5').GlassItem} GlassItem */
+/** @typedef {import('/js/glass-gpu.js?v=62e002b5').GlassRenderer|null} Renderer */
 
 /** Frames with nothing moving before the layer stops measuring. */
 const STILL_FRAMES = 8;
@@ -41,9 +41,9 @@ export function unitColour(text) {
       doc: Document,
       win: Window & typeof globalThis,
       createRenderer: (canvas: HTMLCanvasElement, options?: { blur?: boolean }) => Renderer,
-      onFrame: typeof import('/js/frame-motion.js?v=0f77b7c2').onFrame,
-      requestFrame: typeof import('/js/frame-motion.js?v=0f77b7c2').requestFrame,
-      setScripted: typeof import('/js/frame-motion.js?v=0f77b7c2').setScripted,
+      onFrame: typeof import('/js/frame-motion.js?v=53045133').onFrame,
+      requestFrame: typeof import('/js/frame-motion.js?v=53045133').requestFrame,
+      setScripted: typeof import('/js/frame-motion.js?v=53045133').setScripted,
       corsCopy: (url: string) => Promise<HTMLImageElement|null>,
       log: (...args: unknown[]) => void,
       site: GlassSite,
@@ -75,7 +75,6 @@ export function unitColour(text) {
 export function createGlass(env) {
   const { doc, win, site } = env;
   const V = site.vars;
-  let canCheck = false;
   /** @type {MediaQueryList|null} */
   let forcedColors = null;
   const blocked = () => site.solid(doc) || !!forcedColors?.matches;
@@ -93,7 +92,8 @@ export function createGlass(env) {
   /** @type {GlassLook} */
   /** @type {GlassLook} */
   let look = { bend: 0, dispersion: 0, brightness: 1, tint: [0, 0, 0, 0], frost: [0, 0, 0, 0] };
-  /** @type {{ el: HTMLElement, ov: HTMLElement, look: GlassLook, radius: number, s0: number }|null} */
+  /** @typedef {{ left: number, top: number, width: number, height: number }} Rect */
+  /** @type {{ el: HTMLElement, ov: HTMLElement, look: GlassLook, radius: number, rest: Rect, dirty: boolean }|null} */
   let panel = null;
   let lastSig = '';
   let still = 0;
@@ -186,11 +186,6 @@ export function createGlass(env) {
   }
 
   /** @param {Layer} layer */
-  function sizeLayer(layer) {
-    place(layer, [0, 0, doc.documentElement.clientWidth, win.innerHeight]);
-  }
-
-  /** @param {Layer} layer */
   function releaseLayer(layer) {
     place(layer, [0, 0, 0, 0]);
   }
@@ -263,12 +258,7 @@ export function createGlass(env) {
 
   /** @param {Element} el */
   function visible(el) {
-    if (canCheck) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    if (css(el).visibility === 'hidden') return false;
-    for (let n = /** @type {Element|null} */ (el); n && n !== doc.body; n = n.parentElement) {
-      if (css(n).opacity === '0') return false;
-    }
-    return true;
+    return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   }
 
   /** @param {Element} el @param {DOMRect} r */
@@ -319,19 +309,26 @@ export function createGlass(env) {
       dropPanel();
       return;
     }
-    const rect = panel.el.getBoundingClientRect();
-    const s = rect.width / (panel.el.offsetWidth || 1);
-    let alpha = panel.s0 < 0.999 ? Math.min(1, Math.max(0, (s - panel.s0) / (1 - panel.s0))) : 1;
-    for (let n = /** @type {Element|null} */ (panel.el); n && n !== panel.ov; n = n.parentElement)
-      alpha *= Number(css(n).opacity);
-    drawLayer(folder, alpha > 0.001 && rect.width ? [{ rect, radius: panel.radius * s, alpha }] : [], panel.look);
+    if (!panel.dirty) return;
+    panel.dirty = false;
+    const { rest } = panel;
+    place(folder, [rest.left, rest.top, rest.width, rest.height]);
+    drawLayer(folder, rest.width ? [{ rect: rest, radius: panel.radius, alpha: 1 }] : [], panel.look);
+  }
+
+  /** A resize moves the open panel. Measure it only at rest: a moving panel's rect is scaled. */
+  function refitPanel() {
+    if (!panel) return;
+    const r = panel.el.getBoundingClientRect();
+    if (Math.abs(r.width - panel.el.offsetWidth) < 1) panel.rest = r;
+    panel.dirty = true;
   }
 
   /* Call only from frame(). Resizing a canvas clears it. */
   function fitLayers() {
     resized = false;
     if (base) base.fitted = false;
-    if (folder && panel) sizeLayer(folder);
+    refitPanel();
     if (!wallpaper) return;
     wallpaper.box = wallpaperBox(...wallpaper.natural, source.size, doc.documentElement.clientWidth, win.innerHeight);
     for (const layer of [base, folder]) layer?.gl?.setBox(wallpaper.box);
@@ -421,6 +418,7 @@ export function createGlass(env) {
     if (!wallpaper) base?.gl?.setWallpaper(null, [0, 0, 1, 1], 0);
     env.setScripted(!!wallpaper);
     lastSig = '';
+    if (panel) panel.dirty = true;
     if (wallpaper) {
       prepareFolder();
       wake();
@@ -458,7 +456,10 @@ export function createGlass(env) {
     if (!base) return;
     readLook();
     if (img === source.img && size === source.size) {
-      if (panel?.ov.isConnected) panel.look = folderLook(panel.ov);
+      if (panel?.ov.isConnected) {
+        panel.look = folderLook(panel.ov);
+        panel.dirty = true;
+      }
       lastSig = '';
       wake();
       return;
@@ -467,36 +468,37 @@ export function createGlass(env) {
     upload();
   }
 
-  /** Call after the open animation has set its first frame.
-      @param {HTMLElement} ov @param {HTMLElement} el */
-  function openFolder(ov, el) {
-    if (site.cssOnly(ov)) return;
+  /** Draws the panel's glass once, into a canvas inside the panel, so the glass
+      moves and scales with it. Returns that canvas, or null when the panel keeps its CSS fill.
+      @param {HTMLElement} ov @param {HTMLElement} el @param {Rect} rest the panel's rect at rest
+      @returns {HTMLCanvasElement|null} */
+  function openFolder(ov, el, rest = el.getBoundingClientRect()) {
+    if (site.cssOnly(ov)) return null;
     if (!folder) prepareFolder();
-    if (!folder?.gl || !wallpaper) return;
+    if (!folder?.gl || !wallpaper) return null;
     const blurPx = num(ov, V.folderBlur) * GPU_BLUR_SCALE;
     if (blurPx !== folder.blurPx) {
       folder.blurPx = blurPx;
       if (!folder.gl.setWallpaper(wallpaper.bitmap, wallpaper.box, blurPx)) {
         loseFolderLayer();
-        return;
+        return null;
       }
     }
-    sizeLayer(folder);
-    ov.prepend(folder.canvas);
+    el.prepend(folder.canvas);
     ov.setAttribute(site.drawn, '');
-    const r = el.getBoundingClientRect();
     panel = {
       el,
       ov,
       look: folderLook(ov),
       radius: Number.parseFloat(css(el).borderTopLeftRadius) || 0,
-      s0: Math.min(1, r.width / (el.offsetWidth || 1)),
+      rest: { left: rest.left, top: rest.top, width: rest.width, height: rest.height },
+      dirty: true,
     };
     wake();
+    return folder.canvas;
   }
 
   function start() {
-    canCheck = typeof win.Element.prototype.checkVisibility === 'function';
     forcedColors = win.matchMedia('(forced-colors: active)');
     base = makeLayer(site.canvas.base, false);
     if (!base) {
@@ -526,6 +528,7 @@ export function createGlass(env) {
     });
     for (const type of ['transitionrun', 'transitionstart', 'animationstart', 'scroll'])
       win.addEventListener(type, wake, { capture: true, passive: true });
+    win.addEventListener('scroll', refitPanel, { capture: true, passive: true });
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     let resizing;
     win.addEventListener('resize', () => {

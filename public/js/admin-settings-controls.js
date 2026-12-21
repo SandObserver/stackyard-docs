@@ -1,15 +1,18 @@
-import { wirePasswordStrength } from '/js/admin-auth.js?v=5a440932';
+import { wirePasswordStrength } from '/js/admin-auth.js?v=e823a424';
+import { wireLoginService } from '/js/admin-login-service.js?v=f0456a97';
 import {
   applyHealthChecks,
   isPastedLink,
   savedWallpaperUrl,
   saveLabelsMode,
+  settingsDirty,
   showBgFields,
   showWallpaperFile,
   wireDockerTest,
   wireProxmox,
+  wireShuffle,
   wireUnsplashKey,
-} from '/js/admin-settings.js?v=75fa5db8';
+} from '/js/admin-settings.js?v=cf8247d9';
 import {
   apiPost,
   apiUpload,
@@ -19,13 +22,13 @@ import {
   reveal,
   showFieldError,
   toast,
-} from '/js/admin-shared.js?v=d7bbe063';
+} from '/js/admin-shared.js?v=779af5b8';
 import { formatNumber } from '/js/format-number.js?v=263fa390';
-import { LANGUAGES, t } from '/js/i18n.js?v=82ba9da2';
-import { WALLPAPER_MAX_BYTES } from '/js/limits.js?v=ec76ba0c';
-import { createListbox } from '/js/listbox.js?v=0088d250';
+import { LANGUAGES, t } from '/js/i18n.js?v=b85e8a06';
+import { WALLPAPER_MAX_BYTES } from '/js/limits.js?v=5f233b2c';
+import { createListbox } from '/js/listbox.js?v=155dee00';
 import { passwordMismatch } from '/js/password-policy.js?v=e16ebd1a';
-import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=52a1f9a3';
+import { fillUsernames, wireReveal } from '/js/password-reveal.js?v=91f12746';
 import {
   applyGlass,
   applyMode,
@@ -47,8 +50,8 @@ import {
   writeMode,
   writeReduceTransparency,
   writeStyle,
-} from '/js/theme.js?v=b090388a';
-import { el, inp, qa, setUserLine } from '/js/utils.js?v=d577b1b9';
+} from '/js/theme.js?v=6b659428';
+import { el, inp, qa, setUserLine } from '/js/utils.js?v=2e77b757';
 
 /* The pickers are built before the catalog loads, so each registers how to
    relabel itself. Without this their options read as raw keys. */
@@ -83,6 +86,7 @@ export function initPasswordRows() {
   const settle = () => {
     el('sec-pw-bars')?.classList.add('d-none');
     el('sec-pw-hint')?.classList.add('d-none');
+    reveal(el('pw-hint-wrap'), false);
     checkMatch();
   };
   initInlineEdit('ie-pw', 'sec-pw', {
@@ -126,14 +130,17 @@ function initAllInlineEdits() {
   el('sec-pw')?.addEventListener('input', () => {
     el('sec-pw-bars')?.classList.remove('d-none');
     el('sec-pw-hint')?.classList.remove('d-none');
+    reveal(el('pw-hint-wrap'), true);
     if (meterWired) return;
     meterWired = true;
     wirePasswordStrength('sec-pw', 'sec-pw-bars', 'sec-pw-hint');
   });
 
   wireUnsplashKey();
+  wireShuffle();
   wireProxmox();
   wireDockerTest();
+  wireLoginService(settingsDirty);
 
   const colInp = document.createElement('input');
   colInp.id = 'bg-col-inp';
@@ -159,7 +166,6 @@ function initSecToggle() {
   function apply(on, now = false) {
     reveal(el('ie-pw-wrap'), on, now);
     reveal(el('ie-pw2-wrap'), on && inp('sec-pw')?.value !== '', now);
-    reveal(el('pw-hint-wrap'), on, now);
   }
   apply(en.checked, true);
   en.addEventListener('change', () => apply(en.checked));

@@ -1,16 +1,16 @@
 /* Stateless helpers shared by the admin modules. Mutable state stays out. */
 
-import { errorAdvice } from '/js/admin-error.js?v=98a82d49';
-import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=81fd47cf';
-import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=9b0fd0c7';
+import { errorAdvice } from '/js/admin-error.js?v=85192c78';
+import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=5b48f1a0';
+import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=2e93890d';
 import { formatList, formatNumber } from '/js/format-number.js?v=263fa390';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=82ba9da2';
+import { t } from '/js/i18n.js?v=b85e8a06';
 import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
 import { iconChain } from '/js/icons.js?v=76c29d43';
-import { slideBlock } from '/js/modal.js?v=4acdb52a';
+import { slideBlock } from '/js/modal.js?v=ff4836c0';
 import { EASE_IOS } from '/js/motion-curve.js?v=d3ff7fc5';
-import { el, isolate, pageDir, plainInput, q, qa, userDir } from '/js/utils.js?v=d577b1b9';
+import { el, isolate, pageDir, plainInput, q, qa, userDir } from '/js/utils.js?v=2e77b757';
 
 const API = '';
 
@@ -20,7 +20,7 @@ let _warnHolds = false;
 /** @type {HTMLElement|null} */
 let _toastReturn = null;
 
-function hideToast() {
+export function hideToast() {
   const e = el('toast');
   if (!e) return;
   clearTimeout(tt);
@@ -206,7 +206,7 @@ export function setRowRevealer(fn) {
 }
 
 /** @param {string} rowId */
-function openGeneralAt(rowId) {
+export function openGeneralAt(rowId) {
   if (location.hash === '#general') dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = 'general';
   setTimeout(() => {
@@ -468,7 +468,7 @@ export function addDescribedBy(node, id) {
 }
 
 /** @param {Element|null|undefined} node @param {string} id */
-export function removeDescribedBy(node, id) {
+function removeDescribedBy(node, id) {
   if (!node || !id) return;
   const ids = (node.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== id);
   if (ids.length) node.setAttribute('aria-describedby', ids.join(' '));
@@ -516,7 +516,7 @@ export function announce(text) {
 
 /** @param {Element|null} node */
 export function fadeOpacity(node) {
-  if (!node || typeof node.animate !== 'function') return;
+  if (!node) return;
   node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: EASE_IOS });
 }
 
@@ -535,7 +535,7 @@ export function fadeIn(node) {
   );
 }
 
-export const PUSH_MS = 350;
+const PUSH_MS = 350;
 
 /** @type {{ from: HTMLElement, to: HTMLElement, flipped: boolean, turn: () => void, end: () => void }|null} */
 let push = null;
@@ -554,8 +554,8 @@ export function pushViews(from, to, { back = false, top = false } = {}) {
   }
   push?.end();
   const sec = to?.parentElement;
-  const still = typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!from || !to || !sec || typeof to.animate !== 'function' || still) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!from || !to || !sec || still) {
     if (top) scrollTo(0, 0);
     fadeIn(to);
     return;
@@ -967,7 +967,6 @@ export function wireInlineEdit(
     valEl.dir = userDir(plain && !valEl.classList.contains('is-ph'));
   };
   syncDir();
-  inp.style.display = '';
   inp.style.cssText = '';
   if (plain) plainInput(inp);
   /* The row's own label carries the translation. A placeholder is a hint, not a
@@ -988,7 +987,10 @@ export function wireInlineEdit(
     if (fill) inp.value = valEl.classList.contains('is-ph') ? '' : valEl.textContent;
     before = inp.value;
     inp.focus();
-    inp.select?.();
+    /* Keep both for a long address. Safari needs the backward selection, Chrome the scroll. */
+    if (plain && inp.type !== 'number') inp.setSelectionRange(0, inp.value.length, 'backward');
+    else inp.select?.();
+    inp.scrollLeft = 0;
   }
   function commit() {
     if (!row.classList.contains('editing')) return;
@@ -1043,8 +1045,6 @@ export function wireInlineEdit(
   );
 }
 
-/* The listbox interaction WAI-ARIA expects for a `.row-dd` checklist. The
-   caller owns the markup and what a toggle means. */
 export function paintIcon(host, rawIcon, fallbackText = '?', imgCss = '') {
   const letter = () => {
     host.textContent = fallbackText;

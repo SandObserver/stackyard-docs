@@ -6,8 +6,8 @@ const _rtl = _script === 'fa';
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
 const BX = 22, BY = 22, BW = 262, BR = 18;
-const LEAD_H = 40, TIME_SIZE = 90, DATE_SIZE = 25, LEAD_SIZE = 24, LEAD_MIN = 22;
-const CX = (BX + 18 + 306 - BX) / 2;
+const LEAD_H = 40, TIME_SIZE = 90, DATE_SIZE = 25, LEAD_SIZE = 24, LEAD_MIN = 22, DATE_MIN_PX = 11;
+const MW = BW - 18, MX = (306 - MW) / 2, CX = 153;
 
 let _timezone = '', _showDate = true, _tickId = null;
 let _lib = null, _dateYear = null, _dateParts = null, _wt = null, _zoneTime = null, _two = null, _nextMinute = null;
@@ -32,6 +32,11 @@ function textWidth(cls, size, s) {
   return width;
 }
 
+function artScale() {
+  const art = document.getElementById('art');
+  return Math.max(art.clientWidth / 306, art.clientHeight / 300) || 1;
+}
+
 function measureSlots(sample) {
   const digits = /[۰-۹]/.test(sample) ? '۰۱۲۳۴۵۶۷۸۹' : '0123456789';
   const at = size => ({
@@ -40,7 +45,7 @@ function measureSlots(sample) {
     colon: textWidth('time', size, ':') * 1.05,
   });
   let m = at(TIME_SIZE);
-  const max = BW - 18 - 36, total = m.adv * 4 + m.colon;
+  const max = MW - 36, total = m.adv * 4 + m.colon;
   if (total > max) m = at(_lib.fitSize(total, TIME_SIZE, max));
   return m;
 }
@@ -56,7 +61,7 @@ function balloons(ink, leadW, bottom) {
   const shapes = [
     ['polygon', { points: `${BX + 14},${ty - 8} ${BX + 18},${ty + 8} -8,${ty + 30}` }],
     ['rect', { x: BX, y: BY, width: leadW, height: _leadH, rx: BR }],
-    ['rect', { x: BX + 18, y: BY + _leadH - 8, width: BW - 18, height: bottom - (BY + _leadH - 8), rx: BR }],
+    ['rect', { x: MX, y: BY + _leadH - 8, width: MW, height: bottom - (BY + _leadH - 8), rx: BR }],
   ];
   for (const [tag, a] of shapes) el(tag, { ...a, class: 'outline' }, g);
   for (const [tag, a] of shapes) el(tag, { ...a, class: 'bubble' }, g);
@@ -119,7 +124,7 @@ function drawFace(d) {
   }
   if (_showDate) {
     const date = _dateYear(d);
-    const size = _lib.fitSize(textWidth('words', DATE_SIZE, date), DATE_SIZE, BW - 30);
+    const size = _lib.fitSize(textWidth('words', DATE_SIZE, date), DATE_SIZE, BW - 30, DATE_MIN_PX / artScale());
     const t = el('text', { class: 'words', id: 'date', x: mx(CX), y: rows.dateBase, 'font-size': size,
       'text-anchor': 'middle' }, ink);
     t.textContent = date;
@@ -198,14 +203,13 @@ const FONT_SAMPLES = {
   zh: [['24px "Patrick Hand"', '0123456789:'], ['24px "ZCOOL KuaiLe"', '船长星期年月日']],
 };
 function loadFonts() {
-  if (!document.fonts) return Promise.resolve();
   const list = FONT_SAMPLES[_script] || [['24px "Patrick Hand"', 'Captain 0123456789:']];
   return Promise.all(list.map(([font, text]) => document.fonts.load(font, text).catch(() => {})));
 }
 
 async function boot() {
-  const toolboxLoad = import('/js/widget-toolbox.js?v=3391e56c');
-  const datesLoad = import('/js/clock-date.js?v=91a77e74');
+  const toolboxLoad = import('/js/widget-toolbox.js?v=3dad2038');
+  const datesLoad = import('/js/clock-date.js?v=e9eb38ad');
   const config = Promise.all([toolboxLoad, datesLoad]).then(([t, d]) => d.clockSettings(t.getConfig));
   const [toolbox, lib, dates] = await Promise.all([
     toolboxLoad,

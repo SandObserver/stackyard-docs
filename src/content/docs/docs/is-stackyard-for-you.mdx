@@ -27,7 +27,7 @@ Stackyard next to the three dashboards people most often compare it with.
 
 - You want history or alerts. Stackyard shows current values only.
 - You want configuration as code in a Git repository.
-- You need user accounts. Stackyard has [one admin password](/docs/security/).
+- You need user accounts. Stackyard has [one admin password](/docs/security/), and every [login service](/docs/login-service/) account has the same full access.
 - You want plugins. The widget set is fixed.
 
 </section>
@@ -46,6 +46,7 @@ Stackyard next to the three dashboards people most often compare it with.
     'Point a tile at any API and pick a value. No code. See <a href="/docs/badges/">Badges</a>.',
     'From each project’s docs and source, October 2026.',
     'One password per instance. Link instances with the <a href="/docs/widgets/dashboard-switch/">Dashboard switch</a>.',
+    'Sign-in through an OpenID Connect service such as Authelia or Pocket ID. Shown is where you set it up, from each project’s docs and source, December 2026. See <a href="/docs/login-service/">Sign in with a login service</a>.',
     'Counted from each project’s source, November 2026. Each service counts once, however many widgets read it. Cloud services and generic widgets such as RSS, iframe and custom API are not counted.',
   ]}
   rows={[
@@ -64,13 +65,18 @@ Stackyard next to the three dashboards people most often compare it with.
     },
     {
       label: 'Self-hosted services',
-      labelNote: 4,
+      labelNote: 5,
       values: ['38', '154', '19', '91'],
     },
     {
       label: 'User accounts',
       cellNote: 3,
       values: ['None', 'None', 'Yes, with roles', 'Yes, with groups'],
+    },
+    {
+      label: 'Login service',
+      labelNote: 4,
+      values: ['Web UI', 'Environment variables', 'YAML file', 'Environment variables'],
     },
     {
       label: 'Runtime dependencies',

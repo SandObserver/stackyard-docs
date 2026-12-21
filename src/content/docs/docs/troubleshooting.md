@@ -57,6 +57,8 @@ The setup code block in the log looks like this:
   Stackyard asks for it. A restart makes a new code.
 ```
 
+This also removes the [login service](/docs/login-service/) and its connected accounts. Set them up again after the new password.
+
 Setting `INITIAL_PASSWORD` later does not recover a password. It is ignored once a password was set, skipped or removed, and the log then says `INITIAL_PASSWORD ignored: a password was set, skipped or removed before`.
 
 Back the file up before editing it. See [Backup and restore](/docs/import-export/backup-and-restore/).
@@ -69,6 +71,8 @@ The saved password is damaged, so Stackyard cannot check any password. The dashb
 2. Enter the code on the sign-in page, with a new password.
 
 A restart makes a new code.
+
+Sign-in with a [login service](/docs/login-service/) also stops until then. The new password removes the service and its connected accounts. Set them up again.
 
 ## The dashboard
 

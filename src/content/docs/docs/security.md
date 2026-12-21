@@ -27,7 +27,9 @@ Run it on a trusted network, or behind a reverse proxy that terminates TLS and a
 - Sessions expire after an idle lifetime, 12 hours by default. A session in use is reissued past the halfway mark.
 - A session ends 30 days after sign-in even while in use, or after the idle lifetime if that is longer.
 - Signing out ends the session on the server. A copy of its cookie stops working too.
+- Over HTTPS the session cookie is `__Host-ds`, which another site on the same domain cannot set. Over plain HTTP it is `ds`.
 - Login is rate-limited to 5 attempts per IP per 15 minutes. All IPv6 addresses in one /64 count as one IP. Counters are in memory, so a restart clears them and they are not shared across replicas. Run a single instance behind any proxy.
+- After 100 wrong passwords in an hour, from all IPs together, a new IP gets 2 attempts instead of 5. An IP that gave the right password since the last restart, a signed-in browser, and attempts already under way keep 5. No IP is ever locked out because of attempts made elsewhere. The container log names the moment this starts.
 - Attempts made under an address that is not local and not in **Allowed Addresses** share a separate limit. A page on another site that points its own name at your server cannot use up yours. Add your reverse proxy's name to the list to keep it on your own limit. While you are signed in on a name that is not listed, **General** offers to add it.
 - Changing the password rotates the session secret, signing out every other device. **Sign Out All Devices** ends every session, this browser included, without changing the password.
 - New passwords need 15 to 1024 characters and are checked against a list of common passwords. Existing shorter passwords keep working.
@@ -36,6 +38,19 @@ Run it on a trusted network, or behind a reverse proxy that terminates TLS and a
 - Changing the password, or turning protection off, needs the current password as well as a session. Wrong attempts count toward the login limit of 5 per IP per 15 minutes.
 
 Authentication is only in force once a password is stored. Until then, setting the first password needs the setup code from the container log. `INITIAL_PASSWORD` or `INITIAL_PASSWORD_FILE` stores one on the first start, before any request is answered. It is ignored once a password was set, skipped or removed. If it cannot be stored, the container stops. `INITIAL_PASSWORD` shows in `docker inspect`, so prefer `INITIAL_PASSWORD_FILE` with a Docker secret. See [First setup](/docs/first-setup/).
+
+### Login service
+
+Sign-in through a [login service](/docs/login-service/) is optional.
+
+- Only connected accounts get in. Connecting one, removing the service, and changing its address, client or secret need a session and the current password. The first set-up, changing the button name and removing an account need only a session.
+- An account is matched by the issuer address and the account's permanent ID. A changed user name or email address does not matter.
+- Stackyard uses the authorization code flow with PKCE, a state and a nonce. A sign-in must finish within 10 minutes and works once.
+- Only ID tokens signed with an RSA, EC or Ed25519 key are accepted. Unsigned tokens and tokens signed with the client secret are refused.
+- The service's certificate is always checked.
+- The client secret is stored in `apps.json` and sent only to the login service. It is never in a reply to the browser or in an export.
+- Stackyard does not store tokens from the login service.
+- Signing out of Stackyard does not sign out of the login service. Blocking an account there does not end a session already open here.
 
 ### Addresses without a password
 

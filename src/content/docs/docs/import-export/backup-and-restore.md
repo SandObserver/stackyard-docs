@@ -14,7 +14,7 @@ Stackyard's whole configuration is one JSON file. <span class="sy-btn sy-btn--gh
 Downloads your configuration as `stackyard-config.json`, containing apps, folders, widgets, badges, and settings. Use it as a backup, or to move an install to another machine.
 
 :::caution
-Stored secrets are never included in an export. API keys, tokens and passwords must be entered again after importing.
+Stored secrets are never included in an export. API keys, tokens and passwords must be entered again after importing. The [login service](/docs/login-service/) and its accounts are not included either.
 :::
 
 ## Import

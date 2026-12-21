@@ -1,4 +1,5 @@
 const control = document.querySelector<HTMLElement>('[data-sy-filter]');
+let clear = () => {};
 
 if (control) {
   const input = control.querySelector('input') as HTMLInputElement;
@@ -26,21 +27,23 @@ if (control) {
     if (status) status.textContent = words.length ? `${shown} of ${items.length} shown` : '';
   };
 
-  const openTarget = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    const target = id ? document.getElementById(id) : null;
-    const details = target?.closest<HTMLDetailsElement>('details[data-sy-filter-item]');
-    if (!target || !details) return;
-    if (details.hidden) {
-      input.value = '';
-      apply();
-    }
-    details.open = true;
-    target.scrollIntoView();
-  };
-
   input.addEventListener('input', apply);
-  addEventListener('hashchange', openTarget);
   apply();
-  openTarget();
+  clear = () => {
+    input.value = '';
+    apply();
+  };
 }
+
+const openTarget = () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id ? document.getElementById(id) : null;
+  const details = target?.closest<HTMLDetailsElement>('details.sy-disc');
+  if (!target || !details) return;
+  if (details.hidden) clear();
+  details.open = true;
+  target.scrollIntoView();
+};
+
+addEventListener('hashchange', openTarget);
+openTarget();

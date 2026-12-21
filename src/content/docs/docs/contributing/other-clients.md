@@ -9,7 +9,7 @@ The API serves the dashboard and the admin. It has no version and can change in 
 
 1. `GET /api/auth/check`. If `enabled` is `false`, sign-in is off and no cookie is needed.
 2. `POST /api/auth/login` with `{"password": "..."}`.
-3. Keep the `ds` cookie from the response. Send it on every request.
+3. Keep the session cookie from the response. Send it on every request. It is `__Host-ds` over HTTPS and `ds` over plain HTTP.
 
 While no password is set, Stackyard answers only local addresses and the names in **Allowed Addresses**. Any other `Host` gets a `403`.
 

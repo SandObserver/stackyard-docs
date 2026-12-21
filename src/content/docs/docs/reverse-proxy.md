@@ -81,6 +81,8 @@ services:
 
 ## Behind a sign-in proxy
 
+Stackyard can also use a login service directly, without a sign-in proxy. See [Sign in with a login service](/docs/login-service/).
+
 A sign-in proxy such as Authelia or Authentik redirects every request without a session to its login page. Safari requests the tab icon and the home screen icon without the session cookie. The home screen icon and the installed app name can then be missing.
 
 Let these paths through without sign-in. They hold only the app name, colours and icon, including a favicon you uploaded:

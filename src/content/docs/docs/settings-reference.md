@@ -41,6 +41,7 @@ If every app suddenly shows as unhealthy, the socket proxy address is the usual 
 | Setting | What it does |
 | --- | --- |
 | Password Protection | Sets or changes the dashboard password. 15 to 1024 characters, entered twice. Common passwords are refused. A shorter password set in an earlier release keeps working. Leave blank to keep the existing one. Changing the password, or turning protection off, asks for the current password. |
+| Login Service | Opens its own screen. Three steps add a sign-in button for an OpenID Connect service. After that, the screen shows the settings below. **Button Name** is the text on the button. **Connect an Account** adds an account that may sign in. **Service Details** shows the addresses and client ID, and changes the service. Shown while a password is set. See [Sign in with a login service](/docs/login-service/). |
 | Sign Out All Devices | Ends every session everywhere, including this browser. Use it if you think a session may be compromised. |
 | Allowed Addresses | Host names Stackyard answers on while no password is set, separated by commas. IP addresses and local names such as `nas` or `nas.local` always work and need no entry. While a password is set and the page is open on a name that is not listed, **+ Add** puts that name in the list. See [Security](/docs/security/#addresses-without-a-password). |
 

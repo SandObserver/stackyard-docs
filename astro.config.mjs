@@ -175,6 +175,7 @@ export default defineConfig({
             { label: 'Back up and restore', link: '/docs/import-export/backup-and-restore/' },
             { label: 'Import', link: '/docs/import-export/migrating/' },
             { label: 'Use a reverse proxy', link: '/docs/reverse-proxy/' },
+            { label: 'Sign in with a login service', link: '/docs/login-service/' },
             { label: 'Verify a release image', link: '/docs/verify-image/' },
             { label: 'Security', link: '/docs/security/' },
           ],

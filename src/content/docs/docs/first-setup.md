@@ -52,10 +52,10 @@ Open the dashboard. The app and the clock are on the grid.
 | Section | What it covers |
 | --- | --- |
 | **General** | Server identity and behavior: host IP, language, logging, password, health checks, and config [import and export](/docs/import-export/backup-and-restore/). |
-| **Appearance** | How the dashboard looks: wallpaper, labels, and theme. See [Wallpaper and themes](/docs/customization/). |
+| **Display** | How the dashboard looks: wallpaper, labels, and theme. See [Wallpaper and themes](/docs/customization/). |
 | **Dashboard** | What is on the dashboard: apps, widgets, folders, and their order. See [Apps and folders](/docs/apps-and-folders/). |
 | **About** | Version, update notice, and links to the project. |
 
-**General** and the item editor save with <span class="sy-btn sy-btn--primary">Save</span>. **Appearance** applies each change at once.
+**General** and the item editor save with <span class="sy-btn sy-btn--primary">Save</span>. **Display** applies each change at once.
 
 Set **Host IP** in **General** if your services run on the same machine as Stackyard. Badge and widget URLs can then point at that address.

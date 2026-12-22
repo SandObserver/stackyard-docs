@@ -20,7 +20,7 @@ const load = () =>
       app(spec('i18n')),
       app(spec('listbox')),
       app(spec('admin-state')),
-      fetch('/settings/appearance.json').then((r) => r.json()),
+      fetch('/settings/display.json').then((r) => r.json()),
       app(spec('fluid-hover')),
       app(spec('admin-shared')),
       app(spec('admin-color-control')),
@@ -111,10 +111,10 @@ async function section(name: 'security' | 'backup' | 'about', spot: Element) {
   labelPens(host, i18n);
 }
 
-async function appearance(shot: Element, wallpaperSpot: Element | null) {
+async function display(shot: Element, wallpaperSpot: Element | null) {
   const { data, lb, i18n, shared, cc } = await load();
   const host = document.createElement('div');
-  host.innerHTML = data.appearance;
+  host.innerHTML = data.display;
   const $ = (id: string) => host.querySelector<HTMLElement>(`#${id}`)!;
   const live = (id: string) => document.getElementById(`e1a-${id}`)!;
   ($('set-type-search') as HTMLInputElement).checked = true;
@@ -166,8 +166,8 @@ async function appearance(shot: Element, wallpaperSpot: Element | null) {
   prefixIds(host, 'e1a-');
   prefixIds(wp, 'e1a-');
   await i18n.initI18n('en');
-  frame(shot, 'appearance', 'The Appearance section of Settings', 'Display options in Appearance.', host);
-  if (wallpaperSpot) frame(wallpaperSpot, 'wallpaper', 'The Wallpaper group in Appearance', 'Wallpaper in Appearance.', wp);
+  frame(shot, 'display', 'The Display section of Settings', 'Appearance options in Display.', host);
+  if (wallpaperSpot) frame(wallpaperSpot, 'wallpaper', 'The Wallpaper group in Display', 'Wallpaper in Display.', wp);
   await i18n.initI18n('en');
   labelPens(host, i18n);
   labelPens(wp, i18n);
@@ -214,8 +214,8 @@ const shot = (name: string) =>
   document.querySelector(`[data-shot="${name}"], [data-sy-example="${name}"]`) ??
   document.querySelector(`figure.sy-shot img[src*="/img/admin/${name}-"]`)?.closest('figure') ??
   null;
-const ap = shot('appearance');
-if (ap) appearance(ap, shot('wallpaper'));
+const ds = shot('display');
+if (ds) display(ds, shot('wallpaper'));
 const badge = shot('app-edit-badge');
 const labels = shot('app-edit-labels');
 if (badge || labels) appForm(badge, labels);

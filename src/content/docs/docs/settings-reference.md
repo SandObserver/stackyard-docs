@@ -61,11 +61,11 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 | --- | --- |
 | Logging Level | How much detail goes to the container log. Debug, Info, Warnings or Errors. Warnings logs warnings and errors. Errors logs errors only. Security events are always logged. See [Support](/docs/support/#reading-the-logs). |
 
-## Appearance
+## Display
 
 How the dashboard looks. Every change is saved as you make it. There is no Save button. Explained in full on [Wallpaper and themes](/docs/customization/).
 
-### Display
+### Appearance
 
 Stored in this browser, so each device has its own.
 

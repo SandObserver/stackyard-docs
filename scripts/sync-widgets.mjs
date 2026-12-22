@@ -50,14 +50,14 @@ if (!pageClasses.length || !mobileQuery) throw new Error('Settings page classes 
 writeFileSync(join(PUB, 'css', 'settings.css'), scopeCss(appCss, '.sy-app, .row-dd-list', { classes: pageClasses, mobileQuery }));
 
 const admin = readFileSync(join(VENDOR, 'admin.html'), 'utf8');
-const start = admin.indexOf('<section class="sec" id="sec-appearance"');
-if (start < 0) throw new Error('Settings section sec-appearance is gone');
+const start = admin.indexOf('<section class="sec" id="sec-display"');
+if (start < 0) throw new Error('Settings section sec-display is gone');
 const section = admin.slice(start, admin.indexOf('</section>', start));
-const appearance = section.slice(section.indexOf('<h2 class="grp-hdr"'));
+const display = section.slice(section.indexOf('<h2 class="grp-hdr"'));
 const LIFTED = ['labels-slot', 'set-labels', 'theme-slot', 'style-slot', 'dev-glass', 'dev-transparency', 'set-awake', 'set-type-search', 'bg-type-slot', 'bg-unsplash-fields', 'bg-url-fields', 'bg-color-fields', 'bg-color-slot', 'bg-file-v', 'ie-bgurl-v', 'bg-fit-slot', 'bg-br', 'bg-brightness-row', 'bgcol-hint', 'bg-url-hint'];
-for (const id of LIFTED) if (!appearance.includes(`id="${id}"`)) throw new Error(`Appearance element #${id} is gone`);
+for (const id of LIFTED) if (!display.includes(`id="${id}"`)) throw new Error(`Display element #${id} is gone`);
 mkdirSync(join(PUB, 'settings'), { recursive: true });
-writeFileSync(join(PUB, 'settings', 'appearance.json'), JSON.stringify({ appearance }));
+writeFileSync(join(PUB, 'settings', 'display.json'), JSON.stringify({ display }));
 
 const between = (from, to) => {
   const i = admin.indexOf(from);

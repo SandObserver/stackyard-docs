@@ -104,7 +104,7 @@ These are copies of the app at one release tag:
 The sync also writes three files from those copies:
 
 - `public/css/settings.css`: the app's Settings styles, limited to `.sy-app` and the app's dropdown lists. It styles the live Settings examples only.
-- `public/settings/appearance.json`: the Appearance section of the Settings page. The sync fails if an element the examples use is gone.
+- `public/settings/display.json`: the Display section of the Settings page. The sync fails if an element the examples use is gone.
 - `public/settings/sections.json`: the Security, Backup and About parts of the Settings page, and the synced tag. The sync fails if an element the examples use is gone.
 
 `vendor/stackyard/VERSION` holds the tag. Refresh them with a checkout of the

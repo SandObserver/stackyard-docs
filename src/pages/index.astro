@@ -8,6 +8,9 @@ import { iconUrl } from '../lib/site-icons';
 
 const version = readAppVersion();
 
+/* The app's renderer, at the versioned address the app itself uses. */
+const glassSrc = readFileSync(resolve(process.cwd(), 'public/js/dashboard-glass.js'), 'utf8').match(/'(\/js\/glass-gpu\.js\?v=\w+)'/)?.[1];
+if (!glassSrc) throw new Error('dashboard-glass.js no longer imports glass-gpu.js. Update the landing page glass.');
 const guide = readFileSync(resolve(process.cwd(), 'src/content/docs/docs/installation/docker.mdx'), 'utf8');
 const composeBlock = guide.match(/## Compose\n+```yaml\n([\s\S]*?)\n```\n+```sh\n([\s\S]*?)\n```/);
 const runBlock = guide.match(/## docker run\n+```sh\n([\s\S]*?)\n```/);
@@ -116,10 +119,21 @@ const schema = {
     <link
       rel="preload"
       as="image"
-      type="image/avif"
-      href="/img/wallpaper-2318951a.avif"
+      type="image/svg+xml"
+      href="/img/landing-steps-99968cc9.svg"
+      media="(width > 768px)"
       fetchpriority="high"
     />
+    <link
+      rel="preload"
+      as="image"
+      type="image/svg+xml"
+      href="/img/landing-steps-phone-0fee122c.svg"
+      media="(width <= 768px)"
+      fetchpriority="high"
+    />
+    <link rel="modulepreload" href={glassSrc} />
+    <script is:inline>document.documentElement.classList.add('glass-wait')</script>
     <meta name="color-scheme" content="dark" />
     <script type="speculationrules" is:inline set:html={SPECULATION_RULES} />
   </head>
@@ -158,6 +172,7 @@ const schema = {
   <div class="device">
     <div class="bezel">
       <div class="screen">
+        <canvas class="screen-glass" aria-hidden="true"></canvas>
         <div class="screen-inner">
           <div class="dgrid">
 
@@ -252,6 +267,25 @@ const schema = {
                 scrolling="no"
                 tabindex="-1"
               ></iframe>
+            </div>
+            <div class="cell phone-only">
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('w-jellyfin.svg')} alt=""></div>
+            </div>
+            <div class="cell phone-only">
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('w-kavita.svg')} alt=""></div>
+            </div>
+            <div class="cell phone-only">
+              <div class="folder">
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('beszel-light.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('scrutiny-light.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('speedtest-tracker.webp')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('w-glances.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('w-github.svg')} alt=""></div>
+                <div class="fmini"><img loading="lazy" decoding="async" src={iconUrl('w-umami.svg')} alt=""></div>
+              </div>
+            </div>
+            <div class="cell phone-only">
+              <div class="itile" style="--tc:#1c1c1e"><img src={iconUrl('w-audiobookshelf.svg')} alt=""></div>
             </div>
 
           </div>
@@ -702,6 +736,93 @@ if (wall) {
   near.observe(wall);
 }
     </script>
+    <script is:inline define:vars={{ glassSrc }}>
+{
+  const root = document.documentElement;
+  const screen = document.querySelector('.screen');
+  const canvas = document.querySelector('.screen-glass');
+  const plain = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
+  const LOOK = { bend: 0.9, dispersion: 0.5, brightness: 1, tint: [0, 0, 0, 0], frost: [0, 0, 0, 0] };
+  const SURFACES = [['.folder', 'tile'], ['.psearch', 'pill'], ['.pdock', undefined]];
+  let layer = null;
+  let bitmap = null;
+  let shown = '';
+
+  const load = async (url) => {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  };
+
+  const paint = (img, w, h) => {
+    const flat = document.createElement('canvas');
+    flat.width = Math.round(w);
+    flat.height = Math.round(h);
+    flat.getContext('2d').drawImage(img, 0, 0, flat.width, flat.height);
+    return createImageBitmap(flat);
+  };
+
+  const items = (frame) => {
+    const list = [];
+    for (const [selector, kind] of SURFACES) {
+      for (const el of screen.querySelectorAll(selector)) {
+        const r = el.getBoundingClientRect();
+        if (!r.width) continue;
+        const corner = getComputedStyle(el).borderTopLeftRadius;
+        const radius = parseFloat(corner) * (corner.endsWith('%') ? r.width / 100 : 1);
+        const rect = { left: r.left - frame.left, top: r.top - frame.top, width: r.width, height: r.height };
+        list.push({ rect, radius: Math.min(radius, r.height / 2), alpha: 1, kind });
+      }
+    }
+    return list;
+  };
+
+  /* The box repeats .screen::before: right center / cover. */
+  const boxOf = (ratio, w, h) => {
+    const width = Math.max(w, h * ratio);
+    return [w - width, (h - width / ratio) / 2, width, width / ratio];
+  };
+
+  let turn = 0;
+  const draw = async () => {
+    const call = ++turn;
+    const frame = screen.getBoundingClientRect();
+    const url = getComputedStyle(screen, '::before').backgroundImage.match(/url\("?([^")]+)/)?.[1];
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const key = [url, frame.width, frame.height, dpr].join();
+    if (key !== shown) {
+      const img = await load(url);
+      const box = boxOf(img.naturalWidth / img.naturalHeight, frame.width, frame.height);
+      const next = await paint(img, box[2] * dpr, box[3] * dpr);
+      if (call !== turn) return next.close();
+      layer.resize(frame.width, frame.height);
+      if (!layer.setWallpaper(next, box, 0)) throw new Error('the GPU refused the picture');
+      bitmap?.close();
+      bitmap = next;
+      shown = key;
+    }
+    layer.draw(items(frame), LOOK);
+    root.classList.replace('glass-wait', 'glass-on');
+  };
+
+  const giveUp = () => {
+    turn++;
+    root.classList.remove('glass-wait', 'glass-on');
+  };
+
+  const start = async () => {
+    if (plain.matches) return giveUp();
+    const { createGlassContext } = await import(glassSrc);
+    layer = createGlassContext()?.layer(canvas) ?? null;
+    if (!layer) return giveUp();
+    await draw();
+    new ResizeObserver(() => requestAnimationFrame(() => root.classList.contains('glass-on') && draw().catch(giveUp))).observe(document.querySelector('.screen-inner'));
+    plain.addEventListener('change', () => (plain.matches ? giveUp() : (root.classList.add('glass-on'), draw().catch(giveUp))));
+  };
+  start().catch(giveUp);
+}
+    </script>
     <script is:inline>
 {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -797,10 +918,9 @@ if (wall) {
       padding:0 max(var(--dpad), env(safe-area-inset-right, 0px)) 0 max(var(--dpad), env(safe-area-inset-left, 0px))}
     .bezel{background:#141416;border:1px solid rgba(255,255,255,.10);border-radius:26px 26px 0 0;
       padding:12px 12px 0;box-shadow:0 -2px 60px rgba(0,0,0,.5)}
-    .screen{position:relative;border-radius:16px 16px 0 0;overflow:hidden;background:#0d1117}
-    .screen::before{content:"";position:absolute;inset:0;background-image:url("/img/wallpaper-cedc2a6e.jpg");background-image:image-set(url("/img/wallpaper-2318951a.avif") type("image/avif"), url("/img/wallpaper-9d6d6b0c.webp") type("image/webp"), url("/img/wallpaper-cedc2a6e.jpg") type("image/jpeg"));
-      background-size:cover;background-position:center;background-repeat:no-repeat;
-      filter:brightness(.4);pointer-events:none}
+    .screen{position:relative;border-radius:16px 16px 0 0;overflow:hidden;background:#000}
+    .screen::before{content:"";position:absolute;inset:0;pointer-events:none;
+      background:url("/img/landing-steps-99968cc9.svg") right center/cover no-repeat}
     .screen-inner{position:relative;z-index:1}
     .screen-inner{--gs:1;
       --col:calc(152.67px * var(--gs)); --tile-h:calc(152px * var(--gs));
@@ -838,6 +958,16 @@ if (wall) {
     .folder{width:var(--icon);height:var(--icon);border-radius:calc(16px * var(--gs));background:rgba(51,51,51,.33);
       display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:calc(3px * var(--gs));padding:calc(10px * var(--gs));
       -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%)}
+    .screen-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+    .glass-on .screen-glass{visibility:visible}
+    /* The values match the app's drawn glass in dashboard.css and tokens.css. */
+    .glass-wait .screen :is(.folder,.psearch,.pdock){background:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+    .glass-on .screen .folder{background:rgb(204 204 204/.147);-webkit-backdrop-filter:blur(.3px) saturate(1.15);backdrop-filter:blur(.3px) saturate(1.15)}
+    .glass-on .screen :is(.psearch,.pdock){position:relative;border-color:transparent;background:rgb(101 101 101/.167);
+      -webkit-backdrop-filter:blur(.33px) saturate(1.15);backdrop-filter:blur(.33px) saturate(1.15)}
+    .glass-on .screen :is(.psearch,.pdock)::before{content:"";position:absolute;inset:-.5px;border-radius:inherit;padding:1px;pointer-events:none;
+      background:linear-gradient(to bottom,rgb(255 255 255/.24) 0 10%,rgb(0 0 0/.25) 40% 60%,rgb(255 255 255/.24) 90%);
+      -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
     .fmini{border-radius:28%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.15)}
     .fmini img{width:72%;height:72%;object-fit:contain}
 
@@ -1069,6 +1199,7 @@ if (wall) {
       .device-band .bezel{border-radius:48px;padding:9px;border:1px solid rgba(255,255,255,.14);
         box-shadow:0 24px 60px rgba(0,0,0,.55)}
       .device-band .screen{border-radius:39px;aspect-ratio:393/852}
+      .screen::before{background-image:url("/img/landing-steps-phone-0fee122c.svg")}
       .screen-inner{--sc:.72;--sm:calc(18px * var(--sc));--gap:calc(9px * var(--sc));
         --lbl:max(9px, calc(9px * var(--sc)));
         display:flex;flex-direction:column;
@@ -1089,6 +1220,7 @@ if (wall) {
         font-size:calc(12px * var(--sc))}
       .screen-inner .desk-only,.screen-inner .ilabel{display:none}
       .screen-inner .phone-only{display:block}
+      .screen-inner .cell.phone-only{display:flex}
       .screen-inner .wcell.wmed{grid-column:span 4;aspect-ratio:2.04;border-radius:calc(31px * var(--sc))}
       .screen-inner .pbar{display:flex;flex-direction:column;align-items:center;gap:calc(12px * var(--sc));
         margin-top:auto;padding:0 calc(8px * var(--sc)) calc(8px * var(--sc))}

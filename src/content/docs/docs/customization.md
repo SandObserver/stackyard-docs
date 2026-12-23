@@ -39,6 +39,8 @@ Browsers only allow **Keep Screen Awake** over HTTPS. On a plain HTTP address th
 
 <div data-sy-example="wallpaper"></div>
 
+With no wallpaper set, Stackyard shows its own. It has a light and a dark version, and a version for upright screens. It also shows while Unsplash has no API key. **Brightness** is hidden until you set a wallpaper.
+
 | Source | What it does |
 | --- | --- |
 | Image | Upload a file, or paste a link that is downloaded once. |

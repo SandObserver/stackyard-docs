@@ -558,10 +558,8 @@ starlight-toc nav a {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)),
-      url('/img/wallpaper-cedc2a6e.jpg');
-    background-image: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)),
-      image-set(url("/img/wallpaper-2318951a.avif") type("image/avif"), url("/img/wallpaper-9d6d6b0c.webp") type("image/webp"), url("/img/wallpaper-cedc2a6e.jpg") type("image/jpeg"));
+    background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+      url('/img/docs-steps-dark-19eb891c.avif');
     background-size: cover, cover;
     background-position: center, center;
     filter: blur(6px);
@@ -2400,12 +2398,11 @@ html:not(:has(.sy-tbar)) {
     --sl-content-inline-start: 0px;
   }
   body {
-    background: #0b0d0c center / cover fixed no-repeat;
-    background-image: image-set(
-      url('/img/docs-wallpaper-64d199db.avif') type('image/avif'),
-      url('/img/docs-wallpaper-8d60d940.webp') type('image/webp'),
-      url('/img/docs-wallpaper-41dbcb41.jpg') type('image/jpeg')
-    );
+    background: #0e1f2b url('/img/docs-steps-dark-19eb891c.avif') center / cover fixed no-repeat;
+  }
+  :root[data-theme='light'] body {
+    background-color: #f6eedf;
+    background-image: url('/img/docs-steps-light-ece9a7ac.avif');
   }
   .page {
     width: calc(100% - 32px);

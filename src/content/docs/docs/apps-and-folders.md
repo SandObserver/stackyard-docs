@@ -35,6 +35,8 @@ An icon that is a white shape can disappear on White, Auto in light mode, or Cle
 
 Drag rows in the Dashboard list to reorder the grid, or use the up and down arrow keys on a focused row. **Reorder** shows Move Up and Move Down buttons on each row. Press **Done** when finished.
 
+On a phone, swipe a row left for **Move** and **Delete**. **Move** shows on apps only. It opens **Move to Folder**, which lists **Home Screen** and every folder. Swipe an app right for **Dock** or **Undock**. **Dock** is greyed out while the dock is full.
+
 ## Folders
 
 A folder holds apps behind one tile. Folders do not nest, and widgets cannot go in one.

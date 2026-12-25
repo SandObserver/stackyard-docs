@@ -9,14 +9,11 @@ import SettingList from '../../../../components/SettingList.astro';
 
 Shows how many DNS queries were blocked, with a breakdown of allowed, cached and blocked.
 
-<WidgetGroup caption="The headline figure, with the breakdown below it."
-  items={[
+<WidgetGroup items={[
     { type: 'dns', file: 'index.html', id: 'w-dns', card: 'translucent', title: 'DNS widget, small', label: 'Small' },
   ]} />
 
-Small only.
-
-<ServiceList items={[
+<ServiceList showKind={false} items={[
   {
     name: 'AdGuard Home', icon: 'adguard-home',
     kind: 'Network ad blocker',

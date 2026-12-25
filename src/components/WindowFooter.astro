@@ -15,7 +15,9 @@ const version = readAppVersion();
       Stackyard
     </a>
     <p class="sy-wf-legal">
-      © {new Date().getFullYear()} <a href="https://backyard.sandobserver.com">SandObserver</a> · Apache License 2.0{version && <> · <a class="verbadge" data-version={version} href="/docs/changelog/" aria-label={`Release v${version}, changelog`}>v{version}</a></>}
+      <span>© {new Date().getFullYear()} <a href="https://backyard.sandobserver.com">SandObserver</a></span>
+      <span>Apache License 2.0</span>
+      {version && <a class="verbadge" data-version={version} href="/docs/changelog/" aria-label={`Release v${version}, changelog`}>v{version}</a>}
     </p>
   </div>
   <nav class="sy-wf-r" aria-label="Footer">

@@ -74,7 +74,7 @@ const headings: Heading[] = failed
   ) : (
     <>
       <p class="cl-lede">
-        Generated from <code>CHANGELOG.md</code> in the repository. Per-release notes are on the{' '}
+        Per-release notes are on the{' '}
         <a href={`${REPO}/releases`}>releases</a> page. Subscribe to new releases with the{' '}
         <a href={`${REPO}/releases.atom`}>release feed</a>.
       </p>
@@ -94,7 +94,6 @@ const headings: Heading[] = failed
         <details class="cl-item" id="unreleased">
           <summary>
             <span class="cl-name">Unreleased</span>
-            <span class="cl-note">Not in a published version yet</span>
           </summary>
           <div class="cl-body"><Fragment set:html={unreleased.body} /></div>
         </details>

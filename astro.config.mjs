@@ -131,7 +131,7 @@ export default defineConfig({
         {
           label: 'Get started',
           items: [
-            { label: 'Introduction', link: '/docs/' },
+            { label: 'What is Stackyard', link: '/docs/' },
             { label: 'Install with Docker', link: '/docs/installation/docker/' },
             { label: 'Install on Unraid', link: '/docs/installation/unraid/' },
             { label: 'Install on TrueNAS', link: '/docs/installation/truenas/' },

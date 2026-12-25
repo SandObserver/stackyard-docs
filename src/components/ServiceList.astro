@@ -20,10 +20,11 @@ interface Service {
 interface Props {
   title?: string;
   footer?: string;
+  showKind?: boolean;
   items: Service[];
 }
 
-const { title = 'Works with', footer, items } = Astro.props;
+const { title = 'Works with', footer, showKind = true, items } = Astro.props;
 ---
 
 <section class="sy-list" aria-label={title}>
@@ -47,7 +48,7 @@ const { title = 'Works with', footer, items } = Astro.props;
             )}
             <span class="sy-disc__main">
               <span class="sy-disc__name">{s.name}</span>{' '}
-              {s.kind && <span class="sy-disc__kind">{s.kind}</span>}
+              {showKind && s.kind && <span class="sy-disc__kind">{s.kind}</span>}
             </span>{' '}
             <span class="sy-disc__needs" set:html={inline(s.needs)} />
             <span class="sy-disc__chev" aria-hidden="true" />

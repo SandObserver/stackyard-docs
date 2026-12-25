@@ -298,7 +298,7 @@ Run `docker logs <container> 2>&1 | grep widget-data` to see it.
 
 The health check runs through nginx to the API, so it covers both processes. It also fails while the API cannot write `/data` or `/icons`. Check the logs for a process that failed to start or a folder the API cannot write.
 
-## Not actually broken
+## Expected behavior
 
 ### The UI looks wrong at a zoom other than 100%
 

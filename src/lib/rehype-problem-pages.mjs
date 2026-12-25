@@ -6,7 +6,7 @@ const GROUP_ICONS = {
   'Apps and badges': 'app',
   Widgets: 'widget',
   'Settings that do not apply': 'general',
-  'Not actually broken': 'check',
+  'Expected behavior': 'check',
 };
 
 /** @returns {any} */

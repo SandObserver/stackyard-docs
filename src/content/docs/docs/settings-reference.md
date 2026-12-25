@@ -5,13 +5,11 @@ prev: false
 next: false
 ---
 
-Settings has four sections down the left. This page follows them in order, using the same group headings you see on screen, so you can find a setting here by remembering where it sits in the app.
+Settings has four sections. This page follows the same order and group headings.
 
 Open Settings from the Settings icon on the dashboard.
 
 ## General
-
-Everything about the server itself.
 
 At the top, before any group:
 

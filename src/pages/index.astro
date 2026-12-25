@@ -136,7 +136,7 @@ const schema = {
       <span class="name">Stackyard</span>
     </a>
     <div class="nav-right">
-      <a class="pill pill-solid" href="/docs/installation/docker/">Install</a>
+      <a class="pill pill-ghost" href="/docs/installation/docker/">Install</a>
       <a class="pill pill-ghost" href="/docs/">Documentation</a>
       <a class="pill pill-ghost" href="https://github.com/SandObserver/stackyard">GitHub</a>
     </div>
@@ -246,8 +246,8 @@ const schema = {
               <iframe
                 class="wframe"
                 src="/widgets/system-summary/index.html?id=w-stats&size=medium&lang=en"
-                title="System Summary widget"
-                aria-label="System Summary widget"
+                title="System summary widget"
+                aria-label="System summary widget"
                 loading="lazy"
                 scrolling="no"
                 tabindex="-1"
@@ -284,28 +284,24 @@ const schema = {
             <div class="banchor" style="--tc:#96060C"><img src={iconUrl('pi-hole-light.svg')} alt=""><span class="badge" style="background:#30D158"></span></div>
             <div class="bmeta">
               <span class="bcap">Health check</span>
-              <span class="bsrc">Container health or a ping</span>
             </div>
           </div>
           <div class="bdemo-item">
             <div class="banchor" style="--tc:#2a2a2e"><img src={iconUrl('radarr-light.svg')} alt=""><span class="badge" style="background:#0091FF">4K</span></div>
             <div class="bmeta">
               <span class="bcap">Fixed label</span>
-              <span class="bsrc">Text you set</span>
             </div>
           </div>
           <div class="bdemo-item">
             <div class="banchor" style="--tc:#4e38f5"><img src={iconUrl('seerr-light.svg')} alt=""><span class="badge" style="background:#ffcc00;color:#1c1c1e">7</span></div>
             <div class="bmeta">
               <span class="bcap">Live activity</span>
-              <span class="bsrc">A number from the service API</span>
             </div>
           </div>
           <div class="bdemo-item">
             <div class="banchor" style="--tc:#1c1c1e"><img src={iconUrl('uptime-kuma.svg')} alt=""><span class="badge badge-peek" style="background:#30D158"></span><span class="badge" style="background:#FF4245">2</span></div>
             <div class="bmeta">
               <span class="bcap">Several values</span>
-              <span class="bsrc">One poll, each label named in a list</span>
             </div>
           </div>
         </div>
@@ -319,8 +315,8 @@ const schema = {
         <p class="flink"><a href="/docs/widgets/">See all widgets<span aria-hidden="true"> ›</span></a></p>
       </div>
       <div class="fvis">
-        <div class="wall wpage" role="img" aria-label="System Summary, Pi-hole DNS and Clock widgets">
-          <div class="wcell wmed"><iframe class="wframe" data-src="/widgets/system-summary/index.html?id=w-stats&size=medium&lang=en" title="System Summary widget" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="wall wpage" role="img" aria-label="System summary, Pi-hole DNS and Clock widgets">
+          <div class="wcell wmed"><iframe class="wframe" data-src="/widgets/system-summary/index.html?id=w-stats&size=medium&lang=en" title="System summary widget" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
           <div class="wcell"><iframe class="wframe" data-src="/widgets/dns/index.html?id=w-dns&size=small&lang=en" title="DNS widget with Pi-hole" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
           <div class="wcell"><iframe class="wframe" data-src="/widgets/clock/captain.html?id=demo-clock-captain&size=small&lang=en" title="Clock widget, Captain face" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
         </div>
@@ -405,14 +401,14 @@ const schema = {
   <div class="wrap setup-grid pop-root">
     <div class="setup-side">
       <h2 id="gs-title">Get started</h2>
-      <p class="lede">Free and open source. Runs in Docker on 64-bit Intel, AMD and ARM.</p>
+      <p class="lede">Runs on 64-bit Intel, AMD and ARM.</p>
     </div>
     <div class="gs" id="gs">
       <p class="sentence">I run containers with <span class="nowrap"><button class="pop" type="button" aria-haspopup="listbox" aria-expanded="false" data-k="method" aria-label="Install method: Docker Compose"><span>Docker Compose</span><svg aria-hidden="true"><use href="#i-chevrons"/></svg></button>.</span></p>
       <div class="code" id="g-code"><div class="code-bar"><span class="fname">{install.compose.fname}</span><button type="button" class="copy" aria-label="Copy the install file"><span>Copy</span><span aria-hidden="true">Copied</span></button></div><pre tabindex="0" role="region" aria-label="Install file"><code class="out" set:html={install.compose.code} /></pre></div>
       <div class="code" id="g-start"><div class="code-bar"><span>Start it</span><button type="button" class="copy" aria-label="Copy the start command"><span>Copy</span><span aria-hidden="true">Copied</span></button></div><pre tabindex="0" role="region" aria-label="Start command"><code class="out" set:html={install.compose.start} /></pre></div>
       <ul class="ilist" id="g-next">
-        <li><div class="irow"><Fragment set:html={icons.external} /><span class="imain"><span class="iname">Open <code>http://&lt;server-ip&gt;:8700</code></span><span class="itext">You can set a password on the first visit, or skip it.</span></span></div></li>
+        <li><div class="irow"><Fragment set:html={icons.external} /><span class="imain"><span class="iname">Open <code>http://&lt;host&gt;:8700</code></span><span class="itext">You can set a password on the first visit, or skip it.</span></span></div></li>
         <li><div class="irow"><Fragment set:html={icons.general} /><span class="imain"><span class="iname">Set it up in Settings</span><span class="itext">Add apps, folders, badges and widgets, or import a backup or another dashboard's config.</span></span></div></li>
       </ul>
       <p class="list-foot">Variables, reverse proxies and backups: <a href="/docs/installation/docker/">Full setup guide<span aria-hidden="true"> ›</span></a></p>
@@ -436,7 +432,7 @@ const schema = {
   const methods = { compose: 'Docker Compose', run: 'docker run', unraid: 'Unraid', truenas: 'TrueNAS' };
   const row = (icon, name, text) => `<li><div class="irow">${icons[icon]}<span class="imain"><span class="iname">${name}</span><span class="itext">${text}</span></span></div></li>`;
   const next = (m) =>
-    row('external', m === 'unraid' ? 'Click WebUI in the Docker tab' : m === 'truenas' ? "Click Web UI on the app's page" : 'Open <code>http://&lt;server-ip&gt;:8700</code>', 'You can set a password on the first visit, or skip it.')
+    row('external', m === 'unraid' ? 'Click WebUI in the Docker tab' : m === 'truenas' ? "Click Web UI on the app's page" : 'Open <code>http://&lt;host&gt;:8700</code>', 'You can set a password on the first visit, or skip it.')
     + row('general', 'Set it up in Settings', "Add apps, folders, badges and widgets, or import a backup or another dashboard's config.");
 
   let reserve = 0;
@@ -548,8 +544,9 @@ const schema = {
   document.addEventListener('pointerdown', (e) => { if (openMenu && !openMenu.list.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenu(); });
   addEventListener('resize', () => closeMenu(openMenu?.list.contains(document.activeElement)));
 
+  const fromUrl = new URLSearchParams(location.search).get('install');
   const saved = store.get('stackyard-install');
-  let method = methods[saved?.method] ? saved.method : 'compose';
+  let method = Object.hasOwn(methods, fromUrl) ? fromUrl : Object.hasOwn(methods, saved?.method ?? '') ? saved.method : 'compose';
   const plain = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.textContent; };
   const highlight = (oldText, html) => {
     const old = new Set(oldText.split('\n'));
@@ -574,7 +571,15 @@ const schema = {
     label: 'Install method',
     options: Object.entries(methods).map(([v, label]) => ({ v, label })),
     selected: method,
-    onPick: (v) => { if (v === method) return; method = v; store.set('stackyard-install', { method }); draw(true); },
+    onPick: (v) => {
+      if (v === method) return;
+      method = v;
+      store.set('stackyard-install', { method });
+      const url = new URL(location.href);
+      url.searchParams.set('install', method);
+      history.replaceState(history.state, '', url);
+      draw(true);
+    },
   });
   pop.addEventListener('click', (e) => { e.stopPropagation(); open(); });
   pop.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
@@ -633,7 +638,7 @@ const schema = {
         <a href="/docs/changelog/">Changelog</a>
         <a href="/docs/support/">Support</a>
       </nav>
-      <p class="foot-legal">© {new Date().getFullYear()} <a href="https://backyard.sandobserver.com">SandObserver</a> · Apache License 2.0{version && <> · <a class="verbadge" data-version={version} href="/docs/changelog/" aria-label={`Release v${version}, changelog`}>v{version}</a></>}</p>
+      <p class="foot-legal"><span>© {new Date().getFullYear()} <a href="https://backyard.sandobserver.com">SandObserver</a></span><span>Apache License 2.0</span>{version && <a class="verbadge" data-version={version} href="/docs/changelog/" aria-label={`Release v${version}, changelog`}>v{version}</a>}</p>
     </div>
     <dl class="credits">
       <div>
@@ -771,8 +776,6 @@ if (wall) {
       font-size:.875rem;font-weight:600;letter-spacing:-0.005em}
     /* Keep the hit area. The drawn pill is 40px, below the 44px minimum. */
     .pill::after{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px}
-    .pill-solid{background:var(--label-primary);color:#101012}
-    @media (hover:hover) and (pointer:fine){.pill-solid:hover{background:#e5e5ea;color:#101012}}
     .pill-ghost{background:var(--fill);color:var(--label-primary)}
     @media (hover:hover) and (pointer:fine){.pill-ghost:hover{color:var(--label-primary);background:rgba(120,120,128,.42)}}
 
@@ -878,7 +881,6 @@ if (wall) {
     .banchor img{position:relative;z-index:1;width:70%;height:70%;object-fit:contain;display:block}
     .bmeta{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
     .bcap{font-size:.875rem;font-weight:600;color:var(--label-primary)}
-    .bsrc{font-size:.75rem;line-height:1.32;color:var(--a11y-dim);text-wrap:balance}
 
 
     .admin{width:100%;background:#000;border-radius:22px;overflow:hidden;
@@ -1024,7 +1026,7 @@ if (wall) {
     .foot-links{text-wrap:balance}
     .foot-links a{display:inline-flex;align-items:center;margin-inline-end:14px;min-height:44px;font-size:.875rem;color:var(--a11y-dim)}
     @media (hover:hover) and (pointer:fine){.foot-links a:hover{color:var(--label-primary)}}
-    .foot-legal{margin:0;font-size:.8125rem;line-height:1.5;color:rgba(255,255,255,.5)}
+    .foot-legal{margin:0;display:flex;flex-wrap:wrap;gap:0 12px;font-size:.8125rem;line-height:1.5;color:rgba(255,255,255,.5)}
     .foot-legal a,.credits dt a{color:inherit;text-decoration:underline;text-underline-offset:3px}
     @media (hover:hover) and (pointer:fine){.foot-legal a:hover,.credits dt a:hover{color:var(--label-primary)}}
     .credits{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,220px);gap:0 32px;margin:0;align-content:start}
@@ -1044,7 +1046,6 @@ if (wall) {
       .feature{gap:44px}
       .ftext{width:420px}
       .fvis{flex:0 0 380px}
-      .bsrc{display:none}
     }
     @media (max-width:900px){
       .hero{padding:36px 0 32px}
@@ -1058,7 +1059,6 @@ if (wall) {
       .ftext h2{font-size:1.5625rem}
       .ftext p{font-size:1rem}
       .fvis{flex:none;width:100%;max-width:460px}
-      .bsrc{display:block}
     }
     /* The app treats this width as a phone, so the demo shows the phone home
        screen: four columns, a small widget over a 2x2 block. Sizes derive from
@@ -1133,7 +1133,6 @@ if (wall) {
       .fvis{max-width:100%}
       .bdemo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
       .bdemo-item{gap:8px}
-      .bsrc{display:none}
       .banchor{width:54px;height:54px;border-radius:12px}
       .arow{height:48px;padding:0 13px;gap:9px}
       .aname{font-size:13.5px}

@@ -29,7 +29,7 @@ A report that includes these is usually fixed without a second round of question
 
 Two things worth checking before you file.
 
-Set the browser zoom to 100% first. Layout at any other zoom is not a reliable bug report. See [Not actually broken](/docs/troubleshooting/#not-actually-broken).
+Set the browser zoom to 100% first. Layout at any other zoom is not a reliable bug report. See [Expected behavior](/docs/troubleshooting/#expected-behavior).
 
 Redact secrets before pasting logs or config. Tokens, API keys and internal hostnames are worth removing.
 

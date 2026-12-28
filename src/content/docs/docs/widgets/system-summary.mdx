@@ -147,12 +147,12 @@ Medium size only.
   {
     name: 'Speedtest Tracker', icon: 'speedtest-tracker',
     kind: 'Speed test tracker',
-    needs: 'URL, API token if used',
+    needs: 'URL, API token',
     fields: [
       ['Service URL', 'The Speedtest Tracker address.'],
-      ['API Token', 'Optional. Needs the `results:read` ability. Stored as a secret.'],
+      ['API Token', 'Needed from version 1.17. Needs the `results:read` ability. Stored as a secret.'],
     ],
-    notes: ['Without a token, the widget reads an older route that needs no authentication. With one, it reads the documented v1 API.'],
+    notes: ['Without a token, the widget reads an older route. Version 1.17 refuses it for the first 15 minutes of every hour, and version 2 removes it.'],
     links: [{ label: 'alexjustesen/speedtest-tracker', href: 'https://github.com/alexjustesen/speedtest-tracker' }],
   },
 ]} />

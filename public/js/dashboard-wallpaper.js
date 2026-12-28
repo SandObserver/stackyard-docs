@@ -2,12 +2,14 @@ import {
   applyBackground,
   BACKDROP,
   decoded,
+  defaultWallpaperUrl,
   parseWallpaperUrl,
   rememberBackground,
   resolveBackground,
   showBackground,
-} from '/js/background.js?v=4672fdaf';
-import { glassWallpaper } from '/js/dashboard-glass.js?v=1dc84538';
+  usesDefaultWallpaper,
+} from '/js/background.js?v=82ac19e9';
+import { glassWallpaper } from '/js/dashboard-glass.js?v=d10302ea';
 import {
   addressNamesPicture,
   applyLabelTones,
@@ -21,11 +23,12 @@ import {
   solidGrid,
   toneForColor,
   writeStoredSample,
-} from '/js/label-contrast.js?v=c9de6ce5';
+} from '/js/label-contrast.js?v=cbe9bac7';
+import { t } from '/js/i18n.js?v=6224d6b3';
 import { pageTheme } from '/js/palette.js?v=8406ec36';
-import { creditPlacement, showPhotoCredit } from '/js/photo-credit.js?v=e6e79571';
-import { el, storeGet, storeSet, titleWhenTruncated } from '/js/utils.js?v=2e77b757';
-import { saveBootHint, wallpaperSettings } from '/js/wallpaper-cache.js?v=fe279172';
+import { creditPlacement, showPhotoCredit } from '/js/photo-credit.js?v=eab7b82f';
+import { el, storeGet, storeSet, titleWhenTruncated } from '/js/utils.js?v=0382af3e';
+import { hasBootColour, saveBootHint, wallpaperSettings } from '/js/wallpaper-cache.js?v=dfced102';
 
 const CREDIT_EDGE = 20;
 const SAMPLE_STORE = 'sy-label-sample';
@@ -104,6 +107,7 @@ export function createWallpaper(dash) {
       if (img) saveBootHint({ color: averageColor(img, brightness) });
       return;
     }
+    if (!hasBootColour()) saveBootHint({ color: averageColor(img, brightness) });
     if (addressNamesPicture(url, location.origin)) return;
     /* Keep the recheck. This address can serve a new picture, and the stored
        tones would then stay wrong. */
@@ -155,7 +159,7 @@ export function createWallpaper(dash) {
       return;
     }
     rememberBackground(dash.S.background, bg);
-    showPhotoCredit(el('photo-credit'), bg.credit ?? null);
+    showPhotoCredit(el('photo-credit'), bg.credit ?? null, t('home.photoBy'));
     const fresh = bg.url && bg.url !== _shownWallpaper;
     if (fresh) await sampleWallpaper(bg.url, Number(bg.brightness), bg.fit, call);
     if (call !== _bgCall) return;
@@ -172,7 +176,22 @@ export function createWallpaper(dash) {
     retone();
   }
 
-  return { applyBg, retone, resampleBg };
+  /** @param {string} theme */
+  async function prepare(theme) {
+    if (!usesDefaultWallpaper(wallpaperSettings(dash.S))) return;
+    const url = defaultWallpaperUrl(theme);
+    if (url === _shownWallpaper) return;
+    const img = await decoded(url);
+    if (!img) return;
+    const vw = window.innerWidth,
+      vh = window.innerHeight;
+    const key = sampleKey(url, vw, vh, 1, 'fill', BACKDROP);
+    if (readStoredSample(storeGet(SAMPLE_STORE), key)) return;
+    const sample = sampleImage(img, vw, vh, 1, 'fill', BACKDROP);
+    if (sample) storeSet(SAMPLE_STORE, writeStoredSample(key, sample));
+  }
+
+  return { applyBg, retone, resampleBg, prepare };
 }
 
 /** @typedef {ReturnType<typeof createWallpaper>} Wallpaper */

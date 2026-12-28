@@ -1,13 +1,13 @@
-import { carriesTypedValues, rejectionLines, sizesForView, widgetConfigMode } from '/js/admin-logic.js?v=5b48f1a0';
-import { initInlineEdit, PE_SVG, REQ_MARK, swapContent, syncRequiredLegend } from '/js/admin-shared.js?v=779af5b8';
+import { carriesTypedValues, rejectionLines, sizesForView, widgetConfigMode } from '/js/admin-logic.js?v=8287b2ed';
+import { initInlineEdit, PE_SVG, swapContent } from '/js/admin-shared.js?v=45f35325';
 import { state } from '/js/admin-state.js?v=064b9b85';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { iconSvg } from '/js/icon-set.js?v=ce956ad9';
 import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=5f233b2c';
-import { createListbox } from '/js/listbox.js?v=155dee00';
-import { focusFirst, q, qa, qi } from '/js/utils.js?v=2e77b757';
-import { renderWidgetConfigForm } from '/js/widget-config-form.js?v=3f0ca5b3';
+import { createListbox } from '/js/listbox.js?v=e1407375';
+import { focusFirst, q, qa, qi } from '/js/utils.js?v=0382af3e';
+import { renderWidgetConfigForm } from '/js/widget-config-form.js?v=ac321e67';
 
 const SIZES = ['small', 'medium', 'large', 'xlarge'];
 
@@ -82,7 +82,7 @@ function _renderWidgetForm(body) {
   });
   q('#wtype-row', shell).appendChild(typeBox.el);
   const desc = state._wtype === 'custom' ? t('widgetCfg.typeCustomDesc') : state._widgetReg[state._wtype]?.description;
-  if (desc) {
+  if (desc && !state._evIsEdit) {
     const tip = document.createElement('p');
     tip.className = 'grp-tip';
     tip.id = 'wtype-desc';
@@ -103,28 +103,30 @@ function _renderWidgetForm(body) {
   const _sizeOpts = sizesForView(widgetSizes(state._wtype), state._widgetReg[state._wtype], state._wAutoCfg);
   if (!_sizeOpts.includes(state._wsize))
     state._wsize = _sizeOpts.includes(DEFAULT_WIDGET_SIZE) ? DEFAULT_WIDGET_SIZE : _sizeOpts[0];
-  const sizeHdr = document.createElement('h2');
-  sizeHdr.className = 'grp-hdr';
-  sizeHdr.id = 'wsize-hdr';
-  sizeHdr.textContent = t('widgetCfg.size');
-  body.appendChild(sizeHdr);
-  const scard = document.createElement('div');
-  scard.className = 'grp';
-  setHtml(
-    scard,
-    html`<div class="row tile-row"><fieldset class="tile-grp" aria-labelledby="wsize-hdr">${_sizeOpts.map(s => html`<label class="tile-opt${s === state._wsize ? ' on' : ''}" data-size="${s}"><input type="radio" name="wsize" value="${s}"${raw(s === state._wsize ? ' checked' : '')}><span class="tile-ico">${raw(iconSvg(SIZES.includes(s) ? s : 'medium', 38))}</span><span class="tile-cap">${sizeLabel(s)}</span></label>`)}</fieldset></div>`,
-  );
-  body.appendChild(scard);
-  qa('.tile-opt input', scard).forEach(radio =>
-    radio.addEventListener('change', () => {
-      state._wsize = /** @type {HTMLInputElement} */ (radio).value;
-      _renderWidgetForm(body);
-      focusFirst(q(`.tile-opt[data-size="${state._wsize}"] input`, body));
-    }),
-  );
+  if (_sizeOpts.length > 1) {
+    const sizeHdr = document.createElement('h2');
+    sizeHdr.className = 'grp-hdr';
+    sizeHdr.id = 'wsize-hdr';
+    sizeHdr.textContent = t('widgetCfg.size');
+    body.appendChild(sizeHdr);
+    const scard = document.createElement('div');
+    scard.className = 'grp';
+    setHtml(
+      scard,
+      html`<div class="row tile-row"><fieldset class="tile-grp" aria-labelledby="wsize-hdr">${_sizeOpts.map(s => html`<label class="tile-opt${s === state._wsize ? ' on' : ''}" data-size="${s}"><input type="radio" name="wsize" value="${s}"${raw(s === state._wsize ? ' checked' : '')}><span class="tile-ico">${raw(iconSvg(SIZES.includes(s) ? s : 'medium', 38))}</span><span class="tile-cap">${sizeLabel(s)}</span></label>`)}</fieldset></div>`,
+    );
+    body.appendChild(scard);
+    qa('.tile-opt input', scard).forEach(radio =>
+      radio.addEventListener('change', () => {
+        state._wsize = /** @type {HTMLInputElement} */ (radio).value;
+        _renderWidgetForm(body);
+        focusFirst(q(`.tile-opt[data-size="${state._wsize}"] input`, body));
+      }),
+    );
+  }
 
   const cfgDiv = document.createElement('div');
-  cfgDiv.className = 'div';
+  cfgDiv.className = 'cfg-gap';
   body.appendChild(cfgDiv);
   const _mode = widgetConfigMode(state._wtype, state._widgetReg);
   if (_mode === 'registry') {
@@ -150,7 +152,6 @@ function _renderWidgetForm(body) {
     state._autoFormSession = state._evSession;
   } else if (_mode === 'unavailable') _renderUnavailableConfig(body);
   else _renderCustomConfig(body);
-  syncRequiredLegend(body);
 }
 
 /* Its stored settings are held on the server and not sent here. A save leaves
@@ -192,7 +193,7 @@ function _renderCustomConfig(body) {
   body.appendChild(card);
   setHtml(
     card,
-    html`<div class="row ie-row" id="cust-url-row"><span class="rl">${t('widgetCfg.iframeUrl')}${REQ_MARK}</span><span class="rv${state._customUrl ? '' : ' is-ph'}">${state._customUrl ? state._customUrl : 'https://app.example.com/widget.html'}</span><input id="f-url" type="url" value="${state._customUrl || ''}" class="d-none" aria-required="true"><button class="pe" type="button">${raw(PE_SVG)}</button></div>`,
+    html`<div class="row ie-row" id="cust-url-row"><span class="rl">${t('widgetCfg.iframeUrl')}</span><span class="rv${state._customUrl ? '' : ' is-ph'}">${state._customUrl ? state._customUrl : 'https://app.example.com/widget.html'}</span><input id="f-url" type="url" value="${state._customUrl || ''}" class="d-none" aria-required="true"><button class="pe" type="button">${raw(PE_SVG)}</button></div>`,
   );
   const tip = document.createElement('p');
   tip.className = 'grp-tip';

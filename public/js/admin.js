@@ -1,30 +1,35 @@
-import { checkAuth, requireLogin } from '/js/admin-auth.js?v=e823a424';
+import { checkAuth, requireLogin } from '/js/admin-auth.js?v=da27b784';
 import {
+  dashboardAddress,
+  dashboardRoute,
   editorDirty,
   initEditor,
   openEditor,
   openFolderPicker,
   placeSectionTitles,
+  restoreDashboardRoute,
   wireListButtons,
-} from '/js/admin-editor.js?v=760d6282';
+} from '/js/admin-editor.js?v=0834628a';
 import { signInResult } from '/js/admin-error.js?v=85192c78';
-import { initList, render, wireFilter } from '/js/admin-list.js?v=75d1244a';
-import { initGeneralViews } from '/js/admin-general-views.js?v=4b15bc1a';
-import { createListWrites } from '/js/admin-list-writes.js?v=db4e3123';
-import { showConnectResult } from '/js/admin-login-service.js?v=f0456a97';
-import { animateNavIcons, initNav } from '/js/admin-nav.js?v=e9986da3';
-import { createPageLoad } from '/js/admin-page-load.js?v=28d25321';
-import { settingsDirty } from '/js/admin-settings.js?v=cf8247d9';
-import { initSettingsControls } from '/js/admin-settings-controls.js?v=9be3d0aa';
-import { setReauthHandler } from '/js/admin-shared.js?v=779af5b8';
-import { wireTransfer } from '/js/admin-transfer.js?v=f909e5ca';
-import { recoveryShown } from '/js/config-recovery.js?v=2e93890d';
+import { initGeneralViews } from '/js/admin-general-views.js?v=6831ad44';
+import { initList, render, wireFilter } from '/js/admin-list.js?v=7744c5e7';
+import { createListWrites } from '/js/admin-list-writes.js?v=afc9ae3c';
+import { showConnectResult } from '/js/admin-login-service.js?v=31ab6a60';
+import { animateNavIcons, initNav, setSectionHash, setSectionRoute } from '/js/admin-nav.js?v=94e08e2e';
+import { createPageLoad } from '/js/admin-page-load.js?v=cfe65f11';
+import { settingsDirty } from '/js/admin-settings.js?v=186430ca';
+import { initSettingsControls } from '/js/admin-settings-controls.js?v=fc628cd7';
+import { setReauthHandler } from '/js/admin-shared.js?v=45f35325';
+import { wireTransfer } from '/js/admin-transfer.js?v=c9d8d311';
+import { watchDefaultWallpaper } from '/js/background.js?v=82ac19e9';
+import { wireBarTitles } from '/js/bar-title.js?v=c54ec0ba';
+import { recoveryShown } from '/js/config-recovery.js?v=2f479e71';
 import { initFluidHover } from '/js/fluid-hover.js?v=69494d88';
+import { initGlassControls } from '/js/glass-controls.js?v=f2faaf75';
 import { syncGlideSelect } from '/js/glide-select.js?v=fcf546f8';
-import { ensureSprite } from '/js/icon-set.js?v=2ca5a7da';
-import { isMobileLayout, onLayoutChange } from '/js/layout.js?v=7d6c5dd2';
-import { returnPath } from '/js/utils.js?v=2e77b757';
-import { initGlassControls } from '/js/glass-controls.js?v=df90bbc4';
+import { ensureSprite } from '/js/icon-set.js?v=ce956ad9';
+import { isMobileLayout, onLayoutChange } from '/js/layout.js?v=165f6c8c';
+import { returnPath } from '/js/utils.js?v=0382af3e';
 
 /** @type {any} */ (window).__bootStarted = true;
 
@@ -41,13 +46,14 @@ function _syncMobile(mobile) {
 }
 initFluidHover();
 initGlassControls();
+wireBarTitles();
 
 const _mobileAtLoad = isMobileLayout();
 _syncMobile(_mobileAtLoad);
 onLayoutChange(_syncMobile, _mobileAtLoad);
 
 const writes = createListWrites({ render });
-const page = createPageLoad({ writes });
+const page = createPageLoad({ writes, restore: restoreDashboardRoute });
 
 initEditor({ saveOrRevert: writes.saveOrRevert });
 wireFilter();
@@ -63,6 +69,8 @@ addEventListener('beforeunload', e => {
 wireTransfer({ restoreBackup: writes.restoreBackup, appendAndSave: writes.appendAndSave });
 
 initList({ openModal: openEditor, openFolderPicker, save: writes.saveOrRevert });
+setSectionHash('dashboard', dashboardAddress);
+setSectionRoute('dashboard', dashboardRoute);
 initNav();
 initGeneralViews();
 initSettingsControls();
@@ -70,6 +78,7 @@ initSettingsControls();
 setReauthHandler(requireLogin);
 
 screen.orientation?.addEventListener('change', page.applyBg);
+watchDefaultWallpaper(page.applyBg);
 
 const returnTo = returnPath(location.search, location.origin);
 

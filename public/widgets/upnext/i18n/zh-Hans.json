@@ -17,12 +17,10 @@
   "releases.opt.physical": "实体发行",
   "skipTls.label": "允许自签名证书",
   "href.label": "链接地址",
-  "href.hint": "浏览器访问此服务所用的地址。留空则使用上方地址（前提是浏览器能访问它）。",
+  "href.hint": "留空则打开上方的地址。如果上方是容器名称，请输入浏览器使用的地址。",
   "unmonitored.label": "包含未监控项",
   "ui.today": "今天",
   "ui.todayShort": "今天",
-  "ui.episode": "第{season}季 · 第{episode}集",
-  "ui.episodes": "第{season}季 · 第{first}–{last}集",
   "ui.special": "特别篇",
   "ui.premiere": "首播",
   "ui.seasonFinale": "季终",
@@ -32,6 +30,7 @@
   "ui.ep": "EP",
   "ui.single": "单曲",
   "ui.nothing": "未来 {days} 天内没有内容",
-  "ui.appProblem": "{app} · {problem}",
+  "ui.appProblem": "{app}：{problem}",
+  "ui.detailPart": "{text}，{part}",
   "ui.sayItem": "{title}，{detail}，{when}"
 }

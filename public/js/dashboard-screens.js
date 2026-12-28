@@ -1,5 +1,5 @@
 import { html, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
+import { t } from '/js/i18n.js?v=6224d6b3';
 
 export function liftVeil() {
   document.body.classList.add('ready');
@@ -29,7 +29,7 @@ export function showApiDown() {
 
 export function showBuildFailed() {
   showErrorScreen(
-    html`<h2 class="api-error-title">${t('home.loadFailed')}</h2><a class="api-error-btn" href="/admin/">${t('home.emptyAction')}</a>`,
+    html`<h2 class="api-error-title">${t('home.loadFailed')}</h2><a class="api-error-btn" href="/admin/">${t('home.openSettings')}</a>`,
   );
 }
 

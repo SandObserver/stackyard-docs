@@ -1,9 +1,9 @@
-import { initAboutLogo, initVersion } from '/js/admin-about.js?v=93c44403';
-import { render } from '/js/admin-list.js?v=75d1244a';
-import { titleSettingsPage } from '/js/admin-nav.js?v=e9986da3';
-import { loadSettings } from '/js/admin-settings.js?v=cf8247d9';
-import { syncPickerLabels } from '/js/admin-settings-controls.js?v=9be3d0aa';
-import { announce, apiGet, errorText, nameEditPen, toast } from '/js/admin-shared.js?v=779af5b8';
+import { initAboutLogo, initVersion } from '/js/admin-about.js?v=0cb7017c';
+import { render } from '/js/admin-list.js?v=7744c5e7';
+import { titleSettingsPage } from '/js/admin-nav.js?v=94e08e2e';
+import { loadSettings } from '/js/admin-settings.js?v=186430ca';
+import { syncPickerLabels } from '/js/admin-settings-controls.js?v=fc628cd7';
+import { announce, apiGet, errorText, nameEditPen, toast } from '/js/admin-shared.js?v=45f35325';
 import { collapsedFolders, state } from '/js/admin-state.js?v=064b9b85';
 import {
   applyBackground,
@@ -11,16 +11,16 @@ import {
   rememberBackground,
   resolveBackground,
   showBackground,
-} from '/js/background.js?v=4672fdaf';
+} from '/js/background.js?v=82ac19e9';
 import { html, setHtml } from '/js/html.js?v=48f9dc21';
-import { initI18n, t } from '/js/i18n.js?v=b85e8a06';
-import { loadLocalIcons } from '/js/icons.js?v=76c29d43';
-import { q, qa, within } from '/js/utils.js?v=2e77b757';
-import { bootHintLang, saveBootHint, wallpaperSettings } from '/js/wallpaper-cache.js?v=fe279172';
+import { initI18n, t } from '/js/i18n.js?v=6224d6b3';
+import { loadLocalIcons } from '/js/icons.js?v=3f5b5a25';
+import { q, qa, within } from '/js/utils.js?v=0382af3e';
+import { bootHintLang, saveBootHint, wallpaperSettings } from '/js/wallpaper-cache.js?v=dfced102';
 
 /** Load the config into the admin page, and show the wallpaper behind it.
-    @param {{ writes: { loaded: (items: any[]) => void, drawn: () => void } }} page */
-export function createPageLoad({ writes }) {
+    @param {{ writes: { loaded: (items: any[]) => void, drawn: () => void }, restore?: () => void }} page */
+export function createPageLoad({ writes, restore }) {
   let bgCall = 0;
   let bgShown = false;
   let translated = false;
@@ -72,8 +72,10 @@ export function createPageLoad({ writes }) {
     document.body.classList.add('authed');
     render();
     writes.drawn();
+    /* Load the settings first. The app form reads the health check switch. */
     loadSettings(c, { applyBg });
     syncPickerLabels();
+    restore?.();
     await within(applyBg(), firstViewWait());
   }
 
@@ -83,7 +85,7 @@ export function createPageLoad({ writes }) {
   function showFailure(message) {
     qa('.load-fail').forEach(n => n.remove());
     for (const hdr of qa(
-      '#gen-main > .sec-hdr, #sec-appearance > .sec-hdr, #dash-list-view > .sec-hdr, #sec-about > .sec-hdr',
+      '[data-gen-view] > .sec-hdr, #sec-display > .sec-hdr, #dash-list-view > .sec-hdr, #sec-about > .sec-hdr',
     )) {
       const box = document.createElement('div');
       box.className = 'load-fail';

@@ -1,4 +1,4 @@
-import { COLOR_PRESETS, renderColorControl } from '/js/admin-color-control.js?v=e4ef9a85';
+import { COLOR_PRESETS, renderColorControl } from '/js/admin-color-control.js?v=5626c84d';
 import { badgeErrorAdvice, TONE } from '/js/admin-error.js?v=85192c78';
 import {
   clearsStoredSecret,
@@ -9,7 +9,7 @@ import {
   nextActiveIndex,
   sameIconName,
   urlHasLogin,
-} from '/js/admin-logic.js?v=5b48f1a0';
+} from '/js/admin-logic.js?v=8287b2ed';
 import {
   addDescribedBy,
   apiGet,
@@ -21,37 +21,36 @@ import {
   fadeIn,
   initInlineEdit,
   PE_SVG,
-  REQ_MARK,
   apiUpload,
   reveal,
   setStatus,
   setTogDisabled,
   showFieldError,
   swapContent,
-  syncRequiredLegend,
   toast,
   wireInlineEdit,
-} from '/js/admin-shared.js?v=779af5b8';
-import { activityAuth, activityHasAuth, POLL_MAX, POLL_MIN } from '/js/admin-save-logic.js?v=3f17f6b8';
+} from '/js/admin-shared.js?v=45f35325';
+import { activityAuth, activityHasAuth, POLL_MAX, POLL_MIN } from '/js/admin-save-logic.js?v=dde7df9f';
 import { state } from '/js/admin-state.js?v=064b9b85';
 import { BADGE_DEFAULT, MAX_LABELS } from '/js/badge-logic.js?v=89dda50d';
 import { fluidHoverClear, fluidHoverKb } from '/js/fluid-hover.js?v=69494d88';
-import { formatNumber } from '/js/format-number.js?v=263fa390';
+import { formatNumber } from '/js/format-number.js?v=66b1a56b';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { iconSvg } from '/js/icon-set.js?v=ce956ad9';
 import {
   cdnIconRef,
   iconChain,
+  iconRefLabel,
   loadLocalIcons,
   resolveIcon,
   splitIconRef,
   throughServer,
-} from '/js/icons.js?v=76c29d43';
-import { iconFadesOn } from '/js/label-contrast.js?v=c9de6ce5';
+} from '/js/icons.js?v=3f5b5a25';
+import { iconFadesOn } from '/js/label-contrast.js?v=cbe9bac7';
 import { DOCK_MAX, ICON_MAX_BYTES, URL_MAX } from '/js/limits.js?v=5f233b2c';
-import { createListbox } from '/js/listbox.js?v=155dee00';
-import { slideBlock } from '/js/modal.js?v=ff4836c0';
+import { createListbox } from '/js/listbox.js?v=e1407375';
+import { slideBlock } from '/js/modal.js?v=930ec9dd';
 import { defaultTileColor, tileColor } from '/js/palette.js?v=8406ec36';
 import {
   el,
@@ -64,7 +63,7 @@ import {
   qi,
   q as qSel,
   tgt,
-} from '/js/utils.js?v=2e77b757';
+} from '/js/utils.js?v=0382af3e';
 
 export function buildFolderForm(body, item) {
   const children = folderChildren(item);
@@ -81,7 +80,7 @@ export function buildFolderForm(body, item) {
     html`
     <div class="grp">
       <div class="row ie-row" id="ie-fname">
-        <span class="rl">${t('folder.name')}${REQ_MARK}</span>
+        <span class="rl">${t('folder.name')}</span>
         <span class="rv${item?.label ? '' : ' is-ph'}">${item?.label || t('folder.namePh')}</span>
         <input id="f-fname" type="text" value="${item?.label || ''}" class="d-none" aria-required="true">
         <button class="pe" type="button">${raw(PE_SVG)}</button>
@@ -95,7 +94,6 @@ export function buildFolderForm(body, item) {
 
   initInlineEdit('ie-fname', 'f-fname', { placeholder: t('folder.namePh') });
   _wireFolderApps(apps, children);
-  syncRequiredLegend(body);
 }
 
 function _wireFolderApps(apps, children) {
@@ -187,7 +185,8 @@ export function buildAppForm(body, item) {
       <div class="icon-src-anchor">
       <div class="row icon-src-row">
         <span class="icon-prev" id="ipv">${state.siurl ? html`<img src="${throughServer(resolveIcon(state.siurl))}" alt="" id="ipv-img">` : html`<span>${initial(item?.label)}</span>`}</span>
-        <input class="icon-srch" id="ip-in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="iprs" aria-autocomplete="list" aria-describedby="ip-status" aria-label="${t('app.icon')}" placeholder="${t('app.iconPh')}" value="${state.siurl}">
+        <input class="icon-srch" id="ip-in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="iprs" aria-autocomplete="list" aria-describedby="ip-status" aria-label="${t('app.icon')}" placeholder="${t('app.iconPh')}" value="${iconFieldText(state.siurl)}">
+        <span class="ipr-src" id="ip-src"${raw(iconSourceText(state.siurl) ? '' : ' hidden')}>${iconSourceText(state.siurl)}</span>
         <button type="button" class="row-btn" id="ip-upload-lbl">${t('app.upload')}</button>
         <input type="file" id="ip-upload" class="file-hidden" tabindex="-1" aria-hidden="true" accept=".svg,.png,.ico,image/svg+xml,image/png,image/x-icon">
       </div>
@@ -267,7 +266,6 @@ export function buildAppForm(body, item) {
   addDescribedBy(el('f-skip-tls'), 'self-signed-tip');
   addDescribedBy(el('act-combine'), 'act-combine-tip');
   if (!globalHealthOn) addDescribedBy(el('hc-en'), 'hc-off-tip');
-  syncRequiredLegend(body);
 
   initInlineEdit('ie-name', 'f-lbl', {
     placeholder: t('app.namePh'),
@@ -639,7 +637,7 @@ function wireActLabelDrag(host) {
     initInlineEdit, from the row's own label. */
 function _ieRow(rowId, label, inpId, val, ph, type = 'text', required = false) {
   const has = val != null && val !== '';
-  return html`<div class="row ie-row" id="${rowId}"><span class="rl">${label}${required ? REQ_MARK : ''}</span><span class="rv${has ? '' : ' is-ph'}">${has ? val : ph}</span><input id="${inpId}" type="${type}" value="${val || ''}" class="d-none"${raw(required ? ' aria-required="true"' : '')}><button class="pe" type="button">${raw(PE_SVG)}</button></div>`;
+  return html`<div class="row ie-row" id="${rowId}"><span class="rl">${label}</span><span class="rv${has ? '' : ' is-ph'}">${has ? val : ph}</span><input id="${inpId}" type="${type}" value="${val || ''}" class="d-none"${raw(required ? ' aria-required="true"' : '')}><button class="pe" type="button">${raw(PE_SVG)}</button></div>`;
 }
 
 const SOURCE_LABEL = {
@@ -648,6 +646,26 @@ const SOURCE_LABEL = {
   simple: 'simple-icons',
   lobe: 'lobehub',
 };
+
+/** The icon field shows a catalogue icon by its name. The stored value stays the reference.
+    @param {string} ref */
+const iconFieldText = ref => iconRefLabel(ref)?.name ?? ref;
+
+/** @param {string} ref */
+function iconSourceText(ref) {
+  const named = iconRefLabel(ref);
+  return named ? t('app.iconFrom', { source: SOURCE_LABEL[named.source] || named.source }) : '';
+}
+
+/** @param {string} ref */
+function showIconRef(ref) {
+  const inp = inpById('ip-in');
+  if (inp) inp.value = iconFieldText(ref);
+  const src = el('ip-src');
+  if (!src) return;
+  src.textContent = iconSourceText(ref);
+  src.hidden = !src.textContent;
+}
 
 const VARIANT_LABEL = { base: 'app.iconVariantBase', light: 'app.iconVariantLight', dark: 'app.iconVariantDark' };
 
@@ -720,8 +738,7 @@ function ipChoose(i) {
 
 function setIconRef(ref) {
   state.siurl = ref;
-  const inp = inpById('ip-in');
-  if (inp) inp.value = ref;
+  showIconRef(ref);
   updPrev();
 }
 
@@ -754,7 +771,7 @@ async function loadIconVariants(ref) {
   if (!ref || ref.includes('/')) return;
   try {
     const d = await apiGet(`/api/icons/variants?ref=${encodeURIComponent(ref)}`);
-    if (inpById('ip-in')?.value !== ref) return;
+    if (state.siurl !== ref) return;
     const variants = d.variants || [];
     /* The catalogue lists this name but holds no file under it. */
     if (variants.length && !variants.some(v => v.ref === ref)) setIconRef(variants[0].ref);
@@ -791,6 +808,8 @@ function wireIcon() {
     const v = inp.value.trim();
     clearTimeout(t0);
     state.siurl = v;
+    const src = el('ip-src');
+    if (src) src.hidden = true;
     /* Nothing to look up: empty, an address, or a file already on this server. */
     if (!v || v.includes('/') || resolveIcon(v)) {
       run++;
@@ -845,8 +864,7 @@ function wireIcon() {
         const d = await apiUpload('/api/icons/upload', form, file, ICON_MAX_BYTES);
         await loadLocalIcons();
         state.siurl = d.filename;
-        const ipIn = inpById('ip-in');
-        if (ipIn) ipIn.value = d.filename;
+        showIconRef(d.filename);
         renderIconVariants([]);
         ipClose();
         updPrev();

@@ -3,9 +3,9 @@ title: Wallpaper, themes and language
 description: Wallpaper, themes, app names, language, and running Stackyard from a phone home screen.
 ---
 
-**In Settings:** Appearance. See the [Settings reference](/docs/settings-reference/).
+**In Settings:** Display. See the [Settings reference](/docs/settings-reference/).
 
-Everything under **Appearance** is saved as you make it.
+Everything under **Display** is saved as you make it.
 
 **Show App Names** sets where app names show under their icons. **Never** gives a denser grid of icons alone. The phone setting also applies to narrow browser windows.
 
@@ -23,7 +23,7 @@ Increased contrast and reduced motion are honored.
 
 **Glass** sets the glass from **Clear** to **Tinted**. Clear shows more of the wallpaper. Tinted is more solid and adds contrast to text and controls. In Clear, it also sets the glass of app tiles, folders and widget cards. It is stored in this browser and is off while Reduce Transparency is on.
 
-**Reduce Transparency** replaces the glass with solid surfaces and keeps the motion. The system setting of the same name turns it on where the browser reports it. Safari does not report it, so use the switch under **Appearance** on that device. The system setting Increase Contrast also makes the surfaces solid.
+**Reduce Transparency** replaces the glass with solid surfaces and keeps the motion. The system setting of the same name turns it on where the browser reports it. Safari does not report it, so use the switch under **Display** on that device. The system setting Increase Contrast also makes the surfaces solid.
 
 :::caution
 Browsers only allow **Keep Screen Awake** over HTTPS. On a plain HTTP address the toggle has no effect. See [Troubleshooting](/docs/troubleshooting/).
@@ -31,8 +31,8 @@ Browsers only allow **Keep Screen Awake** over HTTPS. On a plain HTTP address th
 
 
 <figure class="sy-shot">
-  <img class="sy-shot__light" src="/img/admin/appearance-b18849de.png" alt="The Appearance section of Settings" loading="lazy"><img class="sy-shot__dark" src="/img/admin/appearance-dark-0751dd29.png" alt="The Appearance section of the admin UI" loading="lazy">
-  <figcaption>Appearance, in Settings.</figcaption>
+  <img class="sy-shot__light" src="/img/admin/display-b18849de.png" alt="The Display section of Settings" loading="lazy"><img class="sy-shot__dark" src="/img/admin/display-dark-0751dd29.png" alt="The Display section of Settings" loading="lazy">
+  <figcaption>Display, in Settings.</figcaption>
 </figure>
 
 ## Wallpaper
@@ -53,7 +53,7 @@ Uploaded and linked images are stored on your own server and served from it. Cho
 
 ### Getting an Unsplash key
 
-Unsplash needs a free developer account. The key is a plain string you paste into **Appearance**, **Wallpaper**, **API Key**.
+Unsplash needs a free developer account. The key is a plain string you paste into **Display**, **Wallpaper**, **API Key**.
 
 1. Sign in at [unsplash.com/developers](https://unsplash.com/developers).
 2. Choose **Your apps**, then **New Application**. Accept the API terms.

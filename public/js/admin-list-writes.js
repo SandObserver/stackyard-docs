@@ -1,4 +1,4 @@
-import { settleDock } from '/js/admin-logic.js?v=5b48f1a0';
+import { settleDock } from '/js/admin-logic.js?v=8287b2ed';
 import {
   afterImport,
   configWrites,
@@ -6,7 +6,7 @@ import {
   restoresSettings,
   revertingSaves,
   snapshotItems,
-} from '/js/admin-save-logic.js?v=3f17f6b8';
+} from '/js/admin-save-logic.js?v=dde7df9f';
 import {
   apiGet,
   apiPost,
@@ -17,10 +17,10 @@ import {
   ShownError,
   toast,
   withheldText,
-} from '/js/admin-shared.js?v=779af5b8';
+} from '/js/admin-shared.js?v=45f35325';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { isolate } from '/js/utils.js?v=2e77b757';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { isolate } from '/js/utils.js?v=0382af3e';
 
 /** @param {unknown} url @returns {Promise<boolean>} whether `url` names an uploaded wallpaper the server answers 404 for */
 async function wallpaperMissing(url) {

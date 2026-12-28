@@ -9,7 +9,7 @@ const DIST = resolve(process.cwd(), 'dist');
 const OUT = resolve(process.cwd(), 'src', 'data', 'settings-examples.json');
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PAGES = {
-  '/docs/customization/': ['appearance', 'wallpaper'],
+  '/docs/customization/': ['display', 'wallpaper'],
   '/docs/badges/': ['app-edit-badge', 'app-edit-labels'],
   '/docs/security/': ['security'],
   '/docs/import-export/backup-and-restore/': ['backup'],

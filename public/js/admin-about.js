@@ -1,7 +1,7 @@
-import { apiGet } from '/js/admin-shared.js?v=779af5b8';
+import { apiGet } from '/js/admin-shared.js?v=45f35325';
 import { html, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { el } from '/js/utils.js?v=2e77b757';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { el } from '/js/utils.js?v=0382af3e';
 
 export function initAboutLogo() {
   const wrap = document.querySelector('.about-ic-wrap');

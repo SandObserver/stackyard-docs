@@ -217,11 +217,6 @@ function finishCompile(gl, { program, shaders }) {
   return { program, u, aPos: gl.getAttribLocation(program, 'aPos') };
 }
 
-/** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
-function compile(gl, vs, fs) {
-  return finishCompile(gl, startCompile(gl, vs, fs));
-}
-
 /** @param {WebGL2RenderingContext} gl */
 function unitQuad(gl) {
   const quad = gl.createBuffer();
@@ -243,18 +238,23 @@ function linearTexture(gl) {
 
 /** @param {WebGL2RenderingContext} gl */
 function setUp(gl) {
-  const main = compile(gl, VS, FS);
+  const mainStarted = startCompile(gl, VS, FS);
   const quad = unitQuad(gl);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  /** @type {ReturnType<typeof finishCompile>|undefined} */
+  let main;
   return {
-    main,
+    get main() {
+      if (main === undefined) main = finishCompile(gl, mainStarted);
+      return main;
+    },
     quad,
     /** @type {number} */
     maxSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
     /** @type {ReturnType<typeof startCompile>|null} */
     blurStarted: null,
-    /** @type {ReturnType<typeof compile>|undefined} */
+    /** @type {ReturnType<typeof finishCompile>|undefined} */
     blur: undefined,
   };
 }
@@ -267,7 +267,6 @@ export function createGlassContext() {
   );
   if (!gl) return null;
   let s = setUp(gl);
-  if (!s.main) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   /** @type {Map<ImageBitmap, { tex: WebGLTexture, users: number }>} */
   const pictures = new Map();
@@ -369,7 +368,7 @@ export function createGlassContext() {
   /** A glass layer drawn into `canvas`. Null after the context was lost and not restored.
       @param {HTMLCanvasElement} canvas @param {{ blur?: boolean }} [options] */
   function layer(canvas, options = {}) {
-    if (gl.isContextLost() || !s.main) return null;
+    if (gl.isContextLost()) return null;
     const out = canvas.getContext('bitmaprenderer');
     if (!out) return null;
     views.add(canvas);
@@ -397,6 +396,7 @@ export function createGlassContext() {
       setWallpaper(bitmap, box, blurPx) {
         drop();
         if (!bitmap) return true;
+        if (!s.main) return false;
         if (bitmap.width > s.maxSize || bitmap.height > s.maxSize) return false;
         const src = hold(bitmap);
         if (!src) return false;
@@ -529,7 +529,22 @@ uniform float uVert;
 uniform float uSqueeze;
 uniform float uSqueezeBand;
 uniform float uIso;
+uniform float uCap;
+uniform float uRimIn;
+uniform float uRimW;
+uniform float uFloor;
+uniform float uCapIn;
+uniform float uCrisp;
 uniform vec4 uMag;
+uniform float uCorner;
+uniform vec4 uInkAt;
+uniform float uInkScale;
+uniform vec4 uInkRim;
+uniform vec2 uStretch;
+uniform float uInkVert;
+uniform float uClear;
+uniform vec4 uPill;
+uniform vec2 uGlass;
 uniform vec3 uCell[${CELLS}];
 uniform int uCells;
 uniform float uProfile[${LUT}];
@@ -537,20 +552,24 @@ float sdf(vec2 p, vec2 h, float r) {
   vec2 q = abs(p) - h + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
-vec3 scene(vec2 p) {
-  if (uMode == 1) {
-    vec2 rh = uRail.zw * 0.5;
-    vec2 rc = uRail.xy + rh;
-    float a = clamp(0.5 - sdf(p - rc, rh, rh.y) * uDpr, 0.0, 1.0);
-    vec3 rail = uGrad > 0.5 ? texture(uScene, vec2(clamp((p.x - uRail.x) / uRail.z, 0.0, 1.0), 0.5)).rgb : uRailCol;
-    if (uGrad < 0.5 && uFill > 0.2) {
-      vec2 fh = vec2(max(uFill, uRail.w) * 0.5, rh.y);
-      rail = mix(rail, uFillCol, clamp(0.5 - sdf(p - vec2(uRail.x + fh.x, rc.y), fh, rh.y) * uDpr, 0.0, 1.0));
-    }
-    vec3 s = mix(uCard, rail, a);
-    float md = min(min(length(p - vec2(uMarks.x, uMarkY)), length(p - vec2(uMarks.y, uMarkY))), length(p - vec2(uMarks.z, uMarkY)));
-    return mix(s, uMarkCol, clamp((1.5 - md) * uDpr * 0.5, 0.0, 1.0) * step(0.0, uMarkY));
+float edge(float e, float soft) {
+  return soft > 0.0 ? smoothstep(soft, -soft, e) : clamp(0.5 - e * uDpr, 0.0, 1.0);
+}
+vec3 railScene(vec2 p, float soft) {
+  vec2 rh = uRail.zw * 0.5;
+  vec2 rc = uRail.xy + rh;
+  float a = edge(sdf(p - rc, rh, rh.y), soft);
+  vec3 rail = uGrad > 0.5 ? texture(uScene, vec2(clamp((p.x - uRail.x) / uRail.z, 0.0, 1.0), 0.5)).rgb : uRailCol;
+  if (uGrad < 0.5 && uFill > 0.2) {
+    vec2 fh = vec2(max(uFill, uRail.w) * 0.5, rh.y);
+    rail = mix(rail, uFillCol, edge(sdf(p - vec2(uRail.x + fh.x, rc.y), fh, rh.y), soft));
   }
+  vec3 s = mix(uCard, rail, a);
+  float md = min(min(length(p - vec2(uMarks.x, uMarkY)), length(p - vec2(uMarks.y, uMarkY))), length(p - vec2(uMarks.z, uMarkY)));
+  return mix(s, uMarkCol, clamp((1.5 - md) * uDpr * 0.5, 0.0, 1.0) * step(0.0, uMarkY));
+}
+vec3 scene(vec2 p) {
+  if (uMode == 1) return railScene(p, 0.0);
   vec2 uv = p / uSize;
   return mix(texture(uScene, uv).rgb, texture(uScene2, uv).rgb, uMix);
 }
@@ -563,13 +582,21 @@ vec2 unmagnify(vec2 q) {
   float base = uMag.y + (uMag.w - uMag.y) * uMag.x;
   return vec2(c.x + (q.x - c.x) / c.z, max(uMag.z, uMag.w + (q.y - base) / c.z));
 }
+float under = 0.0;
 vec4 inkAt(vec2 p, vec2 q) {
   if (uCells > 0) q = unmagnify(q);
+  if (uInkScale > 0.0) {
+    vec2 m = (uInkAt.zw + (q - uInkAt.xy) / uInkScale) / uSize;
+    return mix(texture(uScene, m), texture(uScene2, m), uMix);
+  }
   vec4 i = texture(uScene, q / uSize);
-  return i + texture(uScene2, p / uSize) * uMix * (1.0 - i.a);
+  vec4 b = texture(uScene2, p / uSize) * under;
+  b = vec4(uPill.rgb * uPill.a, uPill.a) + b * (1.0 - uPill.a);
+  return i + b * (1.0 - i.a);
 }
 vec3 sceneBlur(vec2 p) {
   if (uBlur < 0.05) return scene(p);
+  if (uMode == 1 && uBlur > 2.5) return railScene(p, uBlur * 0.6);
   vec3 c = vec3(0.0);
   for (int i = -2; i <= 2; i++)
     for (int j = -2; j <= 2; j++) c += scene(p + vec2(float(i), float(j)) * uBlur * 0.5);
@@ -577,56 +604,73 @@ vec3 sceneBlur(vec2 p) {
 }
 void main() {
   vec2 p = vec2(v.x, 1.0 - v.y) * uSize;
-  vec2 h = uLens.zw * 0.5;
-  vec2 c = uLens.xy + h;
-  vec2 l = p - c;
-  float r = min(h.x, h.y);
+  vec2 h = uLens.zw * 0.5 / uStretch;
+  vec2 c = uLens.xy + uLens.zw * 0.5;
+  vec2 l = (p - c) / uStretch;
+  float r = uCorner > 0.0 ? min(uCorner, min(h.x, h.y)) : min(h.x, h.y);
   float e = sdf(l, h, r);
+  vec2 g = vec2(sdf(l + vec2(0.5, 0.0), h, r) - sdf(l - vec2(0.5, 0.0), h, r),
+                sdf(l + vec2(0.0, 0.5), h, r) - sdf(l - vec2(0.0, 0.5), h, r));
+  g = length(g) > 0.0 ? normalize(g) / uStretch : vec2(0.0);
+  if (length(g) > 0.0) {
+    e /= length(g);
+    g = normalize(g);
+  }
   float shadow = uShadow * (1.0 - smoothstep(-0.45 * uShadowShape.y, uShadowShape.y, sdf(l - vec2(0.0, uShadowShape.x), h, r)));
-  float cover = clamp(0.5 - e, 0.0, 1.0);
+  float cover = clamp(0.5 - e * mix(1.0, uDpr, uCrisp), 0.0, 1.0);
   if (cover <= 0.0) {
     o = vec4(0.0, 0.0, 0.0, shadow);
     return;
   }
   float d = -e;
-  vec2 g = vec2(sdf(l + vec2(0.5, 0.0), h, r) - sdf(l - vec2(0.5, 0.0), h, r),
-                sdf(l + vec2(0.0, 0.5), h, r) - sdf(l - vec2(0.0, 0.5), h, r));
-  g = length(g) > 0.0 ? normalize(g) : vec2(0.0);
   float t = clamp(1.0 - d / uBevel, 0.0, 1.0);
-  float pull = pow(t, ${RIM_CURVE.toFixed(2)}) * uDepth * mix(g.x * g.x, 1.0, uIso);
+  float pull = pow(t, ${RIM_CURVE.toFixed(2)}) * uDepth * mix(g.x * g.x, 1.0, uIso) * mix(1.0, g.y * g.y, uCap)
+             - uRimIn * (1.0 - smoothstep(0.0, uRimW, d));
   if (uMode == 2) {
     float pr = 0.0;
+    float inkPull = 0.0;
     if (uSlab > 0.0) {
       float x = clamp(max(d, 0.0) / (${SLAB.bezel} * uSlab), 0.0, 1.0) * ${LUT - 1}.0;
       int i = int(x);
-      pr = min(mix(uProfile[i], uProfile[min(i + 1, ${LUT - 1})], fract(x)) * uSlab, r) * mix(uVert, 1.0, g.x * g.x);
+      float raw = min(mix(uProfile[i], uProfile[min(i + 1, ${LUT - 1})], fract(x)) * uSlab, r);
+      pr = raw * mix(uVert, 1.0, g.x * g.x);
+      inkPull = raw * mix(uInkVert, 1.0, g.x * g.x);
     }
-    float inkPull = pr;
     if (uSqueeze > 0.0) {
       float sx = clamp(d / uSqueezeBand, 0.0, 1.0);
       pr -= uSqueeze * 4.0 * sx * (1.0 - sx) * (g.y * g.y);
     }
     if (uCells == 0) inkPull = pr;
+    under = uMix * mix(1.0, smoothstep(0.3, 2.5, abs(pr)), uClear);
     vec4 k = inkAt(p - g * pr, p - g * inkPull);
     if (uDisp > 0.0) {
       vec4 kr = inkAt(p - g * pr * (1.0 + uDisp), p - g * inkPull * (1.0 + uDisp));
       vec4 kb = inkAt(p - g * pr * (1.0 - uDisp), p - g * inkPull * (1.0 - uDisp));
       k = vec4(kr.r, k.g, kb.b, max(k.a, max(kr.a, kb.a)));
     }
-    o = k * cover;
+    float rimLine = 1.0 - smoothstep(0.0, 1.5, d);
+    k += uInkRim * rimLine * (1.0 - k.a);
+    float shade = max(uGlass.x * (1.0 - smoothstep(0.2, 1.1, d)), uGlass.y * smoothstep(0.5, 6.0, d) * (1.0 - smoothstep(8.0, 18.0, d)));
+    k = vec4(k.rgb * (1.0 - shade), k.a + shade * (1.0 - k.a));
+    o = k * cover + vec4(0.0, 0.0, 0.0, shadow) * (1.0 - cover);
     return;
   }
-  vec3 col = sceneBlur(p + g * pull);
+  float sy = max(0.25, 1.0 - uCapIn * abs(g.x) * pow(t, ${RIM_CURVE.toFixed(2)}));
+  vec2 at = p + g * pull;
+  at.y = c.y + (at.y - c.y) * sy;
+  vec3 col = sceneBlur(at);
   if (abs(pull * uDisp) * uDpr >= (uBlur >= 1.0 ? 0.02 : 0.005)) {
-    col.r = sceneBlur(p + g * pull * (1.0 + uDisp)).r;
-    col.b = sceneBlur(p + g * pull * (1.0 - uDisp)).b;
+    col.r = sceneBlur(at + g * pull * uDisp).r;
+    col.b = sceneBlur(at - g * pull * uDisp).b;
   }
-  float line = 1.0 - smoothstep(0.0, 1.6, d);
+  float dk = d * mix(1.0, uDpr, uCrisp);
+  float line = 1.0 - smoothstep(0.0, 1.6, dk);
   col = pow(col, vec3(1.0 + 1.4 * line * uLine)) * (1.0 - 0.25 * line * uLine);
   col *= 1.0 - 0.09 * (1.0 - smoothstep(0.0, 7.0, d)) * uLine;
   col = mix(col, vec3(1.0), uLift * uLine);
+  col = max(col, vec3(uFloor));
   col *= 1.0 - 0.06 * (1.0 - smoothstep(0.0, h.y * 0.9, l.y + h.y)) * uLine;
-  float rimZone = (1.0 - smoothstep(0.5, 3.5, d)) * smoothstep(0.0, 0.8, d);
+  float rimZone = (1.0 - smoothstep(0.5, 3.5, dk)) * smoothstep(0.0, 0.8, dk);
   float lit = max(dot(g, normalize(vec2(-0.6, -0.8))), 0.0) + 0.7 * max(dot(g, normalize(vec2(0.6, 0.8))), 0.0);
   col = mix(col, vec3(1.0), clamp(rimZone * lit * uRim, 0.0, 1.0));
   col = mix(col, uVeil, uFrost);
@@ -635,12 +679,14 @@ void main() {
 
 /** @typedef {{ x: number, y: number, w: number, h: number, mix?: number, bevel?: number, depth?: number, frost?: number,
                veil?: number[], blur?: number, line?: number, rim?: number, shadow?: number, shadowShape?: number[], disp?: number,
-               lift?: number, iso?: number, ink?: boolean, slab?: { side: number, bend: number, vert?: number },
+               lift?: number, iso?: number, cap?: number, rimIn?: number, rimW?: number, floor?: number, capIn?: number, crisp?: number, ink?: boolean, corner?: number, inkAt?: number[], inkScale?: number, inkRim?: number[], slab?: { side: number, bend: number, vert?: number, inkVert?: number },
+               stretch?: number[], clear?: boolean, pill?: number[], glass?: number[],
                mag?: { by: number, mid: number, split: number, base: number, cells: number[][] }, squeeze?: number, squeezeBand?: number,
                rail?: { card: number[], x: number, y: number, w: number, h: number, rail: number[], fill: number[], fillW: number, grad: boolean,
                        marks?: number[], markY?: number, markCol?: number[] } }} LensLook */
 
-/** @typedef {{ cv: HTMLCanvasElement, gl: WebGL2RenderingContext, prog: NonNullable<ReturnType<typeof compile>>,
+/** @typedef {{ cv: HTMLCanvasElement, gl: WebGL2RenderingContext, started: ReturnType<typeof startCompile>|null,
+               prog: ReturnType<typeof finishCompile>,
                owner: object|null, copy: HTMLCanvasElement|null, size: [number, number],
                pics: Map<string, WebGLTexture> }} LensSlot */
 
@@ -664,8 +710,42 @@ function newSlot() {
   if (!gl) return null;
   cv.className = 'glass-lens';
   cv.setAttribute('aria-hidden', 'true');
-  const prog = compile(gl, LENS_VS, LENS_FS);
-  if (!prog) return null;
+  gl.getExtension('KHR_parallel_shader_compile');
+  /** @type {LensSlot} */
+  const slot = {
+    cv,
+    gl,
+    started: startCompile(gl, LENS_VS, LENS_FS),
+    prog: null,
+    owner: null,
+    copy: null,
+    size: [0, 0],
+    pics: new Map(),
+  };
+  cv.addEventListener('webglcontextlost', () => dropSlot(slot));
+  return slot;
+}
+
+/** @param {LensSlot} slot */
+function dropSlot(slot) {
+  const i = pool.indexOf(slot);
+  if (i >= 0) pool.splice(i, 1);
+  slot.pics.clear();
+  slot.cv.remove();
+}
+
+/** Finishes the slot's shader the first time the slot draws. False when it failed.
+    @param {LensSlot} slot */
+function slotReady(slot) {
+  if (slot.prog) return true;
+  const { gl } = slot;
+  const prog = slot.started && finishCompile(gl, slot.started);
+  slot.started = null;
+  if (!prog) {
+    dropSlot(slot);
+    failedAt = performance.now();
+    return false;
+  }
   gl.useProgram(prog.program);
   unitQuad(gl);
   gl.enableVertexAttribArray(prog.aPos);
@@ -674,18 +754,11 @@ function newSlot() {
   gl.uniform1i(prog.u.uScene2, 1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  /** @type {LensSlot} */
-  const slot = { cv, gl, prog, owner: null, copy: null, size: [0, 0], pics: new Map() };
-  cv.addEventListener('webglcontextlost', () => {
-    const i = pool.indexOf(slot);
-    if (i >= 0) pool.splice(i, 1);
-    slot.pics.clear();
-    cv.remove();
-  });
-  return slot;
+  slot.prog = prog;
+  return true;
 }
 
-/** Whether a lens can be drawn: WebGL2 and the lens shader both work. */
+/** Whether a lens can be drawn: WebGL2 works. The shader is checked when a lens first draws. */
 export function lensSupported() {
   if (pool.length) return true;
   if (performance.now() - failedAt < RETRY_MS) return false;
@@ -709,7 +782,7 @@ export function lensClaim(owner, own, copy = false) {
     s = newSlot();
     if (s) pool.push(s);
   }
-  if (!s) return null;
+  if (!s || !slotReady(s)) return null;
   if (copy) {
     s.owner = owner;
     s.copy = own;
@@ -774,6 +847,7 @@ export function lensPicture(s, owner, key, draw, premultiplied = false) {
     @param {number} w @param {number} h @param {number} dpr @param {LensLook} look */
 export function lensFrame(s, a, b, w, h, dpr, look) {
   const { gl, cv, prog } = s;
+  if (!prog) return;
   const u = prog.u;
   const W = Math.round(w * dpr);
   const H = Math.round(h * dpr);
@@ -830,9 +904,29 @@ export function lensFrame(s, a, b, w, h, dpr, look) {
   gl.uniform1f(u.uLift, look.lift ?? 0.07);
   gl.uniform1f(u.uSlab, look.slab ? look.slab.side : 0);
   gl.uniform1f(u.uVert, look.slab?.vert ?? 1);
+  gl.uniform1f(u.uInkVert, look.slab?.inkVert ?? look.slab?.vert ?? 1);
+  const ends = look.stretch ?? [1, 1];
+  gl.uniform2f(u.uStretch, ends[0], ends[1]);
+  gl.uniform1f(u.uClear, look.clear ? 1 : 0);
+  const pl = look.pill ?? [0, 0, 0, 0];
+  gl.uniform4f(u.uPill, pl[0], pl[1], pl[2], pl[3]);
+  const gs = look.glass ?? [0, 0];
+  gl.uniform2f(u.uGlass, gs[0], gs[1]);
   gl.uniform1f(u.uSqueeze, look.squeeze ?? 0);
   gl.uniform1f(u.uSqueezeBand, look.squeezeBand ?? 1);
   gl.uniform1f(u.uIso, look.iso ?? 0);
+  gl.uniform1f(u.uCap, look.cap ?? 0);
+  gl.uniform1f(u.uRimIn, look.rimIn ?? 0);
+  gl.uniform1f(u.uRimW, look.rimW ?? 1);
+  gl.uniform1f(u.uFloor, look.floor ?? 0);
+  gl.uniform1f(u.uCapIn, look.capIn ?? 0);
+  gl.uniform1f(u.uCrisp, look.crisp ?? 0);
+  gl.uniform1f(u.uCorner, look.corner ?? 0);
+  const ia = look.inkAt ?? [0, 0, 0, 0];
+  gl.uniform4f(u.uInkAt, ia[0], ia[1], ia[2], ia[3]);
+  gl.uniform1f(u.uInkScale, look.inkScale ?? 0);
+  const ir = look.inkRim ?? [0, 0, 0, 0];
+  gl.uniform4f(u.uInkRim, ir[0], ir[1], ir[2], ir[3]);
   const mg = look.mag;
   const cells = mg && mg.cells.length <= CELLS ? mg.cells : [];
   gl.uniform1i(u.uCells, cells.length);

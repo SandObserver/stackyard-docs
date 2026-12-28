@@ -4,11 +4,17 @@
 import { esc, html, parseMarkup, raw, setHtml } from '/js/html.js?v=48f9dc21';
 import { isSafeLinkUrl } from '/js/link-url.js?v=0bffa1dd';
 import { jitter } from '/js/jitter.js?v=087a1fcf';
-import { errorState as _errorState, errorCopyFor, errorGlyphFor } from '/js/widget-error.js?v=377ac147';
-import { formatNumber, numberSymbols, setNumberLanguage } from '/js/format-number.js?v=263fa390';
+import {
+  errorState as _errorState,
+  errorCopyFor,
+  errorGlyphFor,
+  FAILED_SINCE,
+  failedSince,
+} from '/js/widget-error.js?v=24771d2c';
+import { formatNumber, localiseDigits, numberSymbols, setNumberLanguage } from '/js/format-number.js?v=66b1a56b';
 
 export { esc, html, parseMarkup, raw, setHtml };
-export { toneForColor } from '/js/label-contrast.js?v=c9de6ce5';
+export { toneForColor } from '/js/label-contrast.js?v=cbe9bac7';
 
 /* Escaping cannot make a CSS value safe. `red; background-image: url(...)`
    survives esc() and still parses as a second declaration. Assign the result
@@ -404,14 +410,14 @@ const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software/i;
 let _software = null;
 
 /** True when the browser draws without a graphics chip, so every animation
-    frame costs CPU. Checked once per tab.
+    frame costs CPU. Checked once per browser version.
     @returns {boolean} */
 export function softwareRendering() {
   if (_software !== null) return _software;
   try {
-    const kept = sessionStorage.getItem(SOFTWARE_KEY);
-    if (kept === '0' || kept === '1') {
-      _software = kept === '1';
+    const kept = JSON.parse(localStorage.getItem(SOFTWARE_KEY) || 'null');
+    if (kept && kept.ua === navigator.userAgent && typeof kept.soft === 'boolean') {
+      _software = kept.soft;
       return _software;
     }
   } catch {
@@ -432,7 +438,7 @@ export function softwareRendering() {
   }
   _software = soft;
   try {
-    sessionStorage.setItem(SOFTWARE_KEY, soft ? '1' : '0');
+    localStorage.setItem(SOFTWARE_KEY, JSON.stringify({ ua: navigator.userAgent, soft }));
   } catch {
     /* Storage blocked: each widget checks for itself. */
   }
@@ -803,7 +809,7 @@ export {
   formatBytes,
   formatByteRate,
   formatDuration,
-} from '/js/format-number.js?v=263fa390';
+} from '/js/format-number.js?v=66b1a56b';
 
 /** @param {number} ts @returns {string} */
 export function sinceLabel(ts) {
@@ -895,10 +901,20 @@ export function errorLine(err) {
   return _t(key, text);
 }
 
-/** A failure line with the time since the last good data, for a screen reader.
+/** A failure line with the time since the last good data.
     @param {string} line @param {string} [since] @returns {string} */
 export function failureName(line, since) {
-  return since ? _fill(_t('describeFailure', '{text}, {since}'), { text: line, since }) : line;
+  return failedSince(_t('describeFailure', FAILED_SINCE), line, since);
+}
+
+/** An episode code in the reader's language: "S1, E3", or "S1, E3–5" for a run.
+    @param {number} season @param {number} episode @param {number} [last]
+    @returns {string} */
+export function episodeCode(season, episode, last) {
+  const n = v => localiseDigits(String(v));
+  return last > episode
+    ? _fill(_t('episodes', 'S{season}, E{first}–{last}'), { season: n(season), first: n(episode), last: n(last) })
+    : _fill(_t('episode', 'S{season}, E{episode}'), { season: n(season), episode: n(episode) });
 }
 
 /** The glyph the shared error caption draws for a failure.

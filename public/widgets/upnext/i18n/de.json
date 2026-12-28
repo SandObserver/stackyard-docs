@@ -17,12 +17,10 @@
   "releases.opt.physical": "Physische Veröffentlichung",
   "skipTls.label": "Selbstsigniertes Zertifikat zulassen",
   "href.label": "Link-URL",
-  "href.hint": "Die Adresse, unter der dein Browser diesen Dienst öffnet. Leer lassen, um die Adresse oben zu verwenden, sofern dein Browser sie erreicht.",
+  "href.hint": "Leer lassen, um die URL oben zu öffnen. Ist sie ein Containername, gib die Adresse ein, die dein Browser verwendet.",
   "unmonitored.label": "Nicht überwachte einbeziehen",
   "ui.today": "Heute",
   "ui.todayShort": "Heute",
-  "ui.episode": "S{season} · F{episode}",
-  "ui.episodes": "S{season} · F{first}–{last}",
   "ui.special": "Special",
   "ui.premiere": "Premiere",
   "ui.seasonFinale": "Staffelfinale",
@@ -32,6 +30,7 @@
   "ui.ep": "EP",
   "ui.single": "Single",
   "ui.nothing": "Nichts in den nächsten {days} Tagen",
-  "ui.appProblem": "{app} · {problem}",
+  "ui.appProblem": "{app}: {problem}",
+  "ui.detailPart": "{text}, {part}",
   "ui.sayItem": "{title}, {detail}, {when}"
 }

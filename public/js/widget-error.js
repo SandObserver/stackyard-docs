@@ -6,7 +6,7 @@
    codes, and it is not translated. */
 
 import { parseMarkup, raw } from '/js/html.js?v=48f9dc21';
-import { ICONS, symbol } from '/js/icon-set.js?v=2ca5a7da';
+import { ICONS, symbol } from '/js/icon-set.js?v=ce956ad9';
 
 /* kind -> [glyph, catalog key, English] */
 const COPY = {
@@ -76,6 +76,15 @@ export function errorCopyFor(err) {
   return { key, text };
 }
 
+export const FAILED_SINCE = '{text}, updated {since}';
+
+/** @param {string} pattern the catalog's FAILED_SINCE @param {string} line
+    @param {string} [since] @returns {string} */
+export function failedSince(pattern, line, since) {
+  if (!since) return line;
+  return pattern.replace(/\{(text|since)\}/g, (_m, k) => (k === 'text' ? line : since));
+}
+
 const STYLE_ID = 'wt-error-css';
 const CSS = `
 .wt-inert { filter: grayscale(0.9) opacity(0.5); transition: filter 0.4s ease; pointer-events: none; }
@@ -97,7 +106,8 @@ html[data-glass] .wt-cap { color: var(--wt-cap-color, var(--glass-ink-2)); }
   /* Two lines, then clip. The narrowest card cannot hold the longest line on
      one, and an ellipsised failure does not say what failed. */
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.wt-cap i { font-style: normal; flex: 0 0 auto; }
+.wt-cap-txt { display: flex; flex-direction: column; min-width: 0; }
+.wt-cap i { font-style: normal; }
 .wt-cap-auto { position: absolute; inset-inline: 16px; bottom: 12px; }
 .wt-cap-center { position: absolute; inset: 0; justify-content: center; text-align: center; padding: 0 14px; }
 @media (prefers-reduced-motion: reduce) { .wt-inert { transition: none; } }
@@ -142,19 +152,23 @@ export function errorState(opts = {}) {
     cap.hidden = true;
   }
 
-  function paint(glyph, text, suffix) {
+  function paint(glyph, text, age = '') {
     if (!cap) return;
     cap.textContent = '';
     if (glyph) cap.appendChild(glyph);
     const b = doc.createElement('b');
     b.dir = 'auto';
     b.textContent = text;
-    cap.appendChild(b);
-    if (suffix) {
+    if (age) {
+      const lines = doc.createElement('span');
+      lines.className = 'wt-cap-txt';
       const i = doc.createElement('i');
-      i.textContent = '· ' + suffix;
-      cap.appendChild(i);
-    }
+      i.dir = 'auto';
+      i.textContent = age;
+      lines.appendChild(b);
+      lines.appendChild(i);
+      cap.appendChild(lines);
+    } else cap.appendChild(b);
     cap.hidden = false;
   }
 
@@ -169,7 +183,7 @@ export function errorState(opts = {}) {
       const line = t(key, text);
       const dim = info.inert !== false;
       for (const el of contentOf()) el.classList.toggle('wt-inert', dim);
-      paint(glyphFor(g, doc), line, info.since || '');
+      paint(glyphFor(g, doc), line, info.since);
       return line;
     },
     /** @param {string} text */
@@ -178,7 +192,7 @@ export function errorState(opts = {}) {
         el.classList.remove('wt-inert');
         if (opts.hideOnEmpty) el.classList.add('wt-gone');
       }
-      paint(null, text, '');
+      paint(null, text);
     },
     ok() {
       for (const el of contentOf()) el.classList.remove('wt-inert', 'wt-gone');

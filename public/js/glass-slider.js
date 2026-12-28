@@ -1,10 +1,10 @@
 // @ts-check
 import { magnet, rubber, Spring } from '/js/frame-motion.js?v=53045133';
-import { AT_REST, GlassControl, knobShadow, lensLook } from '/js/glass-control-base.js?v=2224f8cd';
-import { lensClaim, lensFrame, lensPicture, lensRelease } from '/js/glass-gpu.js?v=62e002b5';
+import { AT_REST, GlassControl, knobShadow, lensLook } from '/js/glass-control-base.js?v=0eac7a5b';
+import { lensClaim, lensFrame, lensPicture, lensRelease } from '/js/glass-gpu.js?v=32501503';
 import { behind, clamp, dpr, isDark, over, sized, token, unit } from '/js/glass-paint.js?v=4efda7c8';
-import { inlineIcon } from '/js/icon-motion.js?v=08b569d4';
-import { ripple } from '/js/icon-set.js?v=2ca5a7da';
+import { inlineIcon } from '/js/icon-motion.js?v=11de06ea';
+import { ripple } from '/js/icon-set.js?v=ce956ad9';
 
 /** Thumb, lens and the rail's box, CSS px. */
 const SL = { K: 38, KH: 24, LW: 59, LH: 38, PAD: 24, BOX: 28, RAIL: 6 };
@@ -14,7 +14,17 @@ const MARK_DROP = 10;
 const DRAG_SLOP = 2;
 const THUMB_SLOP = 8;
 const P = {
+  pressDelay: 33,
+  releaseLead: 33,
   holdMin: 230,
+  frostBlur: 40,
+  endSqueeze: 0.5,
+  topBottom: 0.6,
+  stretchPerSpeed: 0.008,
+  stretchMax: 8,
+  stretchTall: 0.33,
+  bevel: 5,
+  rim: 0.5,
   depth: -7,
   overshoot: 5,
   overshootScale: 60,
@@ -41,9 +51,10 @@ const P = {
   growIn: /** @type {const} */ ([0.2, 0.86]),
   frostIn: /** @type {const} */ ([0.14, 1]),
   shrink: /** @type {const} */ ([0.22, 0.9]),
-  frostOut: /** @type {const} */ ([0.3, 1]),
+  frostOut: /** @type {const} */ ([0.38, 1]),
   back: /** @type {const} */ ([0.3, 1]),
   snap: /** @type {const} */ ([0.1, 0.95]),
+  stretch: /** @type {const} */ ([0.4, 0.2]),
   snapFor: 120,
 };
 
@@ -96,6 +107,7 @@ export class GlassSlider extends GlassControl {
     this.grow = new Spring(0);
     this.frost = new Spring(1);
     this.ext = new Spring(0);
+    this.stretch = new Spring(0, ...P.stretch);
     const feel = (/** @type {HTMLElement|undefined} */ el) =>
       el?.dataset.feel === 'liquid' ? P.liquid : el?.dataset.feel === 'solid' ? P.solid : P.icon;
     this.hiIcon = new Spring(0, ...feel(this.ico?.[1]));
@@ -132,6 +144,7 @@ export class GlassSlider extends GlassControl {
     this.marks = input.dataset.marks ? input.dataset.marks.split(',').map(Number) : null;
     this.held = false;
     this.snapUntil = 0;
+    this.sending = false;
     /* The native range follows a touch even after pointerdown preventDefault, so
        both would write the value. */
     input.addEventListener(
@@ -141,6 +154,9 @@ export class GlassSlider extends GlassControl {
       },
       { passive: false },
     );
+    input.addEventListener('input', () => {
+      if (!this.sending) this.takeOver();
+    });
     input.addEventListener('pointermove', e => this.move(e));
     input.addEventListener('pointerup', e => this.release(e));
     input.addEventListener('pointercancel', e => this.release(e));
@@ -192,7 +208,9 @@ export class GlassSlider extends GlassControl {
     this.v0 = this.frac();
     this.value0 = this.input.value;
     this.hold(e, this.input);
-    this.press();
+    this.pressAt = performance.now();
+    this.later('press', () => this.press(), P.pressDelay);
+    this.wake();
     return true;
   }
   /** @param {PointerEvent} e */
@@ -218,12 +236,28 @@ export class GlassSlider extends GlassControl {
     this.setValue(f);
     this.wake();
   }
+  /** The browser set the value: a press on the rail or a key. */
+  takeOver() {
+    if (this.pointer || !this.stopTrack) return;
+    this.v.snap(this.frac());
+    this.lastT = this.v.t;
+    this.render(false);
+  }
+  /** @param {'input'|'change'} type */
+  send(type) {
+    this.sending = true;
+    try {
+      this.input.dispatchEvent(new Event(type, { bubbles: true }));
+    } finally {
+      this.sending = false;
+    }
+  }
   /** @param {number} f */
   setValue(f) {
     const { lo, hi } = this.range();
     const before = this.input.value;
     this.input.value = String(lo + f * (hi - lo));
-    if (this.input.value !== before) this.input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (this.input.value !== before) this.send('input');
   }
   /** @param {boolean} cancelled */
   end(cancelled) {
@@ -232,8 +266,8 @@ export class GlassSlider extends GlassControl {
     this.pointer = null;
     if (cancelled && this.input.value !== this.value0) {
       this.input.value = this.value0;
-      this.input.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (p.moved) this.input.dispatchEvent(new Event('change', { bubbles: true }));
+      this.send('input');
+    } else if (p.moved) this.send('change');
     this.ext.to(0, P.back);
     this.v.to(this.frac(), P.follow);
     const shrink = () => {
@@ -242,21 +276,22 @@ export class GlassSlider extends GlassControl {
       this.frost.to(1, P.frostOut);
       this.wake();
     };
-    const since = performance.now() - this.pressAt;
-    if (since >= P.holdMin) shrink();
-    else this.later('shrink', shrink, P.holdMin - since);
+    const wait = Math.max(P.releaseLead, P.holdMin - (performance.now() - this.pressAt));
+    this.later('shrink', shrink, wait);
     this.wake();
   }
   press() {
-    this.pressAt = performance.now();
     this.grow.to(1, P.growIn);
     this.frost.to(0, P.frostIn);
     this.wake();
   }
   /** @param {number} dt */
   frame(dt) {
-    const springs = [this.v, this.grow, this.frost, this.ext, this.hiIcon, this.loIcon, this.wave];
+    const springs = [this.v, this.grow, this.frost, this.ext, this.stretch, this.hiIcon, this.loIcon, this.wave];
     for (const s of springs) s.step(dt);
+    const speed = this.geo && dt > 0 ? (Math.abs(this.v.t - (this.lastT ?? this.v.t)) * (this.geo.W - SL.K)) / dt : 0;
+    this.lastT = this.v.t;
+    this.stretch.to(this.pointer ? Math.min(P.stretchMax, P.stretchPerSpeed * speed) : 0);
     const done = !this.pointer && springs.every(s => s.idle);
     this.render(done);
     return !done;
@@ -266,6 +301,7 @@ export class GlassSlider extends GlassControl {
     this.grow.snap(0);
     this.frost.snap(1);
     this.ext.snap(0);
+    this.stretch.snap(0);
     this.hiIcon.snap(0);
     this.loIcon.snap(0);
     this.wave.snap(0);
@@ -373,8 +409,9 @@ export class GlassSlider extends GlassControl {
           return this.sc;
         })
       : null;
-    const w = SL.K + (SL.LW - SL.K) * g;
-    const h = SL.KH + (SL.LH - SL.KH) * g;
+    const pull = this.stretch.v * Math.min(1, g);
+    const w = SL.K + (SL.LW - SL.K) * g + pull;
+    const h = SL.KH + (SL.LH - SL.KH) * g - P.stretchTall * pull;
     const look = lensLook(this.dark, g, f);
     lensFrame(L, gpic, gpic, CW, CH, dpr(), {
       ...look,
@@ -400,6 +437,12 @@ export class GlassSlider extends GlassControl {
       w,
       h,
       depth: P.depth * g,
+      blur: f < 0.97 && f * P.frostBlur > 2.5 ? f * P.frostBlur : look.blur,
+      bevel: P.bevel,
+      rim: P.rim * g,
+      capIn: P.endSqueeze,
+      crisp: 1,
+      cap: P.topBottom,
       veil: unit(this.col.knob),
       ...knobShadow(look.shadow, g),
     });

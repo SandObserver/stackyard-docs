@@ -129,7 +129,6 @@ async function display(shot: Element, wallpaperSpot: Element | null) {
       live('bg-brightness-row').classList.toggle('d-none', type === 'color');
       live('bgcol-hint').classList.toggle('d-none', type !== 'unsplash');
       document.getElementById('e1a-bg-shuffle-hint')?.classList.toggle('d-none', type !== 'unsplash');
-      live('bg-url-hint').classList.toggle('d-none', type !== 'url');
     });
   pick('bg-type-slot', 'Source', [{ value: 'unsplash', label: 'Unsplash' }, { value: 'url', label: 'Image' }, { value: 'color', label: 'Solid color' }], 'url', showBg);
   cc.renderColorControl($('bg-color-slot'), {
@@ -143,12 +142,12 @@ async function display(shot: Element, wallpaperSpot: Element | null) {
   $('bg-url-fields').classList.remove('d-none');
   $('bgcol-hint').classList.add('d-none');
   host.querySelector('#bg-shuffle-hint')?.classList.add('d-none');
-  for (const [id, v] of [['bg-file-v', 'demo-wallpaper.avif'], ['ie-bgurl-v', '/demo-wallpaper.avif']]) {
+  for (const [id, v] of [['bg-file-v', 'default-wallpaper-dark.avif'], ['ie-bgurl-v', '/default-wallpaper-dark.avif']]) {
     $(id).textContent = v;
     $(id).classList.remove('is-ph');
     $(id).removeAttribute('data-i18n');
   }
-  for (const [id, v] of [['bg-br', '0.4'], ['dev-glass', '0']]) {
+  for (const [id, v] of [['bg-br', '1'], ['dev-glass', '0']]) {
     const r = $(id) as HTMLInputElement;
     r.value = v;
     const paint = () => r.style.setProperty('--range-fill', String((+r.value - +r.min) / (+r.max - +r.min)));
@@ -166,7 +165,7 @@ async function display(shot: Element, wallpaperSpot: Element | null) {
   prefixIds(host, 'e1a-');
   prefixIds(wp, 'e1a-');
   await i18n.initI18n('en');
-  frame(shot, 'display', 'The Display section of Settings', 'Appearance options in Display.', host);
+  frame(shot, 'display', 'The Display section of Settings', 'Display, in Settings.', host);
   if (wallpaperSpot) frame(wallpaperSpot, 'wallpaper', 'The Wallpaper group in Display', 'Wallpaper in Display.', wp);
   await i18n.initI18n('en');
   labelPens(host, i18n);

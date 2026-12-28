@@ -1,4 +1,4 @@
-import { iconChain } from '/js/icons.js?v=76c29d43';
+import { iconChain } from '/js/icons.js?v=3f5b5a25';
 import {
   widgetSrc,
   cardClears,
@@ -25,10 +25,10 @@ import {
   qa,
   setCentredText,
   setUserText,
-} from '/js/utils.js?v=2e77b757';
-import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=04822760';
-import { t, currentLang } from '/js/i18n.js?v=b85e8a06';
-import { applyFolderTones } from '/js/label-contrast.js?v=c9de6ce5';
+} from '/js/utils.js?v=0382af3e';
+import { mountScaledWidget, teardownWidgets } from '/js/widget-frame.js?v=21afcc28';
+import { t, currentLang } from '/js/i18n.js?v=6224d6b3';
+import { applyFolderTones } from '/js/label-contrast.js?v=cbe9bac7';
 import { DEFAULT_WIDGET_SIZE } from '/js/limits.js?v=5f233b2c';
 import {
   BASE_VW,
@@ -37,7 +37,6 @@ import {
   gridColumnWidth,
   gridCellCount,
   dockFit,
-  WIDEST_PHONE,
 } from '/js/mobile-metrics.js?v=d66b8af1';
 import {
   animate,
@@ -48,7 +47,7 @@ import {
   requestFrame,
   stopGlide,
 } from '/js/frame-motion.js?v=53045133';
-import { openFolderGlass } from '/js/dashboard-glass.js?v=1dc84538';
+import { openFolderGlass } from '/js/dashboard-glass.js?v=d10302ea';
 import {
   dotStep,
   fitDots,
@@ -59,7 +58,7 @@ import {
   swipeSettle,
   SWIPE_LOCK_PX,
 } from '/js/dashboard-logic.js?v=50623f7d';
-import { formatNumber } from '/js/format-number.js?v=263fa390';
+import { formatNumber } from '/js/format-number.js?v=66b1a56b';
 import { EASE_IOS, EASE_OUT, EASE_SPRING } from '/js/motion-curve.js?v=d3ff7fc5';
 import { prefersReducedMotion } from '/js/glass-prefs.js?v=b53a71ac';
 
@@ -940,9 +939,8 @@ export function openFolderMobile(folder, tile) {
     if (folderOverlayMob === ov) folderOverlayMob = null;
   });
 
-  /* Phone size on every window. A wider window centres the folder instead of
-     enlarging it. */
-  const ptScale = Math.min(vw, WIDEST_PHONE) / BASE_VW;
+  /* Keep the home screen's scale. A width-only scale overflows a sideways phone. */
+  const ptScale = mobileMetrics(vw, true, vh).sc;
   const F = FOLDER_PT;
   const boxW = Math.round(F.boxW * ptScale),
     boxH = Math.round(F.boxH * ptScale),

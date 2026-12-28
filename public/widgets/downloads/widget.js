@@ -1,7 +1,7 @@
 import {
   poll, getConfig, loadStrings, wt, wtCount, formatNumber, formatList, localiseDigits, formatByteRate, formatDuration, linkTo, errorState, readingTime, fitText, placeholder, readerHourCycle,
-} from '/js/widget-toolbox.js?v=3dad2038';
-import { ensureSprite } from '/js/icon-set.js?v=2ca5a7da';
+} from '/js/widget-toolbox.js?v=516e5d51';
+import { ensureSprite } from '/js/icon-set.js?v=ce956ad9';
 import { variations, finishedToday, hoursMinutes, leftover, lidOpen, finishParts } from './belt-logic.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -97,11 +97,23 @@ const REASON = {
 };
 const reasonText = r => (REASON[r] || REASON.error)();
 
+const join = (text, part) => wt('ui.joined', '{text}, {part}', { text, part });
+function joinInto(target, text, part) {
+  const [before, after = ''] = wt('ui.joined', '{text}, {part}', { text }).split('{part}');
+  target.append(before, part, after);
+}
+
 /** The detail line under a name, and its spoken form. */
 function detail(it) {
-  if (it.state !== 'run') return { text: `${percent(it.progress)} · `, problem: reasonText(it.reason), cls: it.state };
-  const parts = it.eta != null ? [percent(it.progress), duration(it.eta, 'narrow')] : [percent(it.progress)];
-  return { text: parts.join(' · '), problem: '', cls: '' };
+  const p = percent(it.progress);
+  if (it.state !== 'run') return { text: p, rest: reasonText(it.reason), cls: it.state };
+  if (it.eta == null) return { text: p, rest: '', cls: '' };
+  return { text: p, rest: duration(it.eta, 'narrow'), cls: '' };
+}
+function drawDetail(dtEl, dt) {
+  dtEl.replaceChildren();
+  if (dt.rest) joinInto(dtEl, dt.text, el('span', dt.cls ? { class: dt.cls } : {}, dt.rest));
+  else dtEl.append(dt.text);
 }
 function spoken(it) {
   const p = percent(it.progress);
@@ -237,9 +249,8 @@ function makeBox(it, v, x) {
   Object.assign(lab.style, { left: '7px', right: '7px', top: th + 6 + 'px' });
   const nm = el('span', { class: 'nm', dir: 'auto' });
   for (const part of it.name.split(/(?<=[-._])/)) nm.append(part, el('wbr'));
-  const dt = detail(it);
-  const dtEl = el('span', { class: 'dt' }, dt.text);
-  if (dt.problem) dtEl.append(el('span', { class: dt.cls }, dt.problem));
+  const dtEl = el('span', { class: 'dt' });
+  drawDetail(dtEl, detail(it));
   lab.append(nm, dtEl);
 
   const colour = `var(--${it.state})`;
@@ -262,7 +273,10 @@ function makeBox(it, v, x) {
 
 function sizeBox(b, extra) {
   const { side, lab, shadow, dy, d, bw } = b._parts;
-  const need = Math.round(lab.offsetTop + lab.offsetHeight + 8);
+  const height = () => Math.round(lab.offsetTop + lab.offsetHeight + 8);
+  lab.classList.remove('one-line');
+  if (height() > geom.maxH) lab.classList.add('one-line');
+  const need = height();
   const h = Math.max(need, Math.min(need + extra, geom.maxH));
   b.style.height = h + 'px';
   b.style.top = geom.belt - 3 - h + 'px';
@@ -300,12 +314,18 @@ function header(data, now) {
   const KINDS = ['time', 'stall', 'error', 'paused'];
   const m = KINDS.includes(data.summary?.kind) ? data.summary : { kind: 'done' };
   bigEl.className = 'big';
+  bigEl.hidden = false;
   if (m.kind === 'done') {
     const { count, last } = finishedToday(data.finished, now);
+    if (!count) {
+      bigEl.textContent = '';
+      bigEl.hidden = true;
+      subEl.textContent = wt('ui.nothing', 'Nothing downloading');
+      return subEl.textContent;
+    }
     bigEl.classList.add('done');
     bigEl.textContent = wt('ui.allDone', 'All done');
-    if (!count) subEl.textContent = wt('ui.nothing', 'Nothing downloading');
-    else if (medium && last) subEl.textContent = wtCount('ui.finishedLast', count, { one: '{count} finished today · at {time}', other: '{count} finished today · last at {time}' }, { time: clock(last) });
+    if (medium && last) subEl.textContent = wtCount('ui.finishedLast', count, { one: '{count} finished today, at {time}', other: '{count} finished today, last at {time}' }, { time: clock(last) });
     else subEl.textContent = wtCount('ui.finishedToday', count, { one: '{count} today', other: '{count} today' });
     return wt('ui.sayHeading', '{title}, {detail}', { title: bigEl.textContent, detail: subEl.textContent });
   }
@@ -334,7 +354,7 @@ function header(data, now) {
   if (m.seconds == null) {
     lead = wt('ui.waiting', 'Waiting');
     rest = medium
-      ? wtCount('ui.noEstimateYet', m.moving, { one: '{count} download · no estimate yet', other: '{count} downloads · no estimate yet' })
+      ? wtCount('ui.noEstimateYet', m.moving, { one: '{count} download, no estimate yet', other: '{count} downloads, no estimate yet' })
       : wt('ui.noEstimateShort', 'no estimate yet');
   } else if (headerMode === 'left') {
     lead = duration(m.seconds);
@@ -348,16 +368,15 @@ function header(data, now) {
   if (period) leadEl.append(el('span', { class: 'period' }, period));
   bigEl.append(leadEl);
   subEl.replaceChildren();
-  const parts = [rest].filter(Boolean);
   if (problem) {
-    if (parts.length && medium) subEl.append(parts.join(''), ' · ');
-    subEl.append(el('span', { class: m.failed ? 'error' : 'stall' }, problem));
+    const mark = el('span', { class: m.failed ? 'error' : 'stall' }, problem);
+    if (rest && medium) joinInto(subEl, rest, mark);
+    else subEl.append(mark);
   } else {
-    if (medium && m.speed > 0) parts.push(speed(m.speed));
-    subEl.append(parts.join(' · '));
+    subEl.append(medium && m.speed > 0 ? join(rest, speed(m.speed)) : rest);
   }
   const title = period ? `${lead} ${period}` : lead;
-  const detailText = problem && !medium && rest ? `${rest} · ${subEl.textContent}` : subEl.textContent;
+  const detailText = problem && !medium && rest ? join(rest, subEl.textContent) : subEl.textContent;
   return detailText ? wt('ui.sayHeading', '{title}, {detail}', { title, detail: detailText }) : title;
 }
 
@@ -394,11 +413,9 @@ function render(data) {
       const p = track.children[i]._parts;
       p.fill.style.transform = tapeShift(it.progress);
       p.lid.style.clipPath = lidClip(p.bw * it.progress, p.off);
+      drawDetail(p.lab.querySelector('.dt'), detail(it));
+      sizeBox(track.children[i], p.v.extra);
       setFlap(p.flap, p.roomy && lidOpen(p.v, it));
-      const dt = detail(it);
-      const dtEl = p.lab.querySelector('.dt');
-      dtEl.textContent = dt.text;
-      if (dt.problem) dtEl.append(el('span', { class: dt.cls }, dt.problem));
     });
   } else {
     const vs = variations(items);

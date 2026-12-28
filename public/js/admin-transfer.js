@@ -1,9 +1,9 @@
-import { folderChildren } from '/js/admin-logic.js?v=5b48f1a0';
-import { importCounts, restoresSettings } from '/js/admin-save-logic.js?v=3f17f6b8';
-import { apiGet, errorAction, errorText, rowBusy, ShownError, toast } from '/js/admin-shared.js?v=779af5b8';
+import { folderChildren } from '/js/admin-logic.js?v=8287b2ed';
+import { importCounts, restoresSettings } from '/js/admin-save-logic.js?v=dde7df9f';
+import { apiGet, errorAction, errorText, rowBusy, ShownError, toast } from '/js/admin-shared.js?v=45f35325';
 import { state } from '/js/admin-state.js?v=064b9b85';
-import { formatNumber } from '/js/format-number.js?v=263fa390';
-import { t } from '/js/i18n.js?v=b85e8a06';
+import { formatNumber } from '/js/format-number.js?v=66b1a56b';
+import { t } from '/js/i18n.js?v=6224d6b3';
 import {
   clearSkipTls,
   convert,
@@ -14,10 +14,10 @@ import {
   NOTE,
   parseErrorsAsSkipped,
   SKIP,
-} from '/js/import-foreign.js?v=6616c7db';
+} from '/js/import-foreign.js?v=ad091d0d';
 import { CONFIG_MAX_BYTES } from '/js/limits.js?v=5f233b2c';
-import { confirmModal, openModal } from '/js/modal.js?v=ff4836c0';
-import { el, isolate, setUserText, tgt } from '/js/utils.js?v=2e77b757';
+import { confirmModal, openModal } from '/js/modal.js?v=930ec9dd';
+import { el, isolate, setUserText, tgt } from '/js/utils.js?v=0382af3e';
 import { parseYamlTolerant, YamlLiteError, YamlTooLargeError } from '/js/yaml-lite.js?v=39538b71';
 
 /** @typedef {{ restoreBackup: (file: any) => Promise<boolean>, appendAndSave: (items: any[]) => Promise<void> }} TransferPage */
@@ -272,7 +272,7 @@ export async function reviewImport(items, skipped, notes, nothingKey) {
         return {
           name: i.label,
           group: '',
-          why: ping ? `${i.href}  ${t('importForeign.monitors', { url: ping })}` : i.href,
+          why: ping ? `${i.href}\n${t('importForeign.monitors', { url: ping })}` : i.href,
         };
       }),
   );

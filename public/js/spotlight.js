@@ -1,11 +1,11 @@
 import { fluidHoverClear, fluidHoverKb } from '/js/fluid-hover.js?v=69494d88';
 import { SWIPE_LOCK_PX } from '/js/dashboard-logic.js?v=50623f7d';
 import { prefersReducedMotion } from '/js/glass-prefs.js?v=b53a71ac';
-import { t } from '/js/i18n.js?v=b85e8a06';
+import { t } from '/js/i18n.js?v=6224d6b3';
 import { EASE_OUT } from '/js/motion-curve.js?v=d3ff7fc5';
 import { pageTheme } from '/js/palette.js?v=8406ec36';
 import { SETTINGS_ICON, SETTINGS_ICON_LIGHT } from '/js/settings-icon.js?v=4079b66a';
-import { clr, el, initial, inp as inpById, loadIcon, mk, q, qa, setUserText } from '/js/utils.js?v=2e77b757';
+import { clr, el, initial, inp as inpById, loadIcon, mk, q, qa, setUserText } from '/js/utils.js?v=0382af3e';
 
 const LIVE_DELAY_MS = 400;
 const TOP_HIT_MAX = 4;
@@ -16,6 +16,15 @@ const SHRINK_MS = 280;
 const KB_EASE = 'cubic-bezier(.35,.8,.22,1)';
 
 const ACTIVATES_ON_SPACE = 'a[href], button, input, select, textarea, summary, [role="button"], [contenteditable]';
+
+/** Lower-cased names that two or more results carry.
+    @param {string[]} names @returns {Set<string>} */
+export function sharedNames(names) {
+  const seen = new Set();
+  const twice = new Set();
+  for (const name of names.map(n => n.toLowerCase())) (seen.has(name) ? twice : seen).add(name);
+  return twice;
+}
 
 /* `isMob` is a function, not a flag: the window can cross the breakpoint while
    this module is loaded. */
@@ -36,6 +45,7 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
   let viewportWatch = null;
   let si = 0,
     cur = [],
+    shared = new Set(),
     returnFocus = null,
     openGen = 0,
     keyOpened = false,
@@ -115,6 +125,9 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
     /* Settings is this dashboard, so it opens here and carries no
        leaves-the-site arrow. Its tile does the same. */
     const isInternal = isFolder || app.system === 'settings';
+    const address = shared.has(labelOf(app).toLowerCase())
+      ? (app.href || '').replace(/^https?:\/\//, '').replace(/\/$/, '')
+      : '';
     const a = mk('a', {
       href: app.href || '#',
       target: isInternal ? '_self' : '_blank',
@@ -123,7 +136,7 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
     a.className = 'sr' + (tile ? ' sr-tile' : '') + (i === 0 ? ' sel' : '');
     a.id = 'sr-opt-' + i;
     a.setAttribute('role', 'option');
-    a.setAttribute('aria-label', app.label || app.id);
+    a.setAttribute('aria-label', address ? `${labelOf(app)}, ${address}` : labelOf(app));
     a.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
     optApp.set(a, app);
     a.style.cssText =
@@ -176,10 +189,13 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
     const nm = mk('div');
     nm.className = 'srn';
     setUserText(nm, app.label || app.id);
-    const ht = mk('div');
-    ht.className = 'srh';
-    setUserText(ht, (app.href || '').replace(/^https?:\/\//, '').replace(/\/$/, ''));
-    tx.append(nm, ht);
+    tx.append(nm);
+    if (address) {
+      const ht = mk('div');
+      ht.className = 'srh';
+      setUserText(ht, address);
+      tx.append(ht);
+    }
     a.append(ic, tx);
     if (!isInternal && !tile) {
       const ar = mk('span');
@@ -243,13 +259,23 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
   };
 
   const renderDesktop = () => {
-    const f = document.createDocumentFragment();
+    const g = { key: 'all', items: cur, tile: false, limit: SECTION_ROWS };
+    const more = g.items.length > g.limit;
+    const shown = more && !expanded.has(g.key) ? g.items.slice(0, g.limit) : g.items;
+    const grp = mk('div');
+    grp.className = 'sr-group';
+    grp.setAttribute('role', 'group');
     const hdr = mk('div');
     hdr.className = 'sr-section';
+    hdr.id = 'sr-sec-all';
     hdr.textContent = t('home.appsAndFolders');
-    f.appendChild(hdr);
-    cur.forEach((app, i) => f.appendChild(buildRow(app, i, false)));
-    res.appendChild(f);
+    grp.setAttribute('aria-labelledby', hdr.id);
+    const list = mk('div');
+    list.className = 'sr-rows';
+    for (const app of shown) list.appendChild(buildRow(app, optSeq++, false));
+    grp.append(hdr, list);
+    if (more) grp.appendChild(moreOption(g, list));
+    res.appendChild(grp);
   };
 
   /** @param {string} qq */
@@ -342,6 +368,7 @@ export function initSpotlight({ getItems, isMob, typeToOpen, CB, openFolderDeskt
       );
       if (starts.length) cur = starts;
     }
+    shared = sharedNames(cur.map(labelOf));
     si = 0;
     if (clearBtn) {
       clearBtn.hidden = !query && !isMob();

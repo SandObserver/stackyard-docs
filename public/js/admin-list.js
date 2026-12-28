@@ -1,29 +1,49 @@
 // @ts-check
-import { initDrag, redrawHeld, wireDockZone, wireRowDrag } from '/js/admin-drag.js?v=f3558432';
-import { listGroup } from '/js/admin-drag-logic.js?v=364e3285';
+import { initDrag, redrawHeld, wireDockZone, wireRowDrag } from '/js/admin-drag.js?v=75235f5d';
+import { listGroup } from '/js/admin-drag-logic.js?v=250ce1fc';
 import {
+  adminHash,
   filterActive,
+  filterFromQuery,
+  filterQuery,
   folderChildren,
+  isDockBlocked,
   isShownChild,
   itemMatchesFilter,
+  moveApp,
+  moveChoices,
+  moveTargets,
+  parseAdminHash,
   reorderItems,
   shownChildren,
+  toggleDocked,
   topLevelRows,
-} from '/js/admin-logic.js?v=5b48f1a0';
-import { snapshotItems } from '/js/admin-save-logic.js?v=3f17f6b8';
-import { announce, paintIcon, toast } from '/js/admin-shared.js?v=779af5b8';
+} from '/js/admin-logic.js?v=8287b2ed';
+import { removeItem, snapshotItems } from '/js/admin-save-logic.js?v=dde7df9f';
+import { announce, paintIcon, toast } from '/js/admin-shared.js?v=45f35325';
 import { collapsedFolders, filter, state } from '/js/admin-state.js?v=064b9b85';
-import { sizeLabel } from '/js/admin-widget-form.js?v=bba88f98';
-import { formatNumber } from '/js/format-number.js?v=263fa390';
+import { sizeLabel } from '/js/admin-widget-form.js?v=01d58f52';
+import { formatNumber } from '/js/format-number.js?v=66b1a56b';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { iconSvg } from '/js/icon-set.js?v=ce956ad9';
 import { DEFAULT_WIDGET_SIZE, DOCK_MAX } from '/js/limits.js?v=5f233b2c';
+import { actionSheet, openModal } from '/js/modal.js?v=930ec9dd';
 import { EASE_IOS } from '/js/motion-curve.js?v=d3ff7fc5';
 import { pageTheme } from '/js/palette.js?v=8406ec36';
+import { wireRowSwipe } from '/js/row-swipe.js?v=9a5f61a9';
 import { SETTINGS_ICON, SETTINGS_ICON_LIGHT } from '/js/settings-icon.js?v=4079b66a';
-import { el, focusFirst, initial, isolate, paintSolidTile, qa, setUserLine } from '/js/utils.js?v=2e77b757';
-import { widgetGlyph } from '/js/widget-glyphs.js?v=6baad6d4';
+import {
+  el,
+  focusFirst,
+  initial,
+  isolate,
+  paintSolidTile,
+  qa,
+  setUserLine,
+  setUserText,
+} from '/js/utils.js?v=0382af3e';
+import { widgetGlyph } from '/js/widget-glyphs.js?v=75c325d5';
 
 /** @type {{ openModal: (id: string|null) => void,
              openFolderPicker: (folderId: string) => void,
@@ -55,6 +75,8 @@ export function initList(page) {
 
 /* Constant markup only. No user data reaches these. */
 const FOLDER_ICON = iconSvg('folder', 26);
+const GRIP = iconSvg('grip', 18);
+const HIDDEN_ICON = iconSvg('eye-slash', 18);
 const CHEVRON =
   '<svg class="ract-chev" viewBox="0 0 8 14" width="8" height="14" aria-hidden="true" focusable="false"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW_UP =
@@ -81,6 +103,66 @@ function moveRow(item, dir, opts = {}) {
   render();
   announceSpot(item, opts.folderId);
   _page.save(before, false);
+}
+
+/** @param {any} item */
+function toggleDock(item) {
+  const before = snapshotItems(state.items);
+  if (!toggleDocked(state.items, item, DOCK_MAX)) {
+    toast(t('app.dockFull', { max: formatNumber(DOCK_MAX) }));
+    return;
+  }
+  _slideNext = true;
+  _slideSkip = null;
+  render();
+  _page.save(before, false);
+}
+
+/** @param {any} item */
+function moveToFolder(item) {
+  const dlg = openModal({ title: t('list.moveTitle'), className: 'wide' });
+  for (const { folder, current } of moveChoices(state.items, item)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fp-row';
+    b.disabled = current;
+    const ic = document.createElement('span');
+    ic.className = 'fp-ic';
+    if (folder) paintSolidTile(ic, folder.color);
+    setHtml(ic, raw(iconSvg(folder ? 'folder' : 'dashboard', 18)));
+    const nm = document.createElement('span');
+    nm.className = 'fp-nm';
+    setUserText(nm, folder ? folder.label || folder.id : t('home.homeScreen'));
+    b.append(ic, nm);
+    b.onclick = () => {
+      dlg.close();
+      const live = moveTargets(state.items, item.id, folder?.id ?? null);
+      if (!live) return toast(t('toast.dashboardChangedElsewhere'), 'err');
+      const before = snapshotItems(state.items);
+      moveApp(state.items, live.app, live.folder);
+      _slideNext = true;
+      _slideSkip = null;
+      render();
+      _page.save(before, false);
+    };
+    dlg.body.append(b);
+  }
+  dlg.addAction(t('common.cancel'), 'bg sm', dlg.close);
+}
+
+/** @param {any} item */
+async function deleteRow(item) {
+  const choice = await actionSheet({
+    title: t('confirm.deleteTitle', { name: isolate(item.label || item.id) }),
+    text: item.type === 'folder' ? t('confirm.deleteFolder') : '',
+    cancelLabel: t('common.cancel'),
+    actions: [{ label: t('common.delete'), value: 'delete', destructive: true }],
+  });
+  if (choice !== 'delete') return;
+  const before = snapshotItems(state.items);
+  if (!removeItem(state.items, item.id)) return;
+  render();
+  _page.save(before, t('toast.deleted'));
 }
 
 /** @param {any} item @param {string|null|undefined} folderId */
@@ -120,6 +202,7 @@ export function setReordering(on) {
     filter.q = '';
     filter.type = 'all';
     syncFilterUI();
+    syncFilterHash();
     render();
   }
   el('btn-reorder')?.classList.toggle('on', on);
@@ -168,7 +251,7 @@ function turnFrom(chevron, from) {
 
 function mkRow(item, { indent = false, childIdx = null, folderId = null, top = { dock: [], home: [] } } = {}) {
   const row = document.createElement('div');
-  row.className = 'row drow';
+  row.className = item.hidden ? 'row drow is-hidden' : 'row drow';
   const _filtering = filterActive(filter);
   row.draggable = !_filtering;
   row.dataset.itemId = item.id;
@@ -200,7 +283,7 @@ function mkRow(item, { indent = false, childIdx = null, folderId = null, top = {
   handle.type = 'button';
   handle.className = 'rord';
   handle.dataset.act = 'move';
-  handle.textContent = '⠿';
+  setHtml(handle, raw(GRIP));
   handle.setAttribute('aria-label', t('list.moveNamed', { name }));
   handle.setAttribute('aria-describedby', 'al-move-hint');
   if (_filtering) handle.style.visibility = 'hidden';
@@ -290,14 +373,8 @@ function mkRow(item, { indent = false, childIdx = null, folderId = null, top = {
   pb.className = 'rpills';
   const pills = [];
   if (item.dock && _filtering) pills.push(html`<span class="pill p-dk">${t('app.dockPill')}</span>`);
-  if (item.type === 'widget') pills.push(html`<span class="pill p-wg p-type">${t('type.widget')}</span>`);
-  if (item.type === 'folder') pills.push(html`<span class="pill p-fl p-type">${t('type.folder')}</span>`);
-  if (item.monitoring?.healthcheck?.enabled || item.container)
-    pills.push(html`<span class="pill p-hl">${t('app.healthPill')}</span>`);
-  if (item.monitoring?.activity?.enabled || item.badge?.enabled)
-    pills.push(html`<span class="pill p-bg">${t('app.badgePill')}</span>`);
-  if (item.system === 'settings') pills.push(html`<span class="pill p-sy">${t('pill.system')}</span>`);
-  if (item.hidden) pills.push(html`<span class="pill p-hd">${t('pill.hidden')}</span>`);
+  if (item.hidden)
+    pills.push(html`<span class="rhid" role="img" aria-label="${t('pill.hidden')}">${raw(HIDDEN_ICON)}</span>`);
   setHtml(pb, html`${pills}`);
   const ac = document.createElement('div');
   ac.className = 'ract';
@@ -333,6 +410,27 @@ function mkRow(item, { indent = false, childIdx = null, folderId = null, top = {
   });
   row.append(handle, ico, inf, pb, ac);
   wireRowDrag(row, handle, { item, indent, folderId, childIdx });
+  if (item.system !== 'settings')
+    wireRowSwipe(row, {
+      start:
+        item.type === 'app' && !item.hidden
+          ? [
+              {
+                label: t(item.dock ? 'list.swipeUndock' : 'list.swipeDock'),
+                icon: item.dock ? 'unpin' : 'pin',
+                tone: 'dock',
+                run: () => toggleDock(item),
+                disabled: !item.dock && isDockBlocked(state.items, item, DOCK_MAX),
+              },
+            ]
+          : [],
+      end: [
+        ...(item.type === 'app'
+          ? [{ label: t('list.swipeMove'), icon: 'folder-tile', tone: 'move', run: () => moveToFolder(item) }]
+          : []),
+        { label: t('common.delete'), icon: 'trash', tone: 'delete', run: () => deleteRow(item) },
+      ],
+    });
   return row;
 }
 
@@ -408,12 +506,17 @@ function draw(l) {
         filter.q = '';
         filter.type = 'all';
         syncFilterUI();
+        syncFilterHash();
       }
     }
   }
   if (grp) grp.classList.toggle('d-none', !state.items.length);
   if (!state.items.length) {
-    setHtml(l, html`<div class="empty"><p class="empty-msg">${t('list.empty')}</p></div>`);
+    setHtml(
+      l,
+      html`<div class="empty"><p class="empty-msg">${t('list.empty')}</p><button class="btn bg" type="button" data-act="empty-add">${t('list.emptyAdd')}</button></div>`,
+    );
+    /** @type {HTMLElement} */ (l.querySelector('[data-act="empty-add"]')).onclick = () => _page.openModal(null);
     return;
   }
   l.replaceChildren();
@@ -483,7 +586,20 @@ function drawFiltered(l, top) {
   const p = document.createElement('p');
   p.className = 'empty-msg';
   p.textContent = t('list.noMatches');
-  empty.appendChild(p);
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'btn bg';
+  clear.dataset.act = 'clear-filter';
+  clear.textContent = t('list.clearFilter');
+  clear.onclick = () => {
+    filter.q = '';
+    filter.type = 'all';
+    syncFilterUI();
+    syncFilterHash();
+    render();
+    focusFirst(el('al-search'));
+  };
+  empty.append(p, clear);
   l.append(g, empty);
   showMatches(g, empty);
 }
@@ -516,9 +632,36 @@ function syncFilterUI() {
   });
 }
 
+/** The list's address, with the filter in it.
+    @param {string[]} [path] @returns {string} */
+export function dashboardHash(path = []) {
+  return adminHash('dashboard', path, filterQuery(filter));
+}
+
+function syncFilterHash() {
+  if (history.state !== null) return;
+  const route = parseAdminHash(location.hash);
+  if (route.section !== 'dashboard' || route.path.length) return;
+  const want = dashboardHash();
+  if (location.hash !== want) history.replaceState(null, '', want);
+}
+
+/** @param {Record<string, string>} query @returns {void} */
+export function restoreFilter(query) {
+  const next = filterFromQuery(query);
+  if (next.q !== filter.q || next.type !== filter.type) {
+    filter.q = next.q;
+    filter.type = next.type;
+    syncFilterUI();
+    render();
+  }
+  syncFilterHash();
+}
+
 let _filterTimer;
 function runFilter() {
   applyFilter();
+  syncFilterHash();
   if (filterActive(filter)) announce(t('list.matchCount', { count: filterMatchCount() }));
 }
 

@@ -1,16 +1,16 @@
 /* Stateless helpers shared by the admin modules. Mutable state stays out. */
 
 import { errorAdvice } from '/js/admin-error.js?v=85192c78';
-import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=5b48f1a0';
-import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=2e93890d';
-import { formatList, formatNumber } from '/js/format-number.js?v=263fa390';
+import { recoversSession, toastHoldMs } from '/js/admin-logic.js?v=8287b2ed';
+import { blockingScreenFor, recoveryShown, showBlockingScreen } from '/js/config-recovery.js?v=2f479e71';
+import { formatList, formatNumber } from '/js/format-number.js?v=66b1a56b';
 import { html, raw, setHtml } from '/js/html.js?v=48f9dc21';
-import { t } from '/js/i18n.js?v=b85e8a06';
-import { iconSvg } from '/js/icon-set.js?v=2ca5a7da';
-import { iconChain } from '/js/icons.js?v=76c29d43';
-import { slideBlock } from '/js/modal.js?v=ff4836c0';
+import { t } from '/js/i18n.js?v=6224d6b3';
+import { iconSvg } from '/js/icon-set.js?v=ce956ad9';
+import { iconChain } from '/js/icons.js?v=3f5b5a25';
+import { slideBlock } from '/js/modal.js?v=930ec9dd';
 import { EASE_IOS } from '/js/motion-curve.js?v=d3ff7fc5';
-import { el, isolate, pageDir, plainInput, q, qa, userDir } from '/js/utils.js?v=2e77b757';
+import { el, isolate, pageDir, plainInput, q, qa, userDir } from '/js/utils.js?v=0382af3e';
 
 const API = '';
 
@@ -174,7 +174,10 @@ export function rowBusy(node, run) {
       status = line;
       line.className = 'row-status end';
       line.setAttribute('role', 'status');
-      node.closest('.row')?.querySelector('.row-btns')?.before(line);
+      const row = node.closest('.row');
+      const btns = row?.querySelector('.row-btns');
+      if (btns) btns.before(line);
+      else row?.append(line);
       /* Keep the delay. Text present when the region is inserted is not announced. */
       fill = setTimeout(() => {
         line.textContent = t('common.working');
@@ -473,35 +476,6 @@ function removeDescribedBy(node, id) {
   const ids = (node.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== id);
   if (ids.length) node.setAttribute('aria-describedby', ids.join(' '));
   else node.removeAttribute('aria-describedby');
-}
-
-export const REQ_MARK = html` <span class="req" aria-hidden="true">*</span>`;
-
-export const REQ_MARKS_CHANGED = 'req-marks-changed';
-const _legendRoots = new WeakSet();
-
-/** @param {HTMLElement} root */
-export function syncRequiredLegend(root) {
-  if (!_legendRoots.has(root)) {
-    _legendRoots.add(root);
-    root.addEventListener(REQ_MARKS_CHANGED, () => syncRequiredLegend(root));
-  }
-  const group = qa('.req', root)
-    .find(m => !m.closest('.req-legend'))
-    ?.closest('.grp');
-  const anchor = group?.closest('.wcf-group') ?? group;
-  const legends = qa('.req-legend', root);
-  if (anchor && legends.length === 1 && anchor.nextElementSibling === legends[0]) return;
-  for (const old of legends) old.remove();
-  if (!anchor) return;
-  const legend = document.createElement('p');
-  legend.className = 'grp-tip req-legend';
-  const mark = document.createElement('span');
-  mark.className = 'req';
-  mark.setAttribute('aria-hidden', 'true');
-  mark.textContent = '*';
-  legend.append(mark, ` ${t('common.required')}`);
-  anchor.after(legend);
 }
 
 /** @param {string} text */

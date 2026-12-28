@@ -63,9 +63,7 @@ Locked out? See [password recovery](/docs/troubleshooting/#forgotten-password).
 
 How the dashboard looks. Every change is saved as you make it. There is no Save button. Explained in full on [Wallpaper and themes](/docs/customization/).
 
-### Appearance
-
-Stored in this browser, so each device has its own.
+At the top, before any group. Stored in this browser, so each device has its own.
 
 | Setting | What it does |
 | --- | --- |

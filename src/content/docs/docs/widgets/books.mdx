@@ -24,7 +24,7 @@ Small and Medium hold one shelf. Large holds three, and each shelf shows its own
     needs: 'URL, API key',
     fields: [
       ['URL', 'For example `http://host:13378`.'],
-      ['API key', 'Settings, API Keys, on v2.26 and later. Older versions use your account token. Stored as a secret.'],
+      ['API Key', 'Settings, API Keys, on v2.26 and later. Older versions use your account token. Stored as a secret.'],
     ],
     notes: ['A key limited to some libraries reads only those. A key with no allowed library finds none.'],
     links: [{ label: 'advplyr/audiobookshelf', href: 'https://github.com/advplyr/audiobookshelf' }],
@@ -35,7 +35,7 @@ Small and Medium hold one shelf. Large holds three, and each shelf shows its own
     needs: 'URL, API key',
     fields: [
       ['URL', 'For example `http://host:25600`.'],
-      ['API key', 'Account Settings, API Keys. Stored as a secret.'],
+      ['API Key', 'Account Settings, API Keys. Stored as a secret.'],
     ],
     links: [{ label: 'gotson/komga', href: 'https://github.com/gotson/komga' }],
   },
@@ -45,7 +45,7 @@ Small and Medium hold one shelf. Large holds three, and each shelf shows its own
     needs: 'URL, API key',
     fields: [
       ['URL', 'For example `http://host:5000`.'],
-      ['API key', 'User Settings, 3rd Party Clients. Stored as a secret.'],
+      ['API Key', 'User Settings, 3rd Party Clients. Stored as a secret.'],
     ],
     links: [{ label: 'Kareadita/Kavita', href: 'https://github.com/Kareadita/Kavita' }],
   },
@@ -59,5 +59,5 @@ Small and Medium hold one shelf. Large holds three, and each shelf shows its own
 <SettingList title="Settings for each shelf" items={[
   { name: 'Name', text: 'The label above the shelf. Left empty, a Custom List shelf shows the name of the list, and the other shelves show what they hold.', optional: true },
   { name: 'Show', text: 'Recently Added, Unread and On-deck, or a Custom List.' },
-  { name: 'List', text: 'Custom List only. Enter the URL and key, then Fetch to load your collections and reading lists.' },
+  { name: 'List', text: 'Custom List only. Enter the URL and key, then open the list to load your collections and reading lists.' },
 ]} />

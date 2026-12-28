@@ -58,14 +58,14 @@ A key missing from English too renders as the key itself. The reachability test 
 A message with a count is stored once per plural category. The language's own rules choose the category:
 
 ```json
-"loaded_one": "Loaded {count} option",
-"loaded_other": "Loaded {count} options"
+"resultCount_one": "{count} result",
+"resultCount_other": "{count} results"
 ```
 
 Call it with a numeric `count`:
 
 ```js
-t('widgetCfg.loaded', { count: opts.length });
+t('widgetCfg.resultCount', { count: options.length });
 ```
 
 Never choose the form in code. `count === 1` is an English rule. French and Persian put zero in `one`, Chinese has one form for every count, and other languages have `few` and `many`.
@@ -153,7 +153,7 @@ In `widget.json`, write the key where the text would go:
 { "key": "dnsUrl", "type": "text", "label": "dnsUrl.label", "hint": "dnsUrl.hint" }
 ```
 
-`label`, `placeholder`, `hint`, `rowLabel` and `fetchLabel` are resolved this way. The API substitutes the selected language when it serves the manifest.
+`label`, `placeholder`, `hint` and `rowLabel` are resolved this way. The API substitutes the selected language when it serves the manifest.
 
 In the widget page, ask the toolbox:
 

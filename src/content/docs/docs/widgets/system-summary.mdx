@@ -139,7 +139,7 @@ Medium size only.
     kind: 'Speed test tracker',
     needs: 'URL, password if set',
     fields: [
-      ['Service URL', 'For example `myspeed:5216`.'],
+      ['Server URL', 'For example `myspeed:5216`.'],
       ['MySpeed Password', 'Optional. Stored as a secret.'],
     ],
     links: [{ label: 'gnmyt/MySpeed', href: 'https://github.com/gnmyt/MySpeed' }],
@@ -149,7 +149,7 @@ Medium size only.
     kind: 'Speed test tracker',
     needs: 'URL, API token',
     fields: [
-      ['Service URL', 'The Speedtest Tracker address.'],
+      ['Server URL', 'The Speedtest Tracker address.'],
       ['API Token', 'Needed from version 1.17. Needs the `results:read` ability. Stored as a secret.'],
     ],
     notes: ['Without a token, the widget reads an older route. Version 1.17 refuses it for the first 15 minutes of every hour, and version 2 removes it.'],

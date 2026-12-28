@@ -135,17 +135,17 @@ A `clear` inside a `views` entry overrides the widget-level one for that view. T
 | `secret` | An inline-edit row for a masked value. Shows `Configured` once set. The value stays on the server. Leaving it blank keeps the stored value, unless a field that is not `cosmetic` changed. |
 | `toggle` | An on and off switch, stored as a boolean. |
 | `color` | Up to four preset colors and **Custom color**, which opens sliders and a color code. Saves `#rrggbb`. |
-| `select` | A dropdown. `"variant": "pills"` renders a radio group. With `optionsFrom` it adds a Fetch button. |
+| `select` | A dropdown. `"variant": "pills"` renders a radio group. With `optionsFrom` the list loads when the user opens it. |
 | `multiselect` | A checklist dropdown. The value is an array. |
 | `group` | A repeatable set of sub-fields in a nested `fields` array, each entry its own card with Add and Remove. Groups cannot nest. |
-| `picklist` | A fixed number of dropdowns filled from one fetch. Saves an array, `null` where unset. Needs `count` or `countBySize`, plus `options` or `optionsFrom`. |
+| `picklist` | A fixed number of dropdowns filled from one list. Saves an array, `null` where unset. Needs `count` or `countBySize`, plus `options` or `optionsFrom`. |
 | `object` | One nested set of sub-fields in a `fields` array, saved one level deep. Objects cannot nest. |
 
 ## Field options
 
 | Key | Meaning |
 | --- | --- |
-| `label` | Shown to the user. Required. |
+| `label` | Shown to the user. Required, except on a field with `searches`. |
 | `placeholder` | The hint in an empty `text`, `number` or `secret` row. |
 | `default` | The value used when none is saved. |
 | `hint` | Short help under the field. On a `group`, it shows at the bottom of the section. |
@@ -154,6 +154,7 @@ A `clear` inside a `views` entry overrides the widget-level one for that view. T
 | `plain` | When `true`, a `text` row turns off capitalisation, autocorrect and spell check. Use it for names that must match exactly, such as a pool or share. A key ending in `url`, `href`, `user`, `username`, `id` or `profile` gets this without it. |
 | `link` | When `true`, a `text` field holds a link. A save is refused when the link uses a scheme that can run script, such as `javascript:` or `data:`, at top level or in a `group` row. On a phone, tapping the widget opens the item's address, else the first filled `link` field that is shown. Only on a `text` field, and not inside an `object`. |
 | `transient` | When `true`, the field is sent to an `optionsFrom` fetch but not saved. Use it for a search box. Top-level fields only. |
+| `searches` | On a `transient` `text` field: the `key` of the `select` it searches. The two show as one row that searches as the user types. The `select` needs `optionsFrom`, and must not be `optional` or have a `variant`. Top-level fields only, one per `select`. |
 | `carries` | For a `select` with `optionsFrom`: extra config keys this picker writes, from the chosen option's `set` block. |
 | `showIf` | Shows the field only when a sibling matches: `{ "field": "provider", "equals": "adguard" }`, or `{ "field": "provider", "in": ["adguard", "pihole"] }`. Anything else is rejected. |
 | `options` | For a `select`, `multiselect` or `picklist`: an array of `{ "value", "label" }` objects. An option may add a `hint`. A `"pills"` control shows the picked option's `hint` in place of the field `hint`. Any other entry is rejected. |
@@ -186,7 +187,7 @@ A `picklist` stores a plain array of ids, one per physical slot, filled from one
   "optionsFrom": "devices", "countBySize": { "small": 4, "medium": 10 } }
 ```
 
-One Fetch button loads the options once for every row. The saved value is always `count` entries long, such as `["sda-abc", null, ...]`.
+Opening any row loads the options once for every row. The saved value is always `count` entries long, such as `["sda-abc", null, ...]`.
 
 A `group` whose `min` equals its `max` is fixed-length too.
 
@@ -205,7 +206,7 @@ That saves `{ "vpn": { "url": "...", "apiKey": "..." } }`. A sub-field `showIf` 
 
 ## Options from the service
 
-When a `select` can only be filled after the user enters a URL and key, give it `"optionsFrom": "<endpoint>"`. The form shows a **Fetch** button, which calls `data.js` with `ctx.endpoint` set to that name. Return `{ options: [{ value, label }, ...] }`. If the service listed more than you return, add `truncated: true`. The form then says the list was cut short.
+When a `select` can only be filled after the user enters a URL and key, give it `"optionsFrom": "<endpoint>"`. Opening the list calls `data.js` with `ctx.endpoint` set to that name. Return `{ options: [{ value, label }, ...] }`. If the service listed more than you return, add `truncated: true`. The form then says the list was cut short.
 
 The fetch receives the current form values, `transient` fields included.
 

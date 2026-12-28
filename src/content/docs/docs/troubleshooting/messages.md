@@ -27,7 +27,7 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Something went wrong` | On a widget | Anything else, including a widget that fails to draw the data it received. The container logs, then the browser console. |
 | `No data` | On a widget | The service answered, and had nothing to report. Nothing. This is not a failure. |
 | `Not reporting` | On a widget | The Disk health widget marks a single bay this way when the drive it names is no longer in the monitoring service's list. The other bays are unaffected. |
-| `Stackyard Isn't Responding` | App status | The UI loaded but the API did not answer. See [Troubleshooting](/docs/troubleshooting/#stackyard-isnt-responding). |
+| `Stackyard Is Out of Reach` | App status | The UI loaded but the API did not answer. See [Troubleshooting](/docs/troubleshooting/#stackyard-is-out-of-reach). |
 | `Stackyard Couldn't Start` | App status | The browser could not run Stackyard's scripts. Reload the page. If it stays, update the browser or use another one. |
 | `Stackyard Needs JavaScript` | App status | JavaScript is off for this site. Turn it on and reload. |
 | `This device is offline. Check its network connection, then try again.` | App status | The browser reports no network. |
@@ -55,11 +55,11 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `The config file is mounted on its own. Mount its folder instead.` | App status | Saves fail on a single-file mount. The dashboard still loads. |
 | `Stackyard never connects to this address. It is reserved for link-local and cloud metadata use.` | App status | The address is refused on every outbound request, even with `ALLOW_PRIVATE_IPS=true`. |
 | `Your session has expired. Sign in again to continue.` | Passwords and sign-in | Your Stackyard sign-in ended. Sign in again. An open dashboard goes to the sign-in page by itself. |
-| `The service rejected the key or password. Check it in this form.` | Passwords and sign-in | A widget's **Fetch** reached the service, and the service refused the widget's credential. Check the key, token or password in the widget's form. |
+| `The service rejected the key or password. Check it in this form.` | Passwords and sign-in | A list in a widget's form asked the service for its options, and the service refused the credential. Check the key, token or password in the widget's form. |
 | `Stackyard refused this change. The address in the browser does not match the address Stackyard received. If a reverse proxy sits in front, make it pass the original Host header.` | Passwords and sign-in | A proxy rewrote the `Host` header. See [Pass the original Host header](/docs/reverse-proxy/#pass-the-original-host-header). |
 | `Your password was changed, but the other settings were not saved.` | Passwords and sign-in | The new password is active. Save the other settings again. |
 | `Stackyard is busy checking other sign-ins. Wait a moment, then try again.` | Passwords and sign-in | Several password checks run at once. Wait a few seconds. |
-| `The key works, but it lacks a permission this widget needs. Check its role or scopes.` | Passwords and sign-in | A widget's **Fetch** reached the service with a credential that lacks a role or scope. |
+| `The key works, but it lacks a permission this widget needs. Check its role or scopes.` | Passwords and sign-in | A list in a widget's form asked the service for its options with a credential that lacks a role or scope. |
 | `The service is limiting requests. Wait a few minutes, then try again.` | Passwords and sign-in | The service answered with its rate limit. |
 | `Enter the same password twice.` | Passwords and sign-in | **Password** and **Confirm Password** differ. Nothing was saved. |
 | `This password is too common. Choose another one.` | Passwords and sign-in | The password is on the list of common passwords. Choose another. |
@@ -70,14 +70,14 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `The password was changed elsewhere. Reload the page and try again.` | Passwords and sign-in | The password changed on another device while this save ran. Nothing was saved. |
 | `Too many attempts. Try again in <n> minutes.` | Passwords and sign-in | 5 wrong passwords from this IP in 15 minutes, or 2 while many wrong passwords arrive from other IPs. Wait that long, then try again. See [Troubleshooting](/docs/troubleshooting/#one-persons-failed-logins-lock-everyone-out). |
 | `Enter the username and password under Sign In. A login in the URL is not sent.` | Passwords and sign-in | The **Live Activity** URL holds a username or password before the host. Stackyard does not send it. Enter them under **Authentication**, **Sign In**. |
-| `No login service was found at this address. Copy the issuer address from your login service.` | Passwords and sign-in | The address has no OpenID Connect discovery document. See [Issuer address](/docs/login-service/#issuer-address). |
-| `The login service gives its address as <address>. Enter that address.` | Passwords and sign-in | The service names another issuer than the address typed. Use the address in the message. |
+| `No login service was found at this URL. Copy the issuer URL from your login service.` | Passwords and sign-in | The address has no OpenID Connect discovery document. See [Issuer URL](/docs/login-service/#issuer-url). |
+| `The login service gives its URL as <address>. Enter that URL.` | Passwords and sign-in | The service names another issuer than the URL typed. Use the URL in the message. |
 | `The login service answered with an error of its own. Check that it is running, then try again.` | Passwords and sign-in | The service, or a proxy in front of it, answered with a server error. Look in the service's own log. |
 | `Stackyard's container cannot reach this login service. Check the address, and that the container can find it on your network.` | Passwords and sign-in | The browser may reach an address that the container cannot. See [The container cannot reach the service](/docs/login-service/#the-container-cannot-reach-the-service). |
 | `Stackyard does not trust this login service's certificate. Use one from a public authority, or let the container trust your own authority.` | Passwords and sign-in | See [The certificate is not trusted](/docs/login-service/#the-certificate-is-not-trusted). |
 | `This login service does not offer a sign-in method Stackyard can use.` | Passwords and sign-in | The service lacks the authorization code flow or a client secret. |
-| `Enter the https address you open Stackyard at, followed by /api/auth/oidc/callback` | Passwords and sign-in | The callback address must use HTTPS and end with that path. |
-| `Open Stackyard at <address> to use the login service.` | Passwords and sign-in | The login service works only at the address in **Callback Address**. Open Stackyard there. |
+| `Enter the https address you open Stackyard at, followed by /api/auth/oidc/callback` | Passwords and sign-in | The callback URL must use HTTPS and end with that path. |
+| `Open Stackyard at <address> to use the login service.` | Passwords and sign-in | The login service works only at the address in **Callback URL**. Open Stackyard there. |
 | `The login service did not sign you in.` | Passwords and sign-in | The sign-in was cancelled or the service refused the account. Check that the account may use the Stackyard client. Some services show the refusal on their own page. For `You're not allowed to access this service`, see [Pocket ID](/docs/login-service/#pocket-id). |
 | `That sign-in is no longer valid. Try again.` | Passwords and sign-in | The sign-in took longer than 10 minutes, was used before, or the password or the service changed meanwhile. A browser keeps its three newest sign-ins, so a fourth one ends the oldest. |
 | `That account is not connected to Stackyard. Sign in with your password, then connect it in General settings.` | Passwords and sign-in | The sign-in worked, but this account is not under **Accounts That Can Sign In**. |
@@ -89,8 +89,8 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `This setting was changed elsewhere. Reload the page and try again.` | Passwords and sign-in | Another tab or device changed the login service or another setting after this page loaded. |
 | `No more accounts can be connected. Remove one in General settings first.` | Passwords and sign-in | 20 accounts are connected, which is the limit. |
 | `The login service was saved, but the other settings were not.` | Passwords and sign-in | The login service is active. Save the other settings again. |
-| `Use your password here. To use <name>, open Stackyard at the https address it was set up for.` | Passwords and sign-in | The sign-in button shows only at the address in **Callback Address**. Open Stackyard there, or use the password. |
-| `The login service refused Stackyard. Check the client ID, client secret and callback address.` | Passwords and sign-in | The service does not accept the client. One of the three values differs from what the service has, or the client lacks the authorization code grant. |
+| `Use your password here. To use <name>, open Stackyard at the https address it was set up for.` | Passwords and sign-in | The sign-in button shows only at the address in **Callback URL**. Open Stackyard there, or use the password. |
+| `The login service refused Stackyard. Check the client ID, client secret and callback URL.` | Passwords and sign-in | The service does not accept the client. One of the three values differs from what the service has, or the client lacks the authorization code grant. |
 | `The login service did not answer. Your password still works.` | Passwords and sign-in | The container could not reach the login service. The container log gives the reason. |
 | `Stackyard could not accept the answer from the login service. Try again.` | Passwords and sign-in | The reply failed a security check. The container log names the check. |
 | `The clocks of Stackyard and the login service differ. Turn on time synchronization on both servers, then try again.` | Passwords and sign-in | The two clocks are more than 60 seconds apart. See [The clocks differ](/docs/login-service/#the-clocks-differ). |
@@ -103,7 +103,7 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `Guest stopped` | Docker and Proxmox | The Proxmox virtual machine or container is not running. |
 | `No data from Proxmox` | Docker and Proxmox | Proxmox lists the guest but has no current status for it. Its node is usually offline or has just started. |
 | `Proxmox refused the token. Check the token ID and secret.` | Docker and Proxmox | The token ID or secret is wrong. |
-| `Enter the Proxmox address, token ID and secret under Connections in General.` | Docker and Proxmox | An app has a Proxmox check, but no Proxmox connection is set. |
+| `Enter the Proxmox URL, token ID and secret under Connections in General.` | Docker and Proxmox | An app has a Proxmox check, but no Proxmox connection is set. |
 | `The socket proxy refused the request.` | Docker and Proxmox | The socket proxy answered with 401 or 403, with and without an API version in the path. For **Import from Docker Labels**, the proxy needs read access to containers. |
 | `Something answered there, but it is not a Docker socket proxy.` | Docker and Proxmox | The address answered, but not with a Docker API version or a container list. |
 | `The socket proxy answered with an error (HTTP <status>).` | Docker and Proxmox | The socket proxy answered the container list with an HTTP error other than 401 or 403. |
@@ -119,7 +119,7 @@ A widget message is one line, in place of the widget's data. Each names a kind o
 | `<file>: the importer cannot read the YAML on line <line>.` | Import and export | The file uses YAML the importer does not support, such as tab indentation or more than one document. |
 | `Nothing to import. The file matches your current config.` | Import and export | The imported file is identical to what is already stored. |
 | `Settings restored. Reload the page before changing any settings.` | Import and export | An import replaced settings. Settings still shows the values from before it until the page reloads. |
-| `<file> is not a gethomepage or Dashy config.` | Import and export | Only those two formats are recognized. See [Import](/docs/import-export/migrating/). |
+| `<file> is not a Homepage or Dashy config.` | Import and export | Only those two formats are recognized. See [Import](/docs/import-export/migrating/). |
 | `<file> has too many entries to import.` | Import and export | The file has more than 5,000 entries, or its merge keys expand too far. Nothing was imported. See [Import](/docs/import-export/migrating/#what-is-skipped). |
 | `That image is too large for the server to accept.` | Images and icons | Over the 2 MB upload limit. |
 | `Enter a color as #rrggbb or as a CSS color name, such as teal.` | Images and icons | The wallpaper color field rejects anything else. |

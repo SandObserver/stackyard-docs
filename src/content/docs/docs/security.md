@@ -44,7 +44,7 @@ Authentication is only in force once a password is stored. Until then, setting t
 Sign-in through a [login service](/docs/login-service/) is optional.
 
 - Only connected accounts get in. Connecting one, removing the service, and changing its address, client or secret need a session and the current password. The first set-up, changing the button name and removing an account need only a session.
-- An account is matched by the issuer address and the account's permanent ID. A changed user name or email address does not matter.
+- An account is matched by the issuer URL and the account's permanent ID. A changed user name or email address does not matter.
 - Stackyard uses the authorization code flow with PKCE, a state and a nonce. A sign-in must finish within 10 minutes and works once.
 - Only ID tokens signed with an RSA, EC or Ed25519 key are accepted. Unsigned tokens and tokens signed with the client secret are refused.
 - The service's certificate is always checked.

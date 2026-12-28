@@ -7,7 +7,7 @@ description: Export your Stackyard configuration to one JSON file and import it 
 
 See the [Settings reference](/docs/settings-reference/).
 
-Stackyard's whole configuration is one JSON file. <span class="sy-btn sy-btn--ghost">Export</span> and <span class="sy-btn sy-btn--ghost">Import</span> are under **General**.
+Stackyard's whole configuration is one JSON file. **Export Backup** and **Import Backup** are under **General**, **Backup**.
 
 ## Export
 
@@ -19,7 +19,7 @@ Stored secrets are never included in an export. API keys, tokens and passwords m
 
 ## Import
 
-Reads a file produced by Export. Stackyard shows how many items will be added, updated and deleted, says when settings will be replaced too, and asks you to confirm before writing anything. A file matching your current configuration changes nothing and says so.
+Reads a file saved with **Export Backup**. Stackyard shows how many items will be added, updated and deleted, says when settings will be replaced too, and asks you to confirm before writing anything. A file matching your current configuration changes nothing and says so.
 
 An import replaces apps, folders, widgets, badges and settings. The password is never replaced. An export from an older release is upgraded as it is imported.
 

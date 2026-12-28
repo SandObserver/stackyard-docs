@@ -17,15 +17,17 @@ Only accounts you connect can sign in. Each one has the same full access as the 
 
 Go to **General**, **Login Service**.
 
-1. **Add Stackyard to your login service.** Copy the callback address, such as `https://dashboard.home.arpa/api/auth/oidc/callback`. Create a client with it in [your service](#steps-for-each-service). Choose **I Added It**.
-2. **Copy its details here.** Enter the [issuer address](#issuer-address), client ID and client secret. Choose **Check and Save**.
+1. **Add Stackyard to your login service.** Copy the callback URL, such as `https://dashboard.home.arpa/api/auth/oidc/callback`. Create a client with it in [your service](#steps-for-each-service). Choose **I Added It**.
+2. **Copy its details here.** Enter the [issuer URL](#issuer-url), client ID and client secret. Choose **Check and Save**.
 3. **Connect your account.** Enter your Stackyard password, choose **Connect**, and sign in to the login service.
 
 The button now shows on the sign-in screen, at the address you used here. **Button Name** changes its text. **Connect Another Account** adds more, up to 20.
 
-## Issuer address
+<a id="issuer-address"></a>
 
-| Service | Issuer address |
+## Issuer URL
+
+| Service | Issuer URL |
 | --- | --- |
 | Pocket ID, Authelia, Zitadel, Tinyauth | `https://auth.home.arpa` |
 | Authentik | `https://auth.home.arpa/application/o/<slug>/` |
@@ -42,11 +44,11 @@ To offer Google next to your own accounts, add Google inside Authentik, Keycloak
 
 ## Steps for each service
 
-In every service, create a web client with a secret, and enter the callback address as its redirect address. The names below are from the versions current in December 2026.
+In every service, create a web client with a secret, and enter the callback URL as its redirect address. The names below are from the versions current in December 2026.
 
 ### Pocket ID
 
-1. Open **Clients**, **Add client**. Keep **Confidential**, and enter the callback address as **Callback URL**.
+1. Open **Clients**, **Add client**. Keep **Confidential**, and enter the callback URL as **Callback URL**.
 2. Copy the client secret. It is shown once.
 3. On the **Access** tab, choose **All users** or allow a group. Until then nobody can sign in, and Pocket ID says `You're not allowed to access this service`.
 
@@ -81,16 +83,16 @@ Without `consent_mode: 'implicit'`, Authelia asks for consent at every sign-in.
 
 ### Authentik
 
-1. Open **Applications**, **Applications**, **New Application**. The slug is part of the issuer address.
+1. Open **Applications**, **Applications**, **New Application**. The slug is part of the issuer URL.
 2. Choose **OAuth2/OpenID Provider**, and an **Authorization Flow**. The implicit one does not ask for consent.
-3. Under **Redirect URIs/Origins**, choose **Add entry**, keep **Strict**, and enter the callback address.
+3. Under **Redirect URIs/Origins**, choose **Add entry**, keep **Strict**, and enter the callback URL.
 4. Keep the **Signing Key** that is selected. Stackyard refuses the service without one.
 
 ### Keycloak
 
 1. In your realm, open **Clients**, **Create client**. Keep **OpenID Connect**.
 2. Turn **Client authentication** on, and keep **Standard flow** on.
-3. Enter the callback address under **Valid redirect URIs**, and save. The secret is on the **Credentials** tab.
+3. Enter the callback URL under **Valid redirect URIs**, and save. The secret is on the **Credentials** tab.
 
 ### Kanidm
 
@@ -107,28 +109,28 @@ kanidm system oauth2 show-basic-secret stackyard
 
 1. In your project, choose **New**, then **Web**.
 2. Choose **Code**, not the recommended **PKCE**, which gives no secret.
-3. Enter the callback address under **Redirect URIs**. Copy the client ID and secret when they show. The secret is shown once.
+3. Enter the callback URL under **Redirect URIs**. Copy the client ID and secret when they show. The secret is shown once.
 
 ### Rauthy
 
-1. Open **Clients**, **Add New**. Keep **Confidential** on, and enter the callback address under **Redirect URIs**.
+1. Open **Clients**, **Add New**. Keep **Confidential** on, and enter the callback URL under **Redirect URIs**.
 2. Open the client. The secret is on its **Login** tab.
 
 ### Logto
 
 1. Open **Applications**, **Create application**, **Create app without framework**, and choose **Traditional Web**.
-2. Enter the callback address under **Redirect URIs**, and save.
+2. Enter the callback URL under **Redirect URIs**, and save.
 3. The app ID is the client ID. The secret is under **App secrets**.
 
 ### VoidAuth
 
 1. On the admin page for OIDC apps, choose **Create OIDC App**.
 2. Enter a client ID and a client secret. Copy both.
-3. Enter the callback address as **New Redirect URL**, and choose the button next to it to add it. Then choose **Create**.
+3. Enter the callback URL as **New Redirect URL**, and choose the button next to it to add it. Then choose **Create**.
 
 ### Tinyauth
 
-Needs version 5 or newer. Run `tinyauth oidc create stackyard`, then add its output and the callback address to the environment:
+Needs version 5 or newer. Run `tinyauth oidc create stackyard`, then add its output and the callback URL to the environment:
 
 ```yaml
 - TINYAUTH_OIDC_CLIENTS_STACKYARD_CLIENTID=<client ID>
@@ -142,16 +144,16 @@ Keep Tinyauth's `/data` folder on a volume. It holds the signing key.
 ### Google
 
 1. Open the [Clients page](https://console.developers.google.com/auth/clients) and create a client of type **Web application**.
-2. Enter the callback address under **Authorized redirect URIs**. Copy the secret. It is shown once.
+2. Enter the callback URL under **Authorized redirect URIs**. Copy the secret. It is shown once.
 
 Google refuses an IP address and private names such as `.local` or `.lan`. Use a public domain name. It does not have to be reachable from the internet.
 
 ### Microsoft Entra ID
 
 1. Open **App registrations**, **New registration**. Choose the single tenant option.
-2. Under **Authentication**, choose **Add Redirect URI**, **Web**, and enter the callback address.
+2. Under **Authentication**, choose **Add Redirect URI**, **Web**, and enter the callback URL.
 3. Under **Certificates & secrets**, add a client secret and copy its **Value**. It expires after 24 months at most.
-4. The client ID is **Application (client) ID**. The issuer address needs the tenant ID. `common`, `organizations` or a domain name is refused.
+4. The client ID is **Application (client) ID**. The issuer URL needs the tenant ID. `common`, `organizations` or a domain name is refused.
 
 ## Sign out and block an account
 
@@ -164,11 +166,11 @@ Blocking someone in the login service does not end a session open in Stackyard. 
 | Action | Result |
 | --- | --- |
 | Change the password, or **Sign Out All Devices** | The service and accounts stay, and can still sign in. |
-| Change the issuer address or client ID | All accounts are removed. |
+| Change the issuer URL or client ID | All accounts are removed. |
 | **Remove Login Service**, or turn **Password Protection** off | The service and all accounts are removed. |
 | Import a backup | Nothing changes. An export never holds the service or accounts. |
 
-**Change Service** keeps the callback address. To move Stackyard to another address, remove the login service there and set it up again.
+**Change Service** keeps the callback URL. To move Stackyard to another address, remove the login service there and set it up again.
 
 ## Troubleshooting
 
@@ -210,4 +212,4 @@ Stackyard allows 60 seconds between its clock and the service's. Turn on time sy
 
 ### The button is missing
 
-The button shows only when an account is connected, and only at the callback address. At any other address, use the password.
+The button shows only when an account is connected, and only at the callback URL. At any other address, use the password.

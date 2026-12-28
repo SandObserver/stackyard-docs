@@ -76,7 +76,9 @@ Sign-in with a [login service](/docs/login-service/) also stops until then. The 
 
 ## The dashboard
 
-### Stackyard Isn't Responding
+<a id="stackyard-isnt-responding"></a>
+
+### Stackyard Is Out of Reach
 
 The page loaded but the API behind it did not answer. The UI is served by nginx and the data comes from the API, and they are separate processes in the same container.
 

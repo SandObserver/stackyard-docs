@@ -24,7 +24,7 @@ The widget reads one download client and shows up to 12 downloads, closest to do
     needs: 'URL, API key',
     fields: [
       ['Server URL', 'The web interface address, for example `http://qbittorrent:8080`.'],
-      ['API key', 'From **Options**, **Web UI**, **API key**. Needs qBittorrent 5.2 or newer. Stored as a secret.'],
+      ['API Key', 'From **Options**, **Web UI**, **API Key**. Needs qBittorrent 5.2 or newer. Stored as a secret.'],
     ],
     links: [{ label: 'qbittorrent/qBittorrent', href: 'https://github.com/qbittorrent/qBittorrent' }],
   },
@@ -55,7 +55,7 @@ The widget reads one download client and shows up to 12 downloads, closest to do
     needs: 'URL, API key',
     fields: [
       ['Server URL', 'The web interface address, for example `http://sabnzbd:8080`.'],
-      ['API key', 'From **Config**, **General**, **API Key**. The NZB key cannot read the queue. Stored as a secret.'],
+      ['API Key', 'From **Config**, **General**, **API Key**. The NZB key cannot read the queue. Stored as a secret.'],
     ],
     links: [{ label: 'sabnzbd/sabnzbd', href: 'https://github.com/sabnzbd/sabnzbd' }],
   },
@@ -73,9 +73,9 @@ The widget reads one download client and shows up to 12 downloads, closest to do
 ]} />
 
 <SettingList title="Settings" items={[
-  { name: 'Download client', text: 'qBittorrent, Transmission, Deluge, SABnzbd or NZBGet.' },
+  { name: 'Download Client', text: 'qBittorrent, Transmission, Deluge, SABnzbd or NZBGet.' },
   { name: 'Allow Self-Signed Certificate', text: 'Accept a self-signed HTTPS certificate from the client. Off by default.' },
-  { name: 'Heading shows', text: 'Finish time, the clock time the last download finishes, or Time left. Defaults to Finish time.' },
+  { name: 'Heading Shows', text: 'Finish time, the clock time the last download finishes, or Time left. Defaults to Finish time.' },
   { name: 'Link URL', text: 'Where clicking the widget opens. On a phone, tapping the widget opens it when it is set. Leave blank to use the server address, if your browser can reach it.', optional: true },
 ]} />
 
